@@ -1,5 +1,7 @@
 package com.courtvision.statsapi.ingestion;
 
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
@@ -13,10 +15,21 @@ class IngestionRunnerConfig {
     @Bean
     CommandLineRunner runIngestion(
             IngestionService ingestion,
-            @Value("${courtvision.ingestion.max-player-pages:0}") int maxPlayerPages) {
+            @Value("${courtvision.ingestion.steps:teams,players,games}") String[] steps,
+            @Value("${courtvision.ingestion.season:2025}") int season,
+            @Value("${courtvision.ingestion.max-pages:0}") int maxPages) {
+
         return args -> {
-            ingestion.ingestTeams();
-            ingestion.ingestPlayers(maxPlayerPages);
+            List<String> selected = List.of(steps);
+            if (selected.contains("teams")) {
+                ingestion.ingestTeams();
+            }
+            if (selected.contains("players")) {
+                ingestion.ingestPlayers(maxPages);
+            }
+            if (selected.contains("games")) {
+                ingestion.ingestGames(season, maxPages);
+            }
         };
     }
 }

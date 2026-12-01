@@ -4,12 +4,19 @@ import java.util.List;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.web.client.HttpClientErrorException;
 
 @Component
 public class BalldontlieClient {
 
     private final RestClient restClient;
     private final RateLimiter rateLimiter;
+    private static final Logger log = LoggerFactory.getLogger(BalldontlieClient.class);
+    private static final int MAX_RETRIES = 3;
 
     public BalldontlieClient(BalldontlieProperties properties) {
         this.restClient = RestClient.builder()
@@ -20,18 +27,16 @@ public class BalldontlieClient {
     }
 
     public List<TeamDto> fetchTeams() {
-        rateLimiter.acquire();
-        ApiResponse<TeamDto> response = restClient.get()
+        return withRetry(() -> restClient.get()
                 .uri("/v1/teams")
                 .retrieve()
                 .body(new ParameterizedTypeReference<ApiResponse<TeamDto>>() {
-                });
-        return response.data();
+                }))
+                .data();
     }
 
     public ApiResponse<PlayerDto> fetchPlayersPage(Integer cursor) {
-        rateLimiter.acquire();
-        return restClient.get()
+        return withRetry(() -> restClient.get()
                 .uri(builder -> {
                     builder.path("/v1/players").queryParam("per_page", 100);
                     if (cursor != null) {
@@ -41,6 +46,61 @@ public class BalldontlieClient {
                 })
                 .retrieve()
                 .body(new ParameterizedTypeReference<ApiResponse<PlayerDto>>() {
-                });
+                }));
+    }
+
+    public ApiResponse<GameDto> fetchGamesPage(int season, Integer cursor) {
+        return withRetry(() -> restClient.get()
+                .uri(builder -> {
+                    builder.path("/v1/games")
+                            .queryParam("seasons[]", season)
+                            .queryParam("per_page", 100);
+                    if (cursor != null) {
+                        builder.queryParam("cursor", cursor);
+                    }
+                    return builder.build();
+                })
+                .retrieve()
+                .body(new ParameterizedTypeReference<ApiResponse<GameDto>>() {
+                }));
+    }
+
+    private <T> T withRetry(Supplier<T> request) {
+        int attempt = 0;
+        while (true) {
+            rateLimiter.acquire();
+            try {
+                return request.get();
+            } catch (HttpClientErrorException.TooManyRequests e) {
+                attempt++;
+                if (attempt > MAX_RETRIES) {
+                    throw e;
+                }
+                long waitSeconds = retryAfterSeconds(e, attempt);
+                log.warn("balldontlie returned 429 (retry {}/{}); waiting {} s", attempt, MAX_RETRIES, waitSeconds);
+                sleepSeconds(waitSeconds);
+            }
+        }
+    }
+
+    private static long retryAfterSeconds(HttpClientErrorException e, int attempt) {
+        String header = e.getResponseHeaders() == null ? null : e.getResponseHeaders().getFirst("Retry-After");
+        if (header != null) {
+            try {
+                return Long.parseLong(header.trim());
+            } catch (NumberFormatException ignored) {
+                // not a number of seconds; fall back to our own backoff
+            }
+        }
+        return 30L * attempt;
+    }
+
+    private static void sleepSeconds(long seconds) {
+        try {
+            TimeUnit.SECONDS.sleep(seconds);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while backing off", ie);
+        }
     }
 }
