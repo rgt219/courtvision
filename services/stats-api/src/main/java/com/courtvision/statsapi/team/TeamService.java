@@ -33,6 +33,7 @@ public class TeamService {
     }
 
     public List<PlayerResponse> roster(Long teamId) {
+        getTeam(teamId);
         return players.findByTeamIdOrderByLastNameAsc(teamId).stream().map(PlayerResponse::from).toList();
     }
 
