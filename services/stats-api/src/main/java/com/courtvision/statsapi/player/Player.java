@@ -11,6 +11,10 @@ public class Player {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    public Long getId() {
+        return id;
+    }
+
     private Integer externalId;
     private String firstName;
     private String lastName;

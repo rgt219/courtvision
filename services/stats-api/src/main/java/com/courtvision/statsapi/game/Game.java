@@ -12,6 +12,10 @@ public class Game {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    public Long getId() {
+        return id;
+    }
+
     private Integer externalId;
     private LocalDate gameDate;
     private Short season;

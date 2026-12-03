@@ -1,8 +1,30 @@
 package com.courtvision.statsapi.game;
 
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface GameRepository extends JpaRepository<Game, Long> {
     Optional<Game> findByExternalId(Integer externalId);
+
+    @EntityGraph(attributePaths = { "homeTeam", "visitorTeam" })
+    Optional<Game> findWithTeamsById(Long id);
+
+    @EntityGraph(attributePaths = { "homeTeam", "visitorTeam" })
+    List<Game> findByGameDateOrderByIdAsc(LocalDate gameDate);
+
+    @EntityGraph(attributePaths = { "homeTeam", "visitorTeam" })
+    @Query("""
+                    select g from Game g
+                    where (g.homeTeam.id = :teamId or g.visitorTeam.id = :teamId)
+                        and g.season = :season
+                    order by g.gameDate
+            """)
+    List<Game> findSchedule(@Param("teamId") Long teamId, @Param("season") Short season);
 }

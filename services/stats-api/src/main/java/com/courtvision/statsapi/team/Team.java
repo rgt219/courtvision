@@ -10,6 +10,10 @@ public class Team {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    public Long getId() {
+        return id;
+    }
+
     private Integer externalId;
     private String abbreviation;
     private String city;
