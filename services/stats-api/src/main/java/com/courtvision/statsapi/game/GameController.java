@@ -9,8 +9,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.Positive;
 import tools.jackson.databind.cfg.DateTimeFeature;
 
+@Tag(name = "Games", description = "Games by date and box-score basics")
 @RestController
 @RequestMapping("/api/v1/games")
 public class GameController {
@@ -21,16 +25,17 @@ public class GameController {
         this.gameService = gameService;
     }
 
+    @Operation(summary = "List all games on a date")
     @GetMapping
     public List<GameResponse> byDate(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         return gameService.findByDate(date);
     }
 
+    @Operation(summary = "Fetch game by CourtVision id")
     @GetMapping("{id}")
-    public GameResponse get(@PathVariable Long id) {
+    public GameResponse get(@PathVariable @Positive Long id) {
         return gameService.findById(id);
     }
 
 }
-

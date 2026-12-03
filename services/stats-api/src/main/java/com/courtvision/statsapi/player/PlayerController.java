@@ -1,14 +1,25 @@
 package com.courtvision.statsapi.player;
 
 import com.courtvision.statsapi.common.PageResponse;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+@Tag(name = "Players", description = "Player search and profiles")
 @RestController
 @RequestMapping("/api/v1/players")
 public class PlayerController {
@@ -19,15 +30,20 @@ public class PlayerController {
         this.playerService = playerService;
     }
 
+    @Operation(summary = "Search players by name (paged)")
     @GetMapping()
     public PageResponse<PlayerResponse> search(
-            @RequestParam(required = false) String search,
-            @PageableDefault(size = 20, sort = "lastName") Pageable pageable) {
+            @RequestParam(required = false) @Size(max = 50) String search,
+            @ParameterObject @PageableDefault(size = 20, sort = "lastName") Pageable pageable) {
         return playerService.search(search, pageable);
     }
 
+    @Operation(summary = "Get one player by their CourtVision id")
+    @ApiResponse(responseCode = "200", description = "Player found")
+    @ApiResponse(responseCode = "400", description = "Invalid id (must be greater than 0)", content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "404", description = "Player not found", content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     @GetMapping("/{id}")
-    public PlayerResponse get(@PathVariable Long id) {
+    public PlayerResponse get(@PathVariable @Positive Long id) {
         return playerService.findById(id);
     }
 }
