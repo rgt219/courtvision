@@ -4,13 +4,17 @@ import com.courtvision.statsapi.game.Game;
 import com.courtvision.statsapi.game.GameRepository;
 import com.courtvision.statsapi.ingestion.balldontlie.GameDto;
 import com.courtvision.statsapi.ingestion.balldontlie.PlayerDto;
+import com.courtvision.statsapi.ingestion.balldontlie.StatDto;
 import com.courtvision.statsapi.ingestion.balldontlie.TeamDto;
 import com.courtvision.statsapi.player.Player;
 import com.courtvision.statsapi.player.PlayerRepository;
+import com.courtvision.statsapi.stats.PlayerGameStats;
+import com.courtvision.statsapi.stats.PlayerGameStatsRepository;
 import com.courtvision.statsapi.team.Team;
 import com.courtvision.statsapi.team.TeamRepository;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -29,11 +33,14 @@ public class IngestionWriter {
     private final TeamRepository teams;
     private final PlayerRepository players;
     private final GameRepository games;
+    private final PlayerGameStatsRepository stats;
 
-    public IngestionWriter(TeamRepository teams, PlayerRepository players, GameRepository games) {
+    public IngestionWriter(TeamRepository teams, PlayerRepository players, GameRepository games,
+            PlayerGameStatsRepository stats) {
         this.teams = teams;
         this.players = players;
         this.games = games;
+        this.stats = stats;
     }
 
     @Transactional
@@ -107,6 +114,78 @@ public class IngestionWriter {
         return saved;
     }
 
+    @Transactional
+    public int saveStats(List<StatDto> dtos) {
+        if (dtos.isEmpty()) {
+            return 0;
+        }
+
+        Map<Integer, Team> teamsByExternalId = teams.findAll().stream()
+                .collect(Collectors.toMap(Team::getExternalId, Function.identity()));
+
+        Map<Integer, Player> playersByExternalId = players.findByExternalIdIn(
+                dtos.stream().map(dto -> dto.player().id()).collect(Collectors.toSet())).stream()
+                .collect(Collectors.toMap(Player::getExternalId, Function.identity()));
+
+        Map<Integer, Game> gamesByExternalId = games.findByExternalIdIn(
+                dtos.stream().map(dto -> dto.game().id()).collect(Collectors.toSet())).stream()
+                .collect(Collectors.toMap(Game::getExternalId, Function.identity()));
+
+        List<Long> gameIds = gamesByExternalId.values().stream().map(Game::getId).toList();
+        Map<StatKey, PlayerGameStats> existing = stats.findByGameIdIn(gameIds).stream()
+                .collect(Collectors.toMap(
+                        line -> new StatKey(line.getPlayer().getId(), line.getGame().getId()),
+                        Function.identity()));
+
+        List<PlayerGameStats> toSave = new ArrayList<>();
+        int skipped = 0;
+
+        for (StatDto dto : dtos) {
+            Player player = playersByExternalId.get(dto.player().id());
+            Game game = gamesByExternalId.get(dto.game().id());
+            Team team = teamsByExternalId.get(dto.team().id());
+
+            if (player == null || game == null || team == null) {
+                skipped++;
+                continue;
+            }
+
+            StatKey key = new StatKey(player.getId(), game.getId());
+            PlayerGameStats line = existing.get(key);
+
+            if (line == null) {
+                line = new PlayerGameStats(player, game, team);
+            }
+
+            line.setTeam(team);
+            line.setSecondsPlayed(MinutesParser.toSeconds(dto.min()));
+            line.setPts(toShort((dto.pts())));
+            line.setReb(toShort(dto.reb()));
+            line.setOreb(toShort(dto.oreb()));
+            line.setDreb(toShort(dto.dreb()));
+            line.setAst(toShort(dto.ast()));
+            line.setStl(toShort(dto.stl()));
+            line.setBlk(toShort(dto.blk()));
+            line.setTurnover(toShort(dto.turnover()));
+            line.setPf(toShort(dto.pf()));
+            line.setFgm(toShort(dto.fgm()));
+            line.setFga(toShort(dto.fga()));
+            line.setFg3m(toShort(dto.fg3m()));
+            line.setFg3a(toShort(dto.fg3a()));
+            line.setFtm(toShort(dto.ftm()));
+            line.setFta(toShort(dto.fta()));
+
+            toSave.add(line);
+        }
+
+        stats.saveAll(toSave);
+        if (skipped > 0) {
+            log.warn("Skipped {} stat lines with an unknown player, game or team", skipped);
+        }
+
+        return toSave.size();
+    }
+
     private static Short parseShort(String value) {
         if (value == null || value.isBlank()) {
             return null;
@@ -120,5 +199,9 @@ public class IngestionWriter {
 
     private static Short toShort(Integer value) {
         return value == null ? null : value.shortValue();
+    }
+
+    private record StatKey(Long playerId, Long gameId) {
+
     }
 }

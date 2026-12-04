@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.courtvision.statsapi.stats.BoxScoreLineResponse;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Positive;
@@ -36,6 +38,13 @@ public class GameController {
     @GetMapping("{id}")
     public GameResponse get(@PathVariable @Positive Long id) {
         return gameService.findById(id);
+    }
+
+    @Operation(summary = "Box score for one game", description = "Every player's line, grouped by team, top scorer first. "
+            + "404 if the game doesn't exist; an empty list if its box score hasn't been ingested.")
+    @GetMapping("/{id}/boxscore")
+    public List<BoxScoreLineResponse> boxScorr(@PathVariable @Positive Long id) {
+        return gameService.boxScore(id);
     }
 
 }

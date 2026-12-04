@@ -15,7 +15,7 @@ class IngestionRunnerConfig {
     @Bean
     CommandLineRunner runIngestion(
             IngestionService ingestion,
-            @Value("${courtvision.ingestion.steps:teams,players,games}") String[] steps,
+            @Value("${courtvision.ingestion.steps:teams,players,games,stats}") String[] steps,
             @Value("${courtvision.ingestion.season:2025}") int season,
             @Value("${courtvision.ingestion.max-pages:0}") int maxPages) {
 
@@ -29,6 +29,9 @@ class IngestionRunnerConfig {
             }
             if (selected.contains("games")) {
                 ingestion.ingestGames(season, maxPages);
+            }
+            if (selected.contains("stats")) {
+                ingestion.ingestStats(season, maxPages);
             }
         };
     }

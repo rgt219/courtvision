@@ -65,6 +65,22 @@ public class BalldontlieClient {
                 }));
     }
 
+    public ApiResponse<StatDto> fetchStatsPage(int season, Integer cursor) {
+        return withRetry(() -> restClient.get()
+                .uri(builder -> {
+                    builder.path("/v1/stats")
+                            .queryParam("seasons[]", season)
+                            .queryParam("per_page", 100);
+                    if (cursor != null) {
+                        builder.queryParam("cursor", cursor);
+                    }
+                    return builder.build();
+                })
+                .retrieve()
+                .body(new ParameterizedTypeReference<ApiResponse<StatDto>>() {
+                }));
+    }
+
     private <T> T withRetry(Supplier<T> request) {
         int attempt = 0;
         while (true) {

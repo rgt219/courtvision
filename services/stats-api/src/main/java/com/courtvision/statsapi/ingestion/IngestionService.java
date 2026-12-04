@@ -4,6 +4,7 @@ import com.courtvision.statsapi.ingestion.balldontlie.ApiResponse;
 import com.courtvision.statsapi.ingestion.balldontlie.BalldontlieClient;
 import com.courtvision.statsapi.ingestion.balldontlie.GameDto;
 import com.courtvision.statsapi.ingestion.balldontlie.PlayerDto;
+import com.courtvision.statsapi.ingestion.balldontlie.StatDto;
 import com.courtvision.statsapi.ingestion.balldontlie.TeamDto;
 import java.util.List;
 import org.slf4j.Logger;
@@ -56,5 +57,19 @@ public class IngestionService {
             log.info("Saved games page {} for season {} ({} games so far)", pages, season, total);
         } while (cursor != null && (maxPages == 0 || pages < maxPages));
         log.info("Game ingestion finished: {} games for season {}", total, season);
+    }
+
+    public void ingestStats(int season, int maxPages) {
+        Integer cursor = null;
+        int pages = 0;
+        int total = 0;
+        do {
+            ApiResponse<StatDto> page = client.fetchStatsPage(season, cursor);
+            total += writer.saveStats(page.data());
+            pages++;
+            cursor = page.meta() == null ? null : page.meta().nextCursor();
+            log.info("Saved stats page {} for season {} ({} lines so far)", pages, season, total);
+        } while (cursor != null && (maxPages == 0 || pages < maxPages));
+        log.info("Stats ingestion finished: {} lines for season {}", total, season);
     }
 }
