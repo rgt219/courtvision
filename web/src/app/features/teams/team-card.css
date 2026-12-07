@@ -94,3 +94,33 @@
   color: var(--team);
   transform: translateX(4px);
 }
+
+/* Favorite star: a sibling of the link, so clicking it doesn't navigate */
+.star {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.7rem;
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 9999px;
+  color: var(--color-mist);
+  opacity: 0.35;
+  cursor: pointer;
+  transition:
+    opacity 200ms,
+    transform 350ms var(--ease-spring),
+    color 200ms;
+}
+.card-wrap:hover .star,
+.star:focus-visible {
+  opacity: 1;
+}
+.star.on {
+  color: var(--color-ball-400);
+  opacity: 1;
+}
+.star:active {
+  transform: scale(1.35);
+}

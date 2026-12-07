@@ -16,16 +16,22 @@ public class PlayerService {
         this.players = players;
     }
 
-    public PageResponse<PlayerResponse> search(String query, Pageable pageable) {
-        Page<Player> page = (query == null || query.isBlank())
-                ? players.findAllBy(pageable)
-                : players.search(query.trim(), pageable);
+    public PageResponse<PlayerResponse> search(String query, Short season, Pageable pageable) {
+        String q = query == null ? "" : query.trim();
+        Page<Player> page;
+        if (season != null) {
+            page = players.searchInSeason(q, season, pageable);
+        } else if (q.isEmpty()) {
+            page = players.findAllBy(pageable);
+        } else {
+            page = players.search(q, pageable);
+        }
         return PageResponse.from(page, PlayerResponse::from);
     }
 
     public PlayerResponse findById(Long id) {
         return players.findWithTeamById(id)
                 .map(PlayerResponse::from)
-                .orElseThrow(() -> new ResourceNotFoundException("Team", id));
+                .orElseThrow(() -> new ResourceNotFoundException("Player", id));
     }
 }

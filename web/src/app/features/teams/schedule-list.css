@@ -1,0 +1,29 @@
+.row {
+  border-top: 1px solid rgb(255 255 255 / 0.05);
+  transition: background-color 150ms;
+}
+.row:hover {
+  background-color: rgb(255 255 255 / 0.03);
+}
+.opponent {
+  font-weight: 500;
+  transition: color 150ms;
+}
+.opponent:hover {
+  color: var(--color-ball-400);
+}
+.result {
+  display: inline-grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 0.5rem;
+  background: rgb(226 98 10 / 0.18);
+  color: var(--color-ball-300);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.result.win {
+  background: rgb(79 209 197 / 0.15);
+  color: var(--color-court-400);
+}

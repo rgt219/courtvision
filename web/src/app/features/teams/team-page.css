@@ -1,0 +1,122 @@
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--color-mist);
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: color 150ms;
+}
+.back svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 300ms var(--ease-out-expo);
+}
+.back:hover {
+  color: var(--color-chalk);
+}
+.back:hover svg {
+  transform: translateX(-3px);
+}
+/* Team-colored banner with a giant faded abbreviation behind the text */
+.hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 2rem;
+  padding: 2rem;
+  border-radius: 1.75rem;
+  background:
+    radial-gradient(
+      600px 300px at 0% 0%,
+      color-mix(in oklab, var(--team) 35%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      500px 300px at 100% 100%,
+      color-mix(in oklab, var(--team-2) 22%, transparent),
+      transparent 70%
+    ),
+    var(--color-ink-900);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--team) 30%, transparent);
+}
+.watermark {
+  position: absolute;
+  right: -1rem;
+  top: -2.5rem;
+  font-size: 11rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--team);
+  opacity: 0.07;
+  pointer-events: none;
+  user-select: none;
+}
+.monogram {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 1.25rem;
+  background: linear-gradient(145deg, var(--team), color-mix(in oklab, var(--team) 75%, black));
+  font-size: 1.25rem;
+  font-weight: 700;
+  box-shadow: 0 12px 30px -12px var(--team);
+}
+.record {
+  position: relative;
+  text-align: right;
+}
+.streak {
+  margin-left: 0.4rem;
+  border-radius: 9999px;
+  padding: 0.1rem 0.5rem;
+  background: rgb(226 98 10 / 0.18);
+  color: var(--color-ball-300);
+  font-weight: 700;
+}
+.streak.hot {
+  background: rgb(79 209 197 / 0.15);
+  color: var(--color-court-400);
+}
+.panel {
+  padding: 1.25rem;
+  border-radius: 1.25rem;
+  background: linear-gradient(160deg, var(--color-ink-800), var(--color-ink-900));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+}
+.dot {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 0.55rem;
+  background: rgb(226 98 10 / 0.18);
+  color: var(--color-ball-300);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+.dot.win {
+  background: rgb(79 209 197 / 0.15);
+  color: var(--color-court-400);
+}
+/* Used with animate.enter="pop" */
+.pop {
+  animation: pop 450ms var(--ease-spring) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}

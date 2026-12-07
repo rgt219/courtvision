@@ -1,0 +1,135 @@
+:host {
+  position: relative;
+}
+.box {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0 1rem;
+  height: 2.9rem;
+  border-radius: 9999px;
+  background: var(--color-ink-800);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  transition:
+    box-shadow 200ms,
+    border-radius 200ms;
+}
+.box.lg {
+  height: 3.75rem;
+  padding: 0 1.4rem;
+  font-size: 1.15rem;
+}
+.box:focus-within {
+  box-shadow:
+    inset 0 0 0 1px var(--color-ball-500),
+    0 0 0 4px rgb(255 122 26 / 0.15);
+}
+/* Square off the bottom while the results panel hangs below */
+.box.open {
+  border-radius: 1.4rem 1.4rem 0.6rem 0.6rem;
+}
+.icon {
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  fill: none;
+  stroke: var(--color-mist);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  color: var(--color-chalk);
+  outline: none;
+}
+input::placeholder {
+  color: var(--color-mist);
+  opacity: 0.8;
+}
+/* Hide the browser's own clear (x) button on type="search" */
+input::-webkit-search-cancel-button {
+  display: none;
+}
+.spinner {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 9999px;
+  border: 2px solid rgb(255 255 255 / 0.15);
+  border-top-color: var(--color-ball-400);
+  animation: spin 700ms linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.panel {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 0.4rem);
+  left: 0;
+  right: 0;
+  max-height: 22rem;
+  overflow-y: auto;
+  padding: 0.4rem;
+  border-radius: 1rem;
+  background: var(--color-ink-800);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.08),
+    0 24px 48px -16px rgb(0 0 0 / 0.6);
+}
+/* Used with animate.enter="drop" */
+.drop {
+  animation: drop 220ms var(--ease-out-expo) both;
+}
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+.option {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.7rem;
+  cursor: pointer;
+}
+.option.active {
+  background: rgb(255 255 255 / 0.06);
+}
+.badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.4rem;
+  height: 1.6rem;
+  border-radius: 0.45rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+mark {
+  background: transparent;
+  color: var(--color-ball-400);
+}
+.meta {
+  flex: none;
+  font-size: 0.8rem;
+  color: var(--color-mist);
+}
+.note {
+  padding: 0.8rem;
+  color: var(--color-mist);
+  font-size: 0.9rem;
+}

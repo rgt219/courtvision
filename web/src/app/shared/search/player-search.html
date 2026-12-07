@@ -1,0 +1,80 @@
+<div class="box" [class.lg]="size() === 'lg'" [class.open]="showPanel()">
+  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="11" cy="11" r="7" />
+    <path d="M20 20l-3.5-3.5" />
+  </svg>
+  <input
+    #box
+    type="search"
+    role="combobox"
+    aria-label="Search players"
+    aria-autocomplete="list"
+    aria-controls="player-search-results"
+    [attr.aria-expanded]="showPanel()"
+    [attr.aria-activedescendant]="activeOptionId()"
+    autocomplete="off"
+    spellcheck="false"
+    [placeholder]="placeholder()"
+    [value]="query()"
+    (input)="query.set(box.value)"
+    (keydown)="onKeydown($event)"
+    (focus)="focused.set(true)"
+    (blur)="focused.set(false)"
+  />
+  @if (state().status === 'loading') {
+    <span class="spinner" aria-hidden="true"></span>
+  }
+</div>
+@if (showPanel()) {
+  <ul
+    id="player-search-results"
+    class="panel"
+    role="listbox"
+    aria-label="Matching players"
+    animate.enter="drop"
+  >
+    @switch (state().status) {
+      @case ('loading') {
+        @if (state().players.length === 0) {
+          <li class="note">Searching…</li>
+        }
+      }
+      @case ('error') {
+        <li class="note">Search isn't available right now. Is the API running?</li>
+      }
+      @case ('done') {
+        @for (player of state().players; track player.id; let i = $index) {
+          <li
+            role="option"
+            class="option"
+            [id]="'player-option-' + player.id"
+            [class.active]="i === activeIndex()"
+            [attr.aria-selected]="i === activeIndex()"
+            (mouseenter)="activeIndex.set(i)"
+            (mousedown)="$event.preventDefault()"
+            (click)="choose(player)"
+          >
+            <span class="badge" [style]="badgeStyle(player)">{{
+              player.team?.abbreviation ?? 'FA'
+            }}</span>
+            <span class="name">
+              @for (part of highlight(fullName(player), query()); track $index) {
+                @if (part.match) {
+                  <mark>{{ part.text }}</mark>
+                } @else {
+                  {{ part.text }}
+                }
+              }
+            </span>
+            <span class="meta"
+              >{{ player.position
+              }}{{ player.jerseyNumber ? ' · #' + player.jerseyNumber : '' }}</span
+            >
+          </li>
+        } @empty {
+          <li class="note">No 2025-26 players match "{{ query().trim() }}".</li>
+        }
+      }
+    }
+  </ul>
+}

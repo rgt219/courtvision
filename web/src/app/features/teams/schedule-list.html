@@ -1,0 +1,56 @@
+<div class="mb-4 flex flex-wrap items-center justify-between gap-4">
+  <h2 class="font-display text-2xl font-bold">Schedule</h2>
+  <cv-segmented-control label="Venue" [options]="venues" [(value)]="venue" />
+</div>
+<div class="overflow-hidden rounded-2xl bg-ink-900 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]">
+  <table class="w-full text-sm">
+    <caption class="sr-only">
+      Games this season, oldest first
+    </caption>
+    <thead>
+      <tr class="text-left text-xs tracking-wide text-mist uppercase">
+        <th scope="col" class="px-4 py-3 font-semibold">Date</th>
+        <th scope="col" class="px-4 py-3 font-semibold">Opponent</th>
+        <th scope="col" class="px-4 py-3 font-semibold">Result</th>
+        <th scope="col" class="px-4 py-3 text-right font-semibold">Score</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (game of visible(); track game.id) {
+        <tr class="row">
+          <td class="px-4 py-2.5 text-mist tabular-nums">{{ game.date | date: 'EEE, MMM d' }}</td>
+          <td class="px-4 py-2.5">
+            <span class="mr-1.5 text-mist">{{ game.home ? 'vs' : '@' }}</span>
+            <a class="opponent" [routerLink]="['/teams', game.opponent.id]">{{
+              game.opponent.fullName
+            }}</a>
+            @if (game.postseason) {
+              <span
+                class="ml-2 rounded-full bg-ball-500/15 px-2 py-0.5 text-[0.65rem] fontsemibold text-ball-300"
+                >PLAYOFFS</span
+              >
+            }
+          </td>
+          <td class="px-4 py-2.5">
+            @if (game.result) {
+              <span class="result" [class.win]="game.result === 'W'">{{ game.result }}</span>
+            } @else {
+              <span class="text-mist">–</span>
+            }
+          </td>
+          <td class="px-4 py-2.5 text-right font-medium tabular-nums">
+            @if (game.result) {
+              {{ game.teamScore }}–{{ game.opponentScore }}
+            }
+          </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="4" class="px-4 py-8 text-center text-mist">
+            No games found for this filter.
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

@@ -122,3 +122,11 @@
     animation: none !important;
   }
 }
+@layer components {
+  .chip {
+    @apply rounded-full bg-ink-800 px-3.5 py-1.5 font-medium text-mist shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)] transition hover:text-chalk active:scale-95;
+  }
+  .chip[aria-pressed='true'] {
+    @apply text-chalk;
+  }
+}

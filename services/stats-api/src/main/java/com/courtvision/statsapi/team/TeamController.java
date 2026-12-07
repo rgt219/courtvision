@@ -39,11 +39,13 @@ public class TeamController {
         return teamService.findById(id);
     }
 
-    @Operation(summary = "List a team's players", description = "Players linked to this team in CourtVision's database, sorted by last name. "
-            + "Reflects the last ingestion run, not live data. Returns 404 if the team doesn't exist.")
+    @Operation(summary = "List a team's players for a season", description = "Everyone who played at least one game for this team that season, from the box scores, "
+            + "sorted by last name. Season defaults to 2025. Returns 404 if the team doesn't exist.")
     @GetMapping("/{id}/roster")
-    public List<PlayerResponse> roster(@PathVariable @Positive Long id) {
-        return teamService.roster(id);
+    public List<PlayerResponse> roster(
+            @PathVariable @Positive Long id,
+            @RequestParam(defaultValue = "2025") @Min(1946) @Max(2100) Short season) {
+        return teamService.roster(id, season);
     }
 
     @Operation(summary = "List a team's games for a season", description = "All ingested games where the team was home or away, oldest first. "
@@ -54,4 +56,5 @@ public class TeamController {
             @RequestParam(defaultValue = "2025") @Min(1946) @Max(2100) Short season) {
         return teamService.schedule(id, season);
     }
+
 }

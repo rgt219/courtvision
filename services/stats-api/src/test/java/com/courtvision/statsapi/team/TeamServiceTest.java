@@ -59,7 +59,7 @@ public class TeamServiceTest {
     void roster_unknownTeam_throwsNotFound() {
         when(teams.findById(99L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.roster(99L))
+        assertThatThrownBy(() -> service.roster(99L, (short) 2025))
                 .isInstanceOf(ResourceNotFoundException.class);
         verify(players, never()).findByTeamIdOrderByLastNameAsc(any());
     }

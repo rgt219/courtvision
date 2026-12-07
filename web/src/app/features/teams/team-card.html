@@ -1,33 +1,50 @@
-<a
-  class="card"
-  [routerLink]="['/teams', team().id]"
-  [style.--team]="colors().primary"
-  [style.--team-2]="colors().secondary"
-  [style.--team-ink]="monogramText()"
-  (pointermove)="spotlight($event)"
->
-  <span class="monogram font-display" aria-hidden="true">{{ team().abbreviation }}</span>
-  <span class="min-w-0">
-    <span class="block truncate text-xs font-medium tracking-wide text-mist uppercase">{{
-      team().city
-    }}</span>
-    <span class="block truncate font-display text-xl font-bold tracking-tight"
-      >{{ team().name }}
+<div class="card-wrap relative">
+  <a
+    class="card"
+    [routerLink]="['/teams', team().id]"
+    [style.--team]="colors().primary"
+    [style.--team-2]="colors().secondary"
+    [style.--team-ink]="monogramText()"
+    (pointermove)="spotlight($event)"
+  >
+    <span class="monogram font-display" aria-hidden="true">{{ team().abbreviation }}</span>
+    <span class="min-w-0">
+      <span class="block truncate text-xs font-medium tracking-wide text-mist uppercase">{{
+        team().city
+      }}</span>
+      <span class="block truncate font-display text-xl font-bold tracking-tight">{{
+        team().name
+      }}</span>
+      @if (showDivision() && team().division) {
+        <span class="mt-2 inline-block rounded-full bg-white/5 px-2 py-0.5 text-[0.7rem] text-mist">
+          {{ team().conference }} · {{ team().division }}
+        </span>
+      }
     </span>
-    @if (team().division) {
-      <span class="mt-2 inline-block rounded-full bg-white/5 px-2 py-0.5 text-[0.7rem] text-mist">
-        {{ team().conference }} · {{ team().division }}
-      </span>
-    }
-  </span>
-  <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true">
-    <path
-      d="M9 6l6 6-6 6"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      strokelinecap="round"
-      stroke-linejoin="round"
-    />
-  </svg>
-</a>
+    <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M9 6l6 6-6 6"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+  </a>
+  <button
+    type="button"
+    class="star"
+    [class.on]="isFavorite()"
+    [attr.aria-pressed]="isFavorite()"
+    [attr.aria-label]="
+      (isFavorite() ? 'Remove ' : 'Add ') +
+      team().fullName +
+      (isFavorite() ? ' from' : ' to') +
+      ' favorites'
+    "
+    (click)="favorites.toggle(team().id)"
+  >
+    ★
+  </button>
+</div>

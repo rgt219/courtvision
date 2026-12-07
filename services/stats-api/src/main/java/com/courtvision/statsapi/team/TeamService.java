@@ -32,9 +32,9 @@ public class TeamService {
         return TeamResponse.from(getTeam(id));
     }
 
-    public List<PlayerResponse> roster(Long teamId) {
+    public List<PlayerResponse> roster(Long teamId, Short season) {
         getTeam(teamId);
-        return players.findByTeamIdOrderByLastNameAsc(teamId).stream().map(PlayerResponse::from).toList();
+        return players.findSeasonRoster(teamId, season).stream().map(PlayerResponse::from).toList();
     }
 
     public List<GameResponse> schedule(Long teamId, Short season) {

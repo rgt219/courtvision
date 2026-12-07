@@ -21,6 +21,6 @@ describe('App', () => {
     const links = [...fixture.nativeElement.querySelectorAll('nav a.nav-link')].map((a: Element) =>
       a.textContent?.trim(),
     );
-    expect(links).toEqual(['Teams']);
+    expect(links).toEqual(['Teams', 'Players']);
   });
 });

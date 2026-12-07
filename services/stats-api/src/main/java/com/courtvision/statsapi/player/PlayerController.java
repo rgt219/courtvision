@@ -7,6 +7,8 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import org.springdoc.core.annotations.ParameterObject;
@@ -30,12 +32,14 @@ public class PlayerController {
         this.playerService = playerService;
     }
 
-    @Operation(summary = "Search players by name (paged)")
+    @Operation(summary = "Search players by name (paged)", description = "With season, only players who played at least one game that season (e.g. ?search=jok&season=2025). "
+            + "Without season, every ingested player, including retired ones.")
     @GetMapping()
     public PageResponse<PlayerResponse> search(
             @RequestParam(required = false) @Size(max = 50) String search,
+            @RequestParam(required = false) @Min(1946) @Max(2100) Short season,
             @ParameterObject @PageableDefault(size = 20, sort = "lastName") Pageable pageable) {
-        return playerService.search(search, pageable);
+        return playerService.search(search, season, pageable);
     }
 
     @Operation(summary = "Get one player by their CourtVision id")

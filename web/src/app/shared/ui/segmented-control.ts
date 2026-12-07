@@ -10,8 +10,7 @@ import { Component, computed, input, model } from '@angular/core';
       class="track"
       role="radiogroup"
       [attr.aria-label]="label()"
-      [style.--
-      count]="options().length"
+      [style.--count]="options().length"
     >
       <span class="thumb" aria-hidden="true" [style.--index]="selectedIndex()"></span>
       @for (option of options(); track option) {

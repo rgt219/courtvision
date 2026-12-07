@@ -1,0 +1,41 @@
+.hero {
+  padding: 3.5rem 1.5rem 3rem;
+  border-radius: 2rem;
+  text-align: center;
+  background:
+    radial-gradient(600px 260px at 50% 0%, rgb(255 122 26 / 0.16), transparent 70%),
+    var(--color-ink-900);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+}
+.leader {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.75rem 1rem;
+  border-radius: 1rem;
+  background: var(--color-ink-800);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
+  transition:
+    transform 400ms var(--ease-spring),
+    background-color 200ms;
+}
+.leader:hover {
+  transform: translateX(4px);
+  background: var(--color-ink-700);
+}
+.rank {
+  width: 1.5rem;
+  color: var(--color-mist);
+  font-weight: 700;
+  text-align: right;
+}
+.badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.4rem;
+  height: 1.6rem;
+  border-radius: 0.45rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
