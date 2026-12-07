@@ -6,9 +6,6 @@ import static org.mockito.Mockito.when;
 
 import com.courtvision.statsapi.common.ResourceNotFoundException;
 import com.courtvision.statsapi.player.PlayerRepository;
-import com.courtvision.statsapi.stats.StatsService;
-import com.courtvision.statsapi.stats.StatsQueries;
-import com.courtvision.statsapi.stats.PlayerGameStatsRepository;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

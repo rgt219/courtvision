@@ -7,13 +7,14 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class TeamContextQueries {
 
-    private static final String TEAM_CONTEXT = """
+    public static final String TEAM_CONTEXT = """
             team_games AS (
                 SELECT s.game_id, s.team_id,
                        SUM(s.seconds_played) AS secs,
                        SUM(s.pts)  AS pts,  SUM(s.fgm)  AS fgm,  SUM(s.fga)  AS fga,  SUM(s.fg3a) AS fg3a,
                        SUM(s.fta)  AS fta,  SUM(s.oreb) AS oreb, SUM(s.dreb) AS dreb, SUM(s.reb)  AS reb,
-                       SUM(s.turnover) AS tov
+                       SUM(s.turnover) AS tov,
+                       SUM(s.ftm) AS ftm, SUM(s.ast) AS ast, SUM(s.stl) AS stl, SUM(s.blk) AS blk, SUM(s.pf) as pf
                 FROM player_game_stats s
                 JOIN game g ON g.id = s.game_id
                 WHERE g.season = :season
