@@ -1,0 +1,52 @@
+package com.courtvision.statsapi.stats;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Positive;
+import java.util.List;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@Tag(name = "Stats", description = "Season averages, advanced stats, game logs and leaders")
+@RestController
+@RequestMapping("/api/v1")
+public class StatsController {
+
+    private final StatsService statsService;
+
+    public StatsController(StatsService statsService) {
+        this.statsService = statsService;
+    }
+
+    @Operation(summary = "A player's regular-season averages", description = "Per-game stast plus FG%, 3P%, FT%, TS%, eFG% and points per 36, from ingested box scores.")
+    @GetMapping("/players/{id}/season-averages")
+    public SeasonAverages seasonAverages(
+            @PathVariable @Positive Long id,
+            @RequestParam(defaultValue = "2025") @Min(1946) @Max(2100) int season) {
+        return statsService.seasonAverages(id, season);
+    }
+
+    @Operation(summary = "A player's game log", description = "Every regular-season game played, with Game Score and rolling 5-game scoring average.")
+    @GetMapping("/players/{id}/game-log")
+    public List<GameLogLine> gameLog(
+            @PathVariable @Positive Long id,
+            @RequestParam(defaultValue = "2025") @Min(1946) @Max(2100) int season) {
+        return statsService.gameLog(id, season);
+    }
+
+    @Operation(summary = "League leaders for a stat", description = "Ranked by per-game average (or TS% for TS), among players with at least minGames games.")
+    @GetMapping("/leaders")
+    public List<LeaderRow> leaders(
+            @RequestParam(defaultValue = "PTS") LeaderStat stat,
+            @RequestParam(defaultValue = "2025") @Min(1946) @Max(2100) int season,
+            @RequestParam(defaultValue = "20") @Min(1) int minGames,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(50) int limit) {
+        return statsService.leaders(stat, season, minGames, limit);
+    }
+
+}
