@@ -1,0 +1,97 @@
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -3rem;
+  z-index: 50;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--color-ball-500);
+  color: var(--color-ink-950);
+  font-weight: 600;
+  transition: top 200ms var(--ease-out-expo);
+}
+.skip-link:focus {
+  top: 0.75rem;
+}
+/* A tiny CSS basketball that spins when you hover the logo */
+.ball {
+  position: relative;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle at 30% 30%,
+    var(--color-ball-300),
+    var(--color-ball-500) 55%,
+    var(--color-ball-600)
+  );
+  box-shadow: 0 0 18px rgb(255 122 26 / 0.45);
+  transition: transform 700ms var(--ease-spring);
+}
+.ball::before,
+.ball::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1.5px solid rgb(6 8 14 / 0.55);
+}
+.ball::before {
+  clip-path: inset(0 47% 0 47%);
+}
+.ball::after {
+  clip-path: inset(47% 0 47% 0);
+}
+.brand:hover .ball {
+  transform: rotate(200deg) scale(1.1);
+}
+
+.nav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.85rem;
+  border-radius: 0.6rem;
+  color: var(--color-mist);
+  font-size: 0.925rem;
+  font-weight: 500;
+  transition:
+    color 200ms,
+    background-color 200ms;
+}
+.nav-link:hover:not(.is-soon) {
+  color: var(--color-chalk);
+  background-color: rgb(255 255 255 / 0.04);
+}
+/* The active underline grows from the center */
+.nav-link::after {
+  content: '';
+  position: absolute;
+  left: 0.85rem;
+  right: 0.85rem;
+  bottom: 0.15rem;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-ball-500);
+  transform: scaleX(0);
+  transition: transform 350ms var(--ease-out-expo);
+}
+.nav-link.is-active {
+  color: var(--color-chalk);
+}
+.nav-link.is-active::after {
+  transform: scaleX(1);
+}
+.is-soon {
+  cursor: default;
+  opacity: 0.5;
+}
+.soon {
+  border-radius: 9999px;
+  padding: 0.05rem 0.4rem;
+  background: rgb(255 255 255 / 0.06);
+  font-size: 0.65rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
