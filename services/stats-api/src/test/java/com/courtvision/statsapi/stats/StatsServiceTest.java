@@ -17,13 +17,16 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
-class StastServiceTest {
+class StatsServiceTest {
 
     @Mock
     StatsQueries queries;
 
     @Mock
     PlayerRepository players;
+
+    @Mock
+    TeamContextQueries context;
 
     @InjectMocks
     StatsService service;
@@ -48,4 +51,16 @@ class StastServiceTest {
         assertThatThrownBy(() -> service.seasonAverages(7L, 2025))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
+
+    @Test
+    void playerAdvanced_zeroGames_throwsNotFound() {
+        when(players.existsById(7L)).thenReturn(true);
+        when(context.playerAdvanced(7L, 2025)).thenReturn(new PlayerAdvanced(
+                0, null, null, null, null, null, null, null, null, null, null));
+
+        assertThatThrownBy(() -> service.playerAdvanced(7L, 2025))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessageContaining("advanced stats");
+    }
+
 }

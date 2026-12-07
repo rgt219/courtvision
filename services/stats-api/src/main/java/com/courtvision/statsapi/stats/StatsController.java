@@ -49,4 +49,20 @@ public class StatsController {
         return statsService.leaders(stat, season, minGames, limit);
     }
 
+    @Operation(summary = "A player's advanced stats for a season", description = "Usage rate, AST%, rebound percentages, STL%, BLK%, TOV% and EFF per game, "
+            + " measured against his team and opponents in the games he played.")
+    @GetMapping("/players/{id}/advanced")
+    public PlayerAdvanced advanced(
+            @PathVariable @Positive Long id,
+            @RequestParam(defaultValue = "2025") @Min(1946) @Max(2100) int season) {
+        return statsService.playerAdvanced(id, season);
+    }
+
+    @Operation(summary = "Team ratings for a season", description = "Record, pace, offensive, defensive and net rating per 100 possessions, ranked by net rating.")
+    @GetMapping("/teams/ratings")
+    public List<TeamRating> teamRatings(
+            @RequestParam(defaultValue = "2025") @Min(1946) @Max(2100) int season) {
+        return statsService.teamRatings(season);
+    }
+
 }

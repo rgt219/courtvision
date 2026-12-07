@@ -11,10 +11,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class StatsService {
 
     private final StatsQueries queries;
+    private final TeamContextQueries context;
     private final PlayerRepository players;
 
-    public StatsService(StatsQueries queries, PlayerRepository players) {
+    public StatsService(StatsQueries queries, TeamContextQueries context, PlayerRepository players) {
         this.queries = queries;
+        this.context = context;
         this.players = players;
     }
 
@@ -35,6 +37,19 @@ public class StatsService {
 
     public List<LeaderRow> leaders(LeaderStat stat, int season, int minGames, int limit) {
         return queries.leaders(stat, season, minGames, limit);
+    }
+
+    public PlayerAdvanced playerAdvanced(Long playerId, int season) {
+        requirePlayer(playerId);
+        PlayerAdvanced advanced = context.playerAdvanced(playerId, season);
+        if (advanced.gamesPlayed() == 0) {
+            throw new ResourceNotFoundException(season + " advanced stats for player", playerId);
+        }
+        return advanced;
+    }
+
+    public List<TeamRating> teamRatings(int season) {
+        return context.teamRatings(season);
     }
 
     private void requirePlayer(Long playerId) {
