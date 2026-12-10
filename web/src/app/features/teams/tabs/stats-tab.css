@@ -1,0 +1,77 @@
+.table-wrap {
+  overflow-x: auto;
+  border-radius: 1.25rem;
+  background: var(--color-ink-900);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+}
+th,
+td {
+  padding: 0.6rem 0.75rem;
+  text-align: right;
+  white-space: nowrap;
+}
+thead th {
+  position: sticky;
+  top: 0;
+  background: var(--color-ink-800);
+}
+tbody tr {
+  border-top: 1px solid rgb(255 255 255 / 0.05);
+  transition: background-color 150ms;
+}
+tbody tr:hover {
+  background: rgb(255 255 255 / 0.03);
+}
+/* The player column stays put while the numbers scroll sideways on a phone */
+tbody th,
+thead th:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--color-ink-900);
+  font-weight: 500;
+}
+thead th:first-child {
+  z-index: 1;
+  background: var(--color-ink-800);
+}
+.sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--color-mist);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  transition: color 150ms;
+}
+.sort:hover,
+.sort.on {
+  color: var(--color-chalk);
+}
+.arrow {
+  opacity: 0;
+  transition:
+    opacity 150ms,
+    transform 250ms var(--ease-out-expo);
+}
+.sort.on .arrow {
+  opacity: 1;
+}
+.sort.on .arrow.up {
+  transform: rotate(180deg);
+}
+td.sorted {
+  color: var(--color-chalk);
+  font-weight: 600;
+  background: color-mix(in oklab, var(--team, #ff7a1a) 7%, transparent);
+}
+td {
+  color: rgb(233 237 244 / 0.8);
+}
+player {
+  transition: color 150ms;
+}
+.player:hover {
+  color: var(--team);
+}

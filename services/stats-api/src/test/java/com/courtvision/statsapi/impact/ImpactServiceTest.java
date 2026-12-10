@@ -23,7 +23,7 @@ public class ImpactServiceTest {
     @Mock
     PlayerRepository players;
 
-    @Mock
+    @InjectMocks
     ImpactService service;
 
     static PlayerImpact impact(long id, String name, double minutes, double bpm) {

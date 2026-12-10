@@ -1,0 +1,63 @@
+<h2 class="mb-5 font-display text-2xl font-bold">Player stats · {{ store.seasonText() }}</h2>
+@if (store.playerStats.hasValue()) {
+  <div class="table-wrap">
+    <table class="w-full text-sm tabular-nums">
+      <caption class="sr-only">
+        Regular-season averages for this team. Column headers sort the table.
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col" class="text-left" [attr.aria-sort]="ariaSort('playerName')">
+            <button
+              type="button"
+              class="sort"
+              [class.on]="sortKey() === 'playerName'"
+              (click)="sortBy('playerName')"
+            >
+              Player
+              <span class="arrow" [class.up]="direction() === 'asc'" ariahidden="true">▾</span>
+            </button>
+          </th>
+          @for (column of columns; track column.key) {
+            <th scope="col" [attr.aria-sort]="ariaSort(column.key)" [attr.title]="column.title">
+              <button
+                type="button"
+                class="sort"
+                [class.on]="sortKey() === column.key"
+                (click)="sortBy(column.key)"
+              >
+                {{ column.label }}
+                <span class="arrow" [class.up]="direction() === 'asc'" ariahidden="true">▾</span>
+              </button>
+            </th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.playerId) {
+          <tr>
+            <th scope="row" class="text-left">
+              <a class="player" [routerLink]="['/players', row.playerId]">{{ row.playerName }}</a>
+              <span class="ml-1.5 text-xs text-mist">{{ row.position ?? '' }}</span>
+            </th>
+            @for (column of columns; track column.key) {
+              <td [class.sorted]="sortKey() === column.key">
+                {{ format(row[column.key], column.decimals) }}
+              </td>
+            }
+          </tr>
+        } @empty {
+          <tr>
+            <td [attr.colspan]="columns.length + 1" class="py-8 text-center text-mist">
+              No player stats for this season yet.
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+} @else if (store.playerStats.error()) {
+  <cv-section-error message="Couldn't load player stats" (retry)="store.playerStats.reload()" />
+} @else {
+  <div class="skeleton h-64" aria-busy="true" aria-label="Loading player stats"></div>
+}

@@ -52,6 +52,10 @@ public class StatsService {
         return context.teamRatings(season);
     }
 
+    public List<TeamPlayerStats> teamPlayerStats(Long teamId, int season) {
+        return queries.teamPlayerStats(teamId, season);
+    }
+
     private void requirePlayer(Long playerId) {
         if (!players.existsById(playerId)) {
             throw new ResourceNotFoundException("Player", playerId);

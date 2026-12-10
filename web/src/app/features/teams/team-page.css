@@ -1,30 +1,5 @@
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  color: var(--color-mist);
-  font-size: 0.9rem;
-  font-weight: 500;
-  transition: color 150ms;
-}
-.back svg {
-  width: 1rem;
-  height: 1rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: transform 300ms var(--ease-out-expo);
-}
-.back:hover {
-  color: var(--color-chalk);
-}
-.back:hover svg {
-  transform: translateX(-3px);
-}
-/* Team-colored banner with a giant faded abbreviation behind the text */
 .hero {
+  view-transition-name: team-hero;
   position: relative;
   overflow: hidden;
   display: flex;
@@ -88,35 +63,54 @@
   background: rgb(79 209 197 / 0.15);
   color: var(--color-court-400);
 }
-.panel {
-  padding: 1.25rem;
-  border-radius: 1.25rem;
-  background: linear-gradient(160deg, var(--color-ink-800), var(--color-ink-900));
+/* Tab bar: a pill track; the active tab gets a team-colored underline that grows from the middle
+*/
+.tabs {
+  view-transition-name: team-tabs;
+  display: flex;
+  gap: 0.25rem;
+  overflow-x: auto;
+  padding: 0.3rem;
+  border-radius: 9999px;
+  background: var(--color-ink-900);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+  scrollbar-width: none;
 }
-.dot {
-  display: grid;
-  place-items: center;
-  width: 1.9rem;
-  height: 1.9rem;
-  border-radius: 0.55rem;
-  background: rgb(226 98 10 / 0.18);
-  color: var(--color-ball-300);
-  font-size: 0.7rem;
-  font-weight: 700;
+.tab {
+  position: relative;
+  flex: none;
+  padding: 0.5rem 1.1rem;
+  border-radius: 9999px;
+  color: var(--color-mist);
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition:
+    color 200ms,
+    background-color 200ms;
 }
-.dot.win {
-  background: rgb(79 209 197 / 0.15);
-  color: var(--color-court-400);
+.tab::after {
+  content: '';
+  position: absolute;
+  left: 1.1rem;
+  right: 1.1rem;
+  bottom: 0.25rem;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--team);
+  transform: scaleX(0);
+  transition: transform 350ms var(--ease-out-expo);
 }
-/* Used with animate.enter="pop" */
-.pop {
-  animation: pop 450ms var(--ease-spring) both;
-  animation-delay: calc(var(--i, 0) * 45ms);
+.tab:hover {
+  color: var(--color-chalk);
 }
-@keyframes pop {
-  from {
-    opacity: 0;
-    transform: scale(0.4);
-  }
+.tab.active {
+  background: var(--color-ink-700);
+  color: var(--color-chalk);
+}
+.tab.active::after {
+  transform: scaleX(1);
+}
+.tab:focus-visible {
+  outline: 2px solid var(--team);
+  outline-offset: 2px;
 }

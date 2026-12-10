@@ -34,7 +34,7 @@ public class ImpactController {
         return impactService.player(id, season);
     }
 
-    @Operation(summary = "Impact leaders", description = "Players ranked by PER, BPM, OBPM, DBPM or VORP, among those with at least minMinutes mintues")
+    @Operation(summary = "Impact leaders", description = "Players ranked by PER, BPM, OBPM, DBPM or VORP, among those with at least minMinutes minutes")
     @GetMapping("/impact/leaders")
     public List<PlayerImpact> leaders(
             @RequestParam(defaultValue = "PER") ImpactMetric metric,

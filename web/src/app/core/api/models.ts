@@ -73,3 +73,79 @@ export interface LeaderRow {
   gamesPlayed: number;
   statValue: number | null;
 }
+
+export interface SeasonAverages {
+  gamesPlayed: number;
+  minutesPerGame: number | null;
+  pointsPerGame: number | null;
+  reboundsPerGame: number | null;
+  assistsPerGame: number | null;
+  stealsPerGame: number | null;
+  blocksPerGame: number | null;
+  turnoversPerGame: number | null;
+  fieldGoalPct: number | null;
+  threePointPct: number | null;
+  freeThrowPct: number | null;
+  trueShootingPct: number | null;
+  effectiveFgPct: number | null;
+  pointsPer36: number | null;
+}
+
+export interface GameLogLine {
+  gameNumber: number;
+  gameDate: string;
+  opponent: string;
+  home: boolean;
+  minutes: string | null;
+  pts: number | null;
+  reb: number | null;
+  ast: number | null;
+  stl: number | null;
+  blk: number | null;
+  turnover: number | null;
+  fgm: number | null;
+  fga: number | null;
+  gameScore: number | null;
+  ptsLast5: number | null;
+}
+
+export interface PlayerAdvanced {
+  gamesPlayed: number;
+  usagePct: number | null;
+  assistPct: number | null;
+  offReboundPct: number | null;
+  defReboundPct: number | null;
+  totalReboundPct: number | null;
+  stealPct: number | null;
+  blockPct: number | null;
+  turnoverPct: number | null;
+  efficiencyPerGame: number | null;
+}
+
+export interface PlayerImpact {
+  playerId: number;
+  player: string;
+  team: string;
+  gamesPlayed: number;
+  minutes: number;
+  per: number;
+  obpm: number;
+  dbpm: number;
+  bpm: number;
+  vorp: number;
+}
+
+export interface TeamPlayerStats {
+  playerId: number;
+  playerName: string;
+  position: string | null;
+  jerseyNumber: string | null;
+  gamesPlayed: number;
+  minutesPerGame: number | null;
+  pointsPerGame: number | null;
+  reboundsPerGame: number | null;
+  assistsPerGame: number | null;
+  fieldGoalPct: number | null;
+  threePointPct: number | null;
+  trueShootingPct: number | null;
+}

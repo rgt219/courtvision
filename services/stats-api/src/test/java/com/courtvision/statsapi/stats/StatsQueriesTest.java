@@ -123,4 +123,20 @@ class StatsQueriesTest {
                         fgm, fga, fg3m, fg3a, ftm, fta)
                 .update();
     }
+
+    @Test
+    void teamPlayerStats_onlyThisTeamsRegularSeasonGames_bestScorerFirst() {
+        List<TeamPlayerStats> rows = queries.teamPlayerStats(DEN, 2025);
+
+        assertThat(rows).extracting(TeamPlayerStats::playerName).containsExactly("Jamal Murray",
+                "Nikola Jokic");
+        assertThat(rows).extracting(TeamPlayerStats::gamesPlayed).containsExactly(2L, 2L);
+        assertThat(rows).extracting(TeamPlayerStats::pointsPerGame).containsExactly(25.0, 25.0);
+    }
+
+    @Test
+    void teamPlayerStats_unknownTeam_isEmpty() {
+        assertThat(queries.teamPlayerStats(999, 2025)).isEmpty();
+    }
+
 }

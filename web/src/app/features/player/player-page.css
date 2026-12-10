@@ -1,0 +1,88 @@
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--color-mist);
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: color 150ms;
+}
+.back svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 300ms var(--ease-out-expo);
+}
+.back:hover {
+  color: var(--color-chalk);
+}
+.back:hover svg {
+  transform: translateX(-3px);
+}
+/* Team-colored banner with a giant faded jersey number behind the name */
+.hero {
+  position: relative;
+  overflow: hidden;
+  padding: 2rem;
+  border-radius: 1.75rem;
+  background:
+    radial-gradient(
+      600px 300px at 0% 0%,
+      color-mix(in oklab, var(--team) 35%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      500px 300px at 100% 100%,
+      color-mix(in oklab, var(--team-2) 22%, transparent),
+      transparent 70%
+    ),
+    var(--color-ink-900);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--team) 30%, transparent);
+}
+.watermark {
+  position: absolute;
+  right: 1rem;
+  top: -3rem;
+  font-size: 14rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--team);
+  opacity: 0.08;
+  pointer-events: none;
+  user-select: none;
+}
+.jersey {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 5rem;
+  height: 5rem;
+  border-radius: 1.5rem;
+  background: linear-gradient(145deg, var(--team), color-mix(in oklab, var(--team) 75%, black));
+  font-size: 2rem;
+  font-weight: 700;
+  box-shadow: 0 12px 30px -12px var(--team);
+}
+.team-chip {
+  display: inline-block;
+  border-radius: 9999px;
+  padding: 0.2rem 0.7rem;
+  background: color-mix(in oklab, var(--team) 20%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--team) 45%, transparent);
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: background-color 200ms;
+}
+.team-chip:hover {
+  background: color-mix(in oklab, var(--team) 35%, transparent);
+}
+.panel {
+  padding: 1.25rem;
+  border-radius: 1.25rem;
+  background: linear-gradient(160deg, var(--color-ink-800), var(--color-ink-900));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+}

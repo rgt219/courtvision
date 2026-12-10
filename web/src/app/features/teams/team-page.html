@@ -1,126 +1,83 @@
-<section class="space-y-10" [style.--team]="colors().primary" [style.--team2]="colors().secondary">
+<section
+  class="space-y-8"
+  [style.--team]="store.colors().primary"
+  [style.--team2]="store.colors().secondary"
+>
   <a routerLink="/teams" class="back">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
-    All teams
+    <span>All teams</span>
   </a>
-  @if (team.hasValue()) {
+  @if (store.team.hasValue()) {
     <header class="hero" animate.enter="rise">
-      <span class="watermark font-display" aria-hidden="true"
-        >{{ team.value().abbreviation }}
-      </span>
+      <span class="watermark font-display" aria-hidden="true">{{
+        store.team.value().abbreviation
+      }}</span>
       <div class="flex items-center gap-5">
-        <span class="monogram font-display" [style.color]="monogramText()" aria-hidden="true">
-          {{ team.value().abbreviation }}
+        <span class="monogram font-display" [style.color]="store.monogramText()" ariahidden="true">
+          {{ store.team.value().abbreviation }}
         </span>
         <div>
-          <p class="eyebrow">{{ team.value().city }}</p>
+          <p class="eyebrow">{{ store.team.value().city }}</p>
           <h1 class="font-display text-4xl font-bold tracking-tight md:text-5xl">
-            {{ team.value().fullName }}
+            {{ store.team.value().fullName }}
           </h1>
           <p class="mt-2 text-sm text-mist">
-            {{ team.value().conference }} · {{ team.value().division }} · {{ seasonText() }}
-            season
+            {{ store.team.value().conference }} · {{ store.team.value().division }} ·
+            {{ store.seasonText() }} season
           </p>
         </div>
       </div>
       <div class="record">
-        <p class="font-display text-5xl font-bold tabular-nums">{{ record() }}</p>
-        <p class="mt-1 text-sm text-mist">
-          Home {{ homeRecord() }} · Away {{ awayRecord() }}
-          @if (streak()) {
-            <span class="streak" [class.hot]="streak().startsWith('W')">{{ streak() }}</span>
-          }
-        </p>
+        <p class="font-display text-5xl font-bold tabular-nums">{{ store.record() ?? '–' }}</p>
+        @if (store.games.hasValue()) {
+          <p class="mt-1 text-sm text-mist">
+            Home {{ store.homeRecord() }} · Away {{ store.awayRecord() }}
+            @if (store.streak()) {
+              <span class="streak" [class.hot]="store.streak().startsWith('W')">{{
+                store.streak()
+              }}</span>
+            }
+          </p>
+        }
       </div>
     </header>
-  } @else if (notFound()) {
+    <nav class="tabs" aria-label="Team sections">
+      @for (tab of tabs; track tab.path) {
+        <a
+          class="tab"
+          [routerLink]="tab.path"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          ariaCurrentWhenActive="page"
+        >
+          {{ tab.label }}
+        </a>
+      }
+    </nav>
+    <router-outlet />
+  } @else if (store.notFound()) {
     <div class="rounded-2xl bg-ink-800 p-10 text-center" role="alert" animate.enter="rise">
       <p class="font-display text-2xl font-bold">No team with that ID</p>
       <p class="mt-2 text-mist">It may have been typed by hand. Pick one from the list instead.</p>
       <a
         routerLink="/teams"
         class="mt-6 inline-block rounded-full bg-ball-500 px-5 py-2 fontsemibold text-ink-950"
-        >All teams</a
       >
+        All teams
+      </a>
     </div>
-  } @else if (team.error()) {
+  } @else if (store.team.error()) {
     <div class="rounded-2xl bg-ink-800 p-10 text-center" role="alert">
       <p class="font-display text-xl font-bold">Couldn't reach the stats API</p>
       <button
         type="button"
-        class="mt-6 rounded-full bg-ball-500 px-5 py-2 font-semibold text-ink950"
-        (click)="team.reload()"
+        class="mt-6 rounded-full bg-ball-500 px-5 py-2 font-semibold text-ink-950"
+        (click)="store.team.reload()"
       >
         Try again
       </button>
     </div>
   } @else {
     <div class="skeleton h-44" aria-busy="true" aria-label="Loading team"></div>
-  }
-  @if (!notFound()) {
-    <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-      <cv-stat-tile
-        label="Offensive rating"
-        [value]="rating()?.offRating ?? null"
-        [hint]="ranks().off.hint"
-        [tone]="ranks().off.tone"
-      />
-      <cv-stat-tile
-        label="Defensive rating"
-        [value]="rating()?.defRating ?? null"
-        [hint]="ranks().def.hint"
-        [tone]="ranks().def.tone"
-      />
-      <cv-stat-tile
-        label="Net rating"
-        [value]="rating()?.netRating ?? null"
-        [signed]="true"
-        [hint]="ranks().net.hint"
-        [tone]="ranks().net.tone"
-      />
-      <cv-stat-tile label="Pace" [value]="rating()?.pace ?? null" [hint]="ranks().pace.hint" />
-    </div>
-    @if (playedGames().length) {
-      <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <div class="panel">
-          <h2 class="font-display text-lg font-bold">Last 10</h2>
-          <ol class="mt-4 flex gap-1.5" aria-label="Last 10 games, oldest first">
-            @for (game of lastTen(); track game.id; let i = $index) {
-              <li
-                class="dot"
-                [class.win]="game.result === 'W'"
-                [style.--i]="i"
-                animate.enter="pop"
-                [attr.title]="
-                  game.result +
-                  ' ' +
-                  game.teamScore +
-                  '–' +
-                  game.opponentScore +
-                  '
-vs ' +
-                  game.opponent.abbreviation
-                "
-              >
-                {{ game.result }}
-              </li>
-            }
-          </ol>
-        </div>
-        <div class="panel">
-          <div class="flex items-baseline justify-between gap-4">
-            <h2 class="font-display text-lg font-bold">Point margin, game by game</h2>
-            <p class="text-xs text-mist">wins up, losses down</p>
-          </div>
-          <cv-margin-chart class="mt-4" [games]="playedGames()" />
-        </div>
-      </div>
-    }
-    @if (games.hasValue()) {
-      <cv-schedule-list [games]="teamGames()" />
-    }
-    @if (roster.hasValue()) {
-      <cv-roster-grid [players]="roster.value()" />
-    }
   }
 </section>

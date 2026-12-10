@@ -16,48 +16,48 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class StatsServiceTest {
 
-    @Mock
-    StatsQueries queries;
+        @Mock
+        StatsQueries queries;
 
-    @Mock
-    PlayerRepository players;
+        @Mock
+        PlayerRepository players;
 
-    @Mock
-    TeamContextQueries context;
+        @Mock
+        TeamContextQueries context;
 
-    @InjectMocks
-    StatsService service;
+        @InjectMocks
+        StatsService service;
 
-    @Test
-    void seasonAverages_unknownPlayer_throwsNotFound() {
-        when(players.existsById(7L)).thenReturn(false);
+        @Test
+        void seasonAverages_unknownPlayer_throwsNotFound() {
+                when(players.existsById(7L)).thenReturn(false);
 
-        assertThatThrownBy(() -> service.seasonAverages(99L, 2025))
-                .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessageContaining("Player 7 not found");
+                assertThatThrownBy(() -> service.seasonAverages(7L, 2025))
+                                .isInstanceOf(ResourceNotFoundException.class)
+                                .hasMessageContaining("Player 7 not found");
 
-        verifyNoInteractions(queries);
-    }
+                verifyNoInteractions(queries);
+        }
 
-    @Test
-    void seasonAverages_zeroGames_throwsNotFound() {
-        when(players.existsById(7L)).thenReturn(true);
-        when(queries.seasonAverages(7L, 2025)).thenReturn(new SeasonAverages(
-                0, null, null, null, null, null, null, null, null, null, null, null, null, null));
+        @Test
+        void seasonAverages_zeroGames_throwsNotFound() {
+                when(players.existsById(7L)).thenReturn(true);
+                when(queries.seasonAverages(7L, 2025)).thenReturn(new SeasonAverages(
+                                0, null, null, null, null, null, null, null, null, null, null, null, null, null));
 
-        assertThatThrownBy(() -> service.seasonAverages(7L, 2025))
-                .isInstanceOf(ResourceNotFoundException.class);
-    }
+                assertThatThrownBy(() -> service.seasonAverages(7L, 2025))
+                                .isInstanceOf(ResourceNotFoundException.class);
+        }
 
-    @Test
-    void playerAdvanced_zeroGames_throwsNotFound() {
-        when(players.existsById(7L)).thenReturn(true);
-        when(context.playerAdvanced(7L, 2025)).thenReturn(new PlayerAdvanced(
-                0, null, null, null, null, null, null, null, null, null, null));
+        @Test
+        void playerAdvanced_zeroGames_throwsNotFound() {
+                when(players.existsById(7L)).thenReturn(true);
+                when(context.playerAdvanced(7L, 2025)).thenReturn(new PlayerAdvanced(
+                                0, null, null, null, null, null, null, null, null, null, null));
 
-        assertThatThrownBy(() -> service.playerAdvanced(7L, 2025))
-                .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessageContaining("advanced stats");
-    }
+                assertThatThrownBy(() -> service.playerAdvanced(7L, 2025))
+                                .isInstanceOf(ResourceNotFoundException.class)
+                                .hasMessageContaining("advanced stats");
+        }
 
 }

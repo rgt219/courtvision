@@ -1,0 +1,157 @@
+import { Component, computed, effect, inject, input, numberAttribute, signal } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { RouterLink } from '@angular/router';
+import { isNotFound } from '../../core/api/errors';
+import { PlayersApi } from '../../core/api/players-api';
+import { bioLine, draftLine } from '../../core/players/bio';
+import { DEFAULT_SEASON, seasonLabel } from '../../core/season';
+import { readableTextOn, teamColors } from '../../core/teams/team-colors';
+import { PercentBar } from '../../shared/ui/percent-bar';
+import { SectionError } from '../../shared/ui/section-error';
+import { StatTile } from '../../shared/ui/stat-tile';
+import { GameLogChart } from './game-log-chart';
+import { GameLogTable } from './game-log-table';
+import { ImpactCard } from './impact-card';
+@Component({
+  selector: 'cv-player-page',
+  imports: [RouterLink, StatTile, PercentBar, SectionError, ImpactCard, GameLogChart, GameLogTable],
+  templateUrl: './player-page.html',
+  styleUrl: './player-page.css',
+})
+export class PlayerPage {
+  readonly id = input.required({ transform: numberAttribute });
+  private readonly api = inject(PlayersApi);
+  private readonly title = inject(Title);
+  protected readonly season = signal(DEFAULT_SEASON);
+  protected readonly seasonText = computed(() => seasonLabel(this.season()));
+
+  protected readonly player = this.api.get(this.id);
+  protected readonly averages = this.api.seasonAverages(this.id, this.season);
+  protected readonly advanced = this.api.advanced(this.id, this.season);
+  protected readonly impact = this.api.impact(this.id, this.season);
+  protected readonly gameLog = this.api.gameLog(this.id, this.season);
+  protected readonly notFound = computed(() => isNotFound(this.player.error()));
+
+  protected readonly didNotPlay = computed(() => isNotFound(this.averages.error()));
+
+  protected readonly noImpact = computed(() => isNotFound(this.impact.error()));
+
+  protected readonly profile = computed(() =>
+    this.player.hasValue() ? this.player.value() : null,
+  );
+  protected readonly stats = computed(() =>
+    this.averages.hasValue() ? this.averages.value() : null,
+  );
+  protected readonly roleStats = computed(() =>
+    this.advanced.hasValue() ? this.advanced.value() : null,
+  );
+  protected readonly fullName = computed(() => {
+    const p = this.profile();
+    return p ? `${p.firstName} ${p.lastName}` : '';
+  });
+  protected readonly colors = computed(() => teamColors(this.profile()?.team?.abbreviation ?? ''));
+  protected readonly jerseyText = computed(() => readableTextOn(this.colors().primary));
+  protected readonly bio = computed(() => {
+    const p = this.profile();
+    return p ? bioLine(p) : '';
+  });
+  protected readonly draft = computed(() => {
+    const p = this.profile();
+    return p ? draftLine(p) : null;
+  });
+  protected readonly pointsHint = computed(() => {
+    const per36 = this.stats()?.pointsPer36;
+    return per36 == null ? null : `${per36.toFixed(1)} per 36 min`;
+  });
+  protected readonly minutesHint = computed(() => {
+    const minutes = this.stats()?.minutesPerGame;
+    return minutes == null ? null : `${minutes.toFixed(1)} min per game`;
+  });
+
+  protected readonly shooting = computed(() => {
+    const a = this.stats();
+    return [
+      {
+        label: 'FG%',
+        value: a?.fieldGoalPct ?? null,
+        max: 65,
+        description: 'Field goal percentage',
+      },
+      {
+        label: '3P%',
+        value: a?.threePointPct ?? null,
+        max: 50,
+        description: 'Three-point percentage',
+      },
+      {
+        label: 'FT%',
+        value: a?.freeThrowPct ?? null,
+        max: 100,
+        description: 'Free throw percentage',
+      },
+      {
+        label: 'eFG%',
+        value: a?.effectiveFgPct ?? null,
+        max: 70,
+        description: 'Effective FG%: a three counts 1.5×',
+      },
+      {
+        label: 'TS%',
+        value: a?.trueShootingPct ?? null,
+        max: 75,
+        description: 'Trueshooting: threes and free throws included',
+      },
+    ];
+  });
+  /** Role: how much of the team's possessions, assists, rebounds and so on run through
+him. */
+  protected readonly role = computed(() => {
+    const a = this.roleStats();
+    return [
+      {
+        label: 'Usage',
+        value: a?.usagePct ?? null,
+        max: 40,
+        description: 'Share of team plays he finishes while on the floor',
+      },
+      {
+        label: 'Assist %',
+        value: a?.assistPct ?? null,
+        max: 50,
+        description: "Share of teammates' baskets he assisted",
+      },
+      {
+        label: 'Rebound %',
+        value: a?.totalReboundPct ?? null,
+        max: 30,
+        description: 'Share of available rebounds he grabbed',
+      },
+      {
+        label: 'Steal %',
+        value: a?.stealPct ?? null,
+        max: 4,
+        description: 'Share of opponent possessions he ended with a steal',
+      },
+      {
+        label: 'Block %',
+        value: a?.blockPct ?? null,
+        max: 10,
+        description: "Share of opponents' two-point tries he blocked",
+      },
+      {
+        label: 'Turnover %',
+        value: a?.turnoverPct ?? null,
+        max: 25,
+        description: 'Turnovers per 100 of his plays (lower is better)',
+      },
+    ];
+  });
+  constructor() {
+    // Keep the browser tab title in sync with the player on screen.
+    effect(() => {
+      if (this.player.hasValue()) {
+        this.title.setTitle(`${this.fullName()} · CourtVision`);
+      }
+    });
+  }
+}

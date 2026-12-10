@@ -10,11 +10,17 @@ export const routes: Routes = [
     path: 'teams/:id',
     title: 'Teams · CourtVision',
     loadComponent: () => import('./features/teams/team-page').then((m) => m.TeamPage),
+    loadChildren: () => import('./features/teams/team.routes').then((m) => m.TEAM_TABS),
   },
   {
     path: 'players',
     title: 'Players · CourtVision',
     loadComponent: () => import('./features/players/players-page').then((m) => m.PlayersPage),
+  },
+  {
+    path: 'players/:id',
+    title: 'Player · CourtVision',
+    loadComponent: () => import('./features/player/player-page').then((m) => m.PlayerPage),
   },
   {
     path: '**',

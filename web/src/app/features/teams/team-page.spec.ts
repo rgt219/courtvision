@@ -3,13 +3,13 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
-
-import { Game, Player, Team, TeamRating } from '../../core/api/models';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { Game, Player, Team, TeamPlayerStats, TeamRating } from '../../core/api/models';
 import { TeamPage } from './team-page';
-
-const DEN = { id: 1, abbreviation: 'DEN', fullName: 'Denver Nuggets' };
-const LAL = { id: 2, abbreviation: 'LAL', fullName: 'Los Angeles Lakers' };
-
+import { TEAM_TABS } from './team.routes';
+const DEN = { id: 8, abbreviation: 'DEN', fullName: 'Denver Nuggets' };
+const MEM = { id: 15, abbreviation: 'MEM', fullName: 'Memphis Grizzlies' };
+const LAC = { id: 12, abbreviation: 'LAC', fullName: 'LA Clippers' };
 const TEAM: Team = {
   ...DEN,
   city: 'Denver',
@@ -17,43 +17,31 @@ const TEAM: Team = {
   conference: 'West',
   division: 'Northwest',
 };
-
+// Two real 2025-26 results: a loss at the Clippers, then a home win over Memphis.
 const GAMES: Game[] = [
   {
-    id: 10,
-    date: '2025-10-22',
+    id: 1,
+    date: '2026-02-19',
     season: 2025,
     postseason: false,
     status: 'Final',
-    homeTeam: DEN,
+    homeTeam: LAC,
     homeTeamScore: 115,
-    visitorTeam: LAL,
-    visitorTeamScore: 108,
-  },
-  {
-    id: 11,
-    date: '2025-10-24',
-    season: 2025,
-    postseason: false,
-    status: 'Final',
-    homeTeam: LAL,
-    homeTeamScore: 120,
     visitorTeam: DEN,
-    visitorTeamScore: 112,
+    visitorTeamScore: 114,
   },
   {
-    id: 12,
-    date: '2025-10-26',
+    id: 2,
+    date: '2026-04-08',
     season: 2025,
     postseason: false,
     status: 'Final',
     homeTeam: DEN,
-    homeTeamScore: 101,
-    visitorTeam: LAL,
-    visitorTeamScore: 99,
+    homeTeamScore: 136,
+    visitorTeam: MEM,
+    visitorTeamScore: 119,
   },
 ];
-
 const ROSTER: Player[] = [
   {
     id: 246,
@@ -71,101 +59,129 @@ const ROSTER: Player[] = [
     team: DEN,
   },
 ];
-
 const RATINGS: TeamRating[] = [
   {
     standing: 1,
-    teamId: 1,
+    teamId: 8,
     team: 'DEN',
-    gamesPlayed: 3,
-    wins: 2,
-    losses: 1,
-    pace: 98.5,
-    offRating: 116.7,
-    defRating: 109.6,
-    netRating: 7.1,
-  },
-  {
-    standing: 2,
-    teamId: 2,
-    team: 'LAL',
-    gamesPlayed: 3,
-    wins: 1,
-    losses: 2,
-    pace: 98.5,
-    offRating: 109.6,
-    defRating: 116.7,
-    netRating: -7.1,
+    gamesPlayed: 82,
+    wins: 54,
+    losses: 28,
+    pace: 98.4,
+    offRating: 122.6,
+    defRating: 117.4,
+    netRating: 5.2,
   },
 ];
-
-describe('TeamPage', () => {
+const STATS: TeamPlayerStats[] = [
+  {
+    playerId: 246,
+    playerName: 'Nikola Jokic',
+    position: 'C',
+    jerseyNumber: '15',
+    gamesPlayed: 65,
+    minutesPerGame: 34.8,
+    pointsPerGame: 27.7,
+    reboundsPerGame: 12.9,
+    assistsPerGame: 10.7,
+    fieldGoalPct: 56.9,
+    threePointPct: 38.0,
+    trueShootingPct: 67.0,
+  },
+  {
+    playerId: 175,
+    playerName: 'Jamal Murray',
+    position: 'G',
+    jerseyNumber: '27',
+    gamesPlayed: 73,
+    minutesPerGame: 35.3,
+    pointsPerGame: 25.5,
+    reboundsPerGame: 4.4,
+    assistsPerGame: 7.2,
+    fieldGoalPct: 48.0,
+    threePointPct: 41.0,
+    trueShootingPct: 61.0,
+  },
+];
+const NOT_FOUND = { status: 404, statusText: 'Not Found' };
+describe('TeamPage with its tabs', () => {
   let http: HttpTestingController;
-
-  beforeEach(() => {
+  let harness: RouterTestingHarness;
+  beforeEach(async () => {
     TestBed.configureTestingModule({
-      imports: [TeamPage],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ path: 'teams/:id', component: TeamPage, children: TEAM_TABS }]),
+      ],
     });
     http = TestBed.inject(HttpTestingController);
+    harness = await RouterTestingHarness.create();
   });
-
   afterEach(() => http.verify());
-
-  function create(id: number) {
-    const fixture = TestBed.createComponent(TeamPage);
-    fixture.componentRef.setInput('id', id); // what the router does for /teams/1
-    TestBed.tick(); // the four resources send their requests
-    return fixture;
+  /** Opens a URL the way a user would, then answers the store's five requests. */
+  async function open(url: string, id = 8) {
+    await harness.navigateByUrl(url);
+    TestBed.tick(); // the store's resources send their requests
+    const season =
+      (path: string) => (r: { url: string; params: { get(n: string): string | null } }) =>
+        r.url === `/api/v1/teams/${path}` && r.params.get('season') === '2025';
+    return {
+      everything: async () => {
+        http.expectOne(`/api/v1/teams/${id}`).flush(TEAM);
+        http.expectOne(season(`${id}/games`)).flush(GAMES);
+        http.expectOne(season('ratings')).flush(RATINGS);
+        http.expectOne(season(`${id}/roster`)).flush(ROSTER);
+        http.expectOne(season(`${id}/player-stats`)).flush(STATS);
+        await harness.fixture.whenStable();
+      },
+      season,
+    };
   }
-
-  async function respondWithEverything(fixture: ReturnType<typeof create>) {
-    http.expectOne('/api/v1/teams/1').flush(TEAM);
-    http
-      .expectOne((r) => r.url === '/api/v1/teams/1/roster' && r.params.get('season') === '2025')
-      .flush(ROSTER);
-    http
-      .expectOne((r) => r.url === '/api/v1/teams/1/games' && r.params.get('season') === '2025')
-      .flush(GAMES);
-    http
-      .expectOne((r) => r.url === '/api/v1/teams/ratings' && r.params.get('season') === '2025')
-      .flush(RATINGS);
-    await fixture.whenStable();
-  }
-
-  it('loads the team, its record from the schedule, and its roster', async () => {
-    const fixture = create(1);
-    await respondWithEverything(fixture);
-    const el: HTMLElement = fixture.nativeElement;
-
-    expect(el.querySelector('h1')?.textContent).toContain('Denver Nuggets');
-    expect(el.querySelector('.record')?.textContent).toContain('2-1');
-    expect(el.querySelector('.streak')?.textContent?.trim()).toBe('W1');
-    expect(el.querySelectorAll('cv-schedule-list tbody tr')).toHaveLength(3);
-    expect(el.querySelector('cv-roster-grid')?.textContent).toContain('Nikola Jokic');
-  });
-
-  it('puts the team name in the browser tab', async () => {
-    const fixture = create(1);
-    await respondWithEverything(fixture);
-
+  const page = () => harness.fixture.nativeElement as HTMLElement;
+  it('shows the hero and the Overview tab at /teams/8', async () => {
+    await (await open('/teams/8')).everything();
+    expect(page().querySelector('h1')?.textContent).toContain('Denver Nuggets');
+    expect(page().querySelector('.record')?.textContent).toContain('1-1');
+    expect(page().querySelector('.tab.active')?.textContent?.trim()).toBe('Overview');
+    // Newest first: the April win, then the February loss
+    const cards = [...page().querySelectorAll('.result-card')].map((c) => c.textContent);
+    expect(cards[0]).toContain('136–119');
+    expect(cards[1]).toContain('114–115');
+    expect(page().querySelector('.scorers')?.textContent).toContain('Nikola Jokic');
     expect(TestBed.inject(Title).getTitle()).toBe('Denver Nuggets · CourtVision');
   });
-
-  it('shows a friendly message for an unknown team', async () => {
-    const fixture = create(999);
-    http.expectOne('/api/v1/teams/999').flush(null, { status: 404, statusText: 'Not Found' });
-    http
-      .expectOne((r) => r.url === '/api/v1/teams/999/roster')
-      .flush(null, { status: 404, statusText: 'Not Found' });
-    http
-      .expectOne((r) => r.url === '/api/v1/teams/999/games')
-      .flush(null, { status: 404, statusText: 'Not Found' });
-    http.expectOne((r) => r.url === '/api/v1/teams/ratings').flush(RATINGS);
-    await fixture.whenStable();
-
-    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
-      'No team with that ID',
-    );
+  it('opens the Stats tab from its own URL, best scorer first, and re-sorts on a header click', async () => {
+    await (await open('/teams/8/stats')).everything();
+    const names = () =>
+      [...page().querySelectorAll('tbody th a')].map((a) => a.textContent?.trim());
+    expect(names()).toEqual(['Nikola Jokic', 'Jamal Murray']);
+    expect(page().querySelector('a[aria-current="page"]')?.textContent?.trim()).toBe('Stats');
+    const astHeader = [...page().querySelectorAll('thead button')].find((b) =>
+      b.textContent?.includes('AST'),
+    )!;
+    (astHeader as HTMLButtonElement).click();
+    await harness.fixture.whenStable();
+    expect(names()).toEqual(['Nikola Jokic', 'Jamal Murray']); // 10.7 > 7.2, still Jokic first
+    (astHeader as HTMLButtonElement).click(); // same column again: flip to low → high
+    await harness.fixture.whenStable();
+    expect(names()).toEqual(['Jamal Murray', 'Nikola Jokic']);
+    expect(astHeader.closest('th')?.getAttribute('aria-sort')).toBe('ascending');
+  });
+  it('groups the schedule by month', async () => {
+    await (await open('/teams/8/schedule')).everything();
+    const months = [...page().querySelectorAll('.month h3')].map((h) => h.textContent?.trim());
+    expect(months).toEqual(['February 2026', 'April 2026']);
+  });
+  it('shows one friendly message and no tabs for an unknown team', async () => {
+    const { season } = await open('/teams/999', 999);
+    http.expectOne('/api/v1/teams/999').flush(null, NOT_FOUND);
+    http.expectOne(season('999/games')).flush(null, NOT_FOUND);
+    http.expectOne(season('ratings')).flush(RATINGS);
+    http.expectOne(season('999/roster')).flush(null, NOT_FOUND);
+    http.expectOne(season('999/player-stats')).flush([]);
+    await harness.fixture.whenStable();
+    expect(page().querySelector('[role="alert"]')?.textContent).toContain('No team with that ID');
+    expect(page().querySelector('nav.tabs')).toBeNull();
   });
 });

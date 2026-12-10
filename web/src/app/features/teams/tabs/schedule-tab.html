@@ -1,0 +1,116 @@
+<div class="toolbar">
+  <h2 class="font-display title">Schedule</h2>
+  <label class="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="11" cy="11" r="6.5" />
+      <path
+        d="M16
+16l4.5 4.5"
+      />
+    </svg>
+    <input
+      #box
+      type="search"
+      placeholder="Opponent or date"
+      aria-label="Filter games by opponent or date"
+      [value]="query()"
+      (input)="query.set(box.value)"
+      (keydown.escape)="query.set('')"
+    />
+    @if (searching()) {
+      <button type="button" class="clear" aria-label="Clear filter" (click)="query.set('')">
+        ×
+      </button>
+    }
+  </label>
+  <cv-segmented-control label="Venue" [options]="venues" [(value)]="venue" />
+</div>
+@if (store.games.hasValue()) {
+  <div class="strip" role="group" aria-label="Months" [class.is-dimmed]="searching()">
+    @for (month of months(); track month.key) {
+      <button
+        type="button"
+        class="chip"
+        [class.is-active]="!searching() && month.key === selected()"
+        [attr.aria-pressed]="!searching() && month.key === selected()"
+        (click)="pick(month.key)"
+      >
+        <span class="chip-month">{{ month.label.slice(0, 3) }}</span>
+        <span class="chip-record font-display"
+          >{{ month.record.wins }}-{{ month.record.losses }}
+        </span>
+        <span class="ticks" aria-hidden="true">
+          @for (game of month.games; track game.id) {
+            <i [class.w]="game.result === 'W'" [class.l]="game.result === 'L'"></i>
+          }
+        </span>
+      </button>
+    }
+  </div>
+  @if (searching()) {
+    <p class="summary" aria-live="polite">
+      @if (matches().length) {
+        <span class="summary-count font-display">{{ matches().length }}</span>
+        {{ matches().length === 1 ? 'game' : 'games' }} matching “{{ query().trim() }}”
+        @if (winShare() !== null) {
+          <span class="summary-record">
+            <b class="w">{{ matchRecord().wins }}</b>–<b class="l">{{ matchRecord().losses }}</b>
+          </span>
+          <span class="split" [style.--share]="winShare()" aria-hidden="true"></span>
+        }
+      } @else {
+        No games match “{{ query().trim() }}”.
+      }
+    </p>
+  }
+  @for (month of shown(); track month.key) {
+    <section class="month" animate.enter="rise">
+      <header class="month-head">
+        <h3 class="font-display">{{ month.label }}</h3>
+        <span class="month-record">{{ month.record.wins }}-{{ month.record.losses }}</span>
+      </header>
+      <ol>
+        @for (game of month.games; track game.id) {
+          <li
+            class="row"
+            [class.is-win]="game.result === 'W'"
+            [class.is-loss]="game.result === 'L'"
+          >
+            <span class="day">
+              <b class="font-display">{{ game.date | date: 'd' }}</b>
+              <small>{{ game.date | date: 'EEE' }}</small>
+            </span>
+            <a class="opponent" [routerLink]="['/teams', game.opponent.id]">
+              <span
+                class="badge"
+                [style.background]="colorsOf(game.opponent.abbreviation).primary"
+                [style.color]="textOn(colorsOf(game.opponent.abbreviation).primary)"
+                >{{ game.opponent.abbreviation }}</span
+              >
+              <span class="opp-text">
+                <span class="where">{{ game.home ? 'vs' : '@' }}</span>
+                <span class="name">{{ game.opponent.fullName }}</span>
+                @if (game.postseason) {
+                  <span class="playoffs">Playoffs</span>
+                }
+              </span>
+            </a>
+            @if (game.result) {
+              <span class="meter" [style.--m]="marginShare(game.margin)" aria-hidden="true"
+                ><i> </i
+              ></span>
+              <span class="score font-display">{{ scoreLine(game) }}</span>
+            } @else {
+              <span class="upcoming">Upcoming</span>
+            }
+          </li>
+        }
+      </ol>
+    </section>
+  }
+} @else if (store.games.error()) {
+  <cv-section-error message="Couldn't load the schedule" (retry)="store.games.reload()" />
+} @else {
+  <div class="skeleton strip-skeleton" aria-busy="true" aria-label="Loading schedule"></div>
+  <div class="skeleton month-skeleton"></div>
+}

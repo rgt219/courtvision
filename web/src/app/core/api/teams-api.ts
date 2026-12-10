@@ -1,7 +1,7 @@
 import { Injectable, Signal, signal } from '@angular/core';
 import { httpResource } from '@angular/common/http';
 import { DEFAULT_SEASON } from '../season';
-import { Game, Player, Team, TeamRating } from './models';
+import { Game, Player, Team, TeamPlayerStats, TeamRating } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class TeamsApi {
@@ -32,6 +32,13 @@ export class TeamsApi {
   ratings(season: Signal<number> = signal(DEFAULT_SEASON)) {
     return httpResource<TeamRating[]>(() => ({
       url: `${this.base}/ratings`,
+      params: { season: season() },
+    }));
+  }
+
+  playerStats(id: Signal<number>, season: Signal<number>) {
+    return httpResource<TeamPlayerStats[]>(() => ({
+      url: `${this.base}/${id()}/player-stats`,
       params: { season: season() },
     }));
   }

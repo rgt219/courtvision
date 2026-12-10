@@ -1,0 +1,128 @@
+<div class="space-y-6">
+  <!-- 1. Ratings -->
+  @if (store.ratings.error()) {
+    <cv-section-error message="Couldn't load team ratings" (retry)="store.ratings.reload()" />
+  } @else {
+    <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <cv-stat-tile
+        label="Offensive rating"
+        [value]="store.rating()?.offRating ?? null"
+        [hint]="store.ranks().off.hint"
+        [tone]="store.ranks().off.tone"
+      />
+      <cv-stat-tile
+        label="Defensive rating"
+        [value]="store.rating()?.defRating ?? null"
+        [hint]="store.ranks().def.hint"
+        [tone]="store.ranks().def.tone"
+      />
+      <cv-stat-tile
+        label="Net rating"
+        [value]="store.rating()?.netRating ?? null"
+        [signed]="true"
+        [hint]="store.ranks().net.hint"
+        [tone]="store.ranks().net.tone"
+      />
+      <cv-stat-tile
+        label="Pace"
+        [value]="store.rating()?.pace ?? null"
+        [hint]="store.ranks().pace.hint"
+      />
+    </div>
+  }
+  <!-- 2. Recent results -->
+  <div class="panel">
+    <h2 class="font-display text-lg font-bold">Recent results</h2>
+    @if (store.games.hasValue()) {
+      @if (recent().length) {
+        <ol class="results">
+          @for (game of recent(); track game.id; let i = $index) {
+            <li animate.enter="rise" [style.--i]="i">
+              <a
+                class="result-card"
+                [class.win]="game.result === 'W'"
+                [routerLink]="['/teams', game.opponent.id]"
+              >
+                <span class="chip">{{ game.result }}</span>
+                <span class="score font-display"
+                  >{{ game.teamScore }}–{{ game.opponentScore }}
+                </span>
+                <span class="meta">
+                  {{ game.home ? 'vs' : '@' }} {{ game.opponent.abbreviation }} ·
+                  {{ game.date | date: 'MMM d' }}
+                  @if (game.postseason) {
+                    · Playoffs
+                  }
+                </span>
+              </a>
+            </li>
+          }
+        </ol>
+      } @else {
+        <p class="mt-3 text-mist">No games played yet this season.</p>
+      }
+    } @else if (store.games.error()) {
+      <cv-section-error
+        class="mt-4"
+        message="Couldn't load the schedule"
+        (retry)="store.games.reload()"
+      />
+    } @else {
+      <div class="skeleton mt-4 h-24" aria-busy="true" aria-label="Loading results"></div>
+    }
+  </div>
+  <!-- 3. The season's shape -->
+  @if (store.playedGames().length) {
+    <div class="panel">
+      <div class="flex flex-wrap items-baseline justify-between gap-4">
+        <h2 class="font-display text-lg font-bold">Season arc</h2>
+        <p class="text-xs text-mist">games above or below .500 after each game</p>
+      </div>
+      <cv-season-arc class="mt-4" [games]="store.playedGames()" />
+      <div class="mt-8 flex flex-wrap items-baseline justify-between gap-4">
+        <h3 class="font-display font-bold">Point margin, game by game</h3>
+        <p class="text-xs text-mist">wins up, losses down</p>
+      </div>
+      <cv-margin-chart class="mt-3" [games]="store.playedGames()" />
+    </div>
+  }
+  <!-- 4. Top scorers -->
+  <div class="panel">
+    <div class="flex items-baseline justify-between gap-4">
+      <h2 class="font-display text-lg font-bold">Top scorers</h2>
+      <a class="more" [routerLink]="['/teams', store.id(), 'stats']">All player stats →</a>
+    </div>
+    @if (store.playerStats.hasValue()) {
+      <ol class="scorers">
+        @for (player of topScorers(); track player.playerId; let i = $index) {
+          <li animate.enter="rise" [style.--i]="i">
+            <a class="scorer" [routerLink]="['/players', player.playerId]">
+              <span class="rank font-display">{{ i + 1 }}</span>
+              <span class="min-w-0">
+                <span class="block truncate font-semibold">{{ player.playerName }}</span>
+                <span class="block text-xs text-mist"
+                  >{{ player.position ?? '–' }} · {{ player.gamesPlayed }} games</span
+                >
+              </span>
+              <span class="line">
+                <b class="font-display">{{ player.pointsPerGame?.toFixed(1) ?? '–' }}</b> pts ·
+                {{ player.reboundsPerGame?.toFixed(1) ?? '–' }} reb ·
+                {{ player.assistsPerGame?.toFixed(1) ?? '–' }} ast
+              </span>
+            </a>
+          </li>
+        } @empty {
+          <li class="text-mist">No player stats for this season yet.</li>
+        }
+      </ol>
+    } @else if (store.playerStats.error()) {
+      <cv-section-error
+        class="mt-4"
+        message="Couldn't load player stats"
+        (retry)="store.playerStats.reload()"
+      />
+    } @else {
+      <div class="skeleton mt-4 h-32" aria-busy="true" aria-label="Loading top scorers"></div>
+    }
+  </div>
+</div>

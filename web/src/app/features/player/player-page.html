@@ -1,0 +1,156 @@
+<section class="space-y-10" [style.--team]="colors().primary" [style.--team-2]="colors().secondary">
+  <a routerLink="/players" class="back">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+    All players
+  </a>
+  @if (player.hasValue()) {
+    <header class="hero" animate.enter="rise">
+      <span class="watermark font-display" aria-hidden="true">{{
+        player.value().jerseyNumber ?? ''
+      }}</span>
+      <div class="flex items-center gap-5">
+        <span class="jersey font-display" [style.color]="jerseyText()" aria-hidden="true">
+          {{ player.value().jerseyNumber ?? '–' }}
+        </span>
+        <div class="min-w-0">
+          @if (player.value().team; as team) {
+            <a class="team-chip" [routerLink]="['/teams', team.id]">{{ team.fullName }}</a>
+          }
+          <h1 class="mt-2 font-display text-4xl font-bold tracking-tight md:text-5xl">
+            {{ fullName() }}
+          </h1>
+          <p class="mt-2 text-sm text-mist">{{ bio() }}</p>
+          @if (draft()) {
+            <p class="text-sm text-mist">{{ draft() }}</p>
+          }
+        </div>
+      </div>
+    </header>
+  } @else if (notFound()) {
+    <div class="rounded-2xl bg-ink-800 p-10 text-center" role="alert" animate.enter="rise">
+      <p class="font-display text-2xl font-bold">No player with that ID</p>
+      <p class="mt-2 text-mist">It may have been typed by hand. Try searching by name instead.</p>
+      <a
+        routerLink="/players"
+        class="mt-6 inline-block rounded-full bg-ball-500 px-5 py-2 font-semibold text-ink-950"
+        >Search players</a
+      >
+    </div>
+  } @else if (player.error()) {
+    <div class="rounded-2xl bg-ink-800 p-10 text-center" role="alert">
+      <p class="font-display text-xl font-bold">Couldn't reach the stats API</p>
+      <button
+        type="button"
+        class="mt-6 rounded-full bg-ball-500 px-5 py-2 font-semibold text-ink-950"
+        (click)="player.reload()"
+      >
+        Try again
+      </button>
+    </div>
+  } @else {
+    <div class="skeleton h-44" aria-busy="true" aria-label="Loading player"></div>
+  }
+  @if (!notFound()) {
+    @if (didNotPlay()) {
+      <div class="panel text-center" animate.enter="rise">
+        <p class="font-display text-xl font-bold">No games in {{ seasonText() }}</p>
+        <p class="mt-2 text-mist">
+          He hasn't played a regular-season game this season, so there are no stats to show yet.
+        </p>
+      </div>
+    } @else {
+      <!-- 1. The headline numbers -->
+      @if (averages.error()) {
+        <cv-section-error message="Couldn't load season averages" (retry)="averages.reload()" />
+      } @else {
+        <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <cv-stat-tile
+            label="Points"
+            [value]="stats()?.pointsPerGame ?? null"
+            [hint]="pointsHint()"
+          />
+          <cv-stat-tile label="Rebounds" [value]="stats()?.reboundsPerGame ?? null" />
+          <cv-stat-tile label="Assists" [value]="stats()?.assistsPerGame ?? null" />
+          <cv-stat-tile
+            label="Games"
+            [value]="stats()?.gamesPlayed ?? null"
+            [decimals]="0"
+            [hint]="minutesHint()"
+          />
+        </div>
+      }
+      <!-- 2. Impact -->
+      <div class="panel">
+        <h2 class="font-display text-lg font-bold">Impact · {{ seasonText() }}</h2>
+        <div class="mt-5">
+          @if (impact.hasValue()) {
+            <cv-impact-card [impact]="impact.value()" />
+          } @else if (noImpact()) {
+            <p class="text-mist">Not enough minutes yet for impact stats.</p>
+          } @else if (impact.error()) {
+            <cv-section-error message="Couldn't load impact stats" (retry)="impact.reload()" />
+          } @else {
+            <div class="skeleton h-32" aria-busy="true" aria-label="Loading impact stats"></div>
+          }
+        </div>
+      </div>
+      <!-- 3. Shooting and role, side by side -->
+      <div class="grid gap-4 lg:grid-cols-2">
+        <div class="panel">
+          <h2 class="font-display text-lg font-bold">Shooting</h2>
+          <div class="mt-5 space-y-4">
+            @for (stat of shooting(); track stat.label) {
+              <cv-percent-bar
+                [label]="stat.label"
+                [value]="stat.value"
+                [max]="stat.max"
+                [description]="stat.description"
+              />
+            }
+          </div>
+        </div>
+        <div class="panel">
+          <h2 class="font-display text-lg font-bold">Role</h2>
+          @if (advanced.error()) {
+            <cv-section-error
+              class="mt-5"
+              message="Couldn't load advanced stats"
+              (retry)="advanced.reload()"
+            />
+          } @else {
+            <div class="mt-5 space-y-4">
+              @for (stat of role(); track stat.label) {
+                <cv-percent-bar
+                  [label]="stat.label"
+                  [value]="stat.value"
+                  [max]="stat.max"
+                  [description]="stat.description"
+                />
+              }
+            </div>
+          }
+        </div>
+      </div>
+      <!-- 4. Game by game -->
+      @if (gameLog.hasValue()) {
+        <div class="panel">
+          <div class="flex flex-wrap items-baseline justify-between gap-4">
+            <h2 class="font-display text-lg font-bold">Points, game by game</h2>
+            <p class="text-xs text-mist">
+              bars = points · line = 5-game average · brightest bar = best game
+            </p>
+          </div>
+          <cv-game-log-chart class="mt-4" [lines]="gameLog.value()" />
+        </div>
+        <div class="panel">
+          <h2 class="mb-3 font-display text-lg font-bold">Game log</h2>
+          <cv-game-log-table [lines]="gameLog.value()" />
+        </div>
+      } @else if (gameLog.error()) {
+        <cv-section-error message="Couldn't load the game log" (retry)="gameLog.reload()" />
+      } @else {
+        <div class="skeleton h-64" aria-busy="true" aria-label="Loading game log"></div>
+      }
+    }
+  }
+</section>

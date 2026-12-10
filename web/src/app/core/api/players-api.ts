@@ -1,8 +1,8 @@
-import { HttpClient } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { HttpClient, httpResource } from '@angular/common/http';
+import { Injectable, Signal, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { DEFAULT_SEASON } from '../season';
-import { Page, Player } from './models';
+import { GameLogLine, Page, Player, PlayerAdvanced, PlayerImpact, SeasonAverages } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class PlayersApi {
@@ -13,5 +13,35 @@ export class PlayersApi {
     return this.http.get<Page<Player>>(this.base, {
       params: { search: query, season: DEFAULT_SEASON, size: limit },
     });
+  }
+
+  get(id: Signal<number>) {
+    return httpResource<Player>(() => `${this.base}/${id()}`);
+  }
+
+  seasonAverages(id: Signal<number>, season: Signal<number> = signal(DEFAULT_SEASON)) {
+    return httpResource<SeasonAverages>(() => ({
+      url: `${this.base}/${id()}/season-averages`,
+      params: { season: season() },
+    }));
+  }
+
+  advanced(id: Signal<number>, season: Signal<number> = signal(DEFAULT_SEASON)) {
+    return httpResource<PlayerAdvanced>(() => ({
+      url: `${this.base}/${id()}/advanced`,
+      params: { season: season() },
+    }));
+  }
+  impact(id: Signal<number>, season: Signal<number> = signal(DEFAULT_SEASON)) {
+    return httpResource<PlayerImpact>(() => ({
+      url: `${this.base}/${id()}/impact`,
+      params: { season: season() },
+    }));
+  }
+  gameLog(id: Signal<number>, season: Signal<number> = signal(DEFAULT_SEASON)) {
+    return httpResource<GameLogLine[]>(() => ({
+      url: `${this.base}/${id()}/game-log`,
+      params: { season: season() },
+    }));
   }
 }

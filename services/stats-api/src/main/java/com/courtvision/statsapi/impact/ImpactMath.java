@@ -11,12 +11,6 @@ import java.util.function.ObjDoubleConsumer;
 import java.util.function.ToDoubleFunction;
 import java.util.stream.Collectors;
 
-/**
- * PER (exact Basketball Reference formula) and BPM 2.0 / OBPM / DBPM / VORP
- * (approximation of
- * Basketball Reference's method; see the 10D guide for what is approximated).
- * Pure math: no Spring, no database, so it is unit-tested with plain JUnit.
- */
 final class ImpactMath {
 
     static final double LEAGUE_AVERAGE_PER = 15.0;
@@ -26,14 +20,12 @@ final class ImpactMath {
     static final double DEFAULT_POSITION = 3.0;
     static final double DEFAULT_ROLE = 4.0;
 
-    /** A coefficient that changes linearly from position (or role) 1 to 5. */
     record Coef(double one, double five) {
         double at(double x) {
             return lerp(one, five, x);
         }
     }
 
-    /** One BPM-style regression: per-100 coefficients plus the two constants. */
     record Weights(Coef pts, Coef fg3m, Coef ast, Coef tov, Coef oreb, Coef dreb, Coef stl, Coef blk,
             Coef pf, Coef fga, Coef fta, double pointGuardConstant, double creatorConstant) {
     }

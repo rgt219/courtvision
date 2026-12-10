@@ -65,4 +65,12 @@ public class StatsController {
         return statsService.teamRatings(season);
     }
 
+    @Operation(summary = "A team's player averages for a season", description = "Regular-season averages for every player who logged minutes for this team, best scorer first.")
+    @GetMapping("/teams/{id}/player-stats")
+    public List<TeamPlayerStats> teamPlayerStats(
+            @PathVariable @Positive Long id,
+            @RequestParam(defaultValue = "2025") @Min(1946) @Max(2100) int season) {
+        return statsService.teamPlayerStats(id, season);
+    }
+
 }
