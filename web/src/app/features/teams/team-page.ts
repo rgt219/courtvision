@@ -5,21 +5,12 @@ import { TeamsApi } from '../../core/api/teams-api';
 import { StatTile } from '../../shared/ui/stat-tile';
 import { MarginChart } from './margin-chart';
 import { RosterGrid } from './roster-grid';
-import { ScheduleList } from './schedule-list';
 import { TEAM_TAB_LINKS } from './team.routes';
 import { TeamStore } from './team-store';
 @Component({
   providers: [TeamStore],
   selector: 'cv-team-page',
-  imports: [
-    RouterLink,
-    StatTile,
-    MarginChart,
-    ScheduleList,
-    RosterGrid,
-    RouterLinkActive,
-    RouterOutlet,
-  ],
+  imports: [RouterLink, StatTile, MarginChart, RosterGrid, RouterLinkActive, RouterOutlet],
   templateUrl: './team-page.html',
   styleUrl: './team-page.css',
 })
