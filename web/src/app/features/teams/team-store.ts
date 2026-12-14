@@ -5,7 +5,6 @@ import { map } from 'rxjs';
 import { DEFAULT_SEASON, seasonLabel } from '../../core/season';
 import { TeamsApi } from '../../core/api/teams-api';
 import { Title } from '@angular/platform-browser';
-import { isNotFound } from '../../core/api/errors';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   formatRecord,

@@ -32,7 +32,7 @@
               <span class="star" title="Player of the game">★</span>
             }
           </th>
-          <td class="muted">{{ p.minutes }}</td>
+          <td class="muted">{{ minutesLabel(p.minutes) }}</td>
           @for (column of columns; track column.key) {
             <td [class.is-best]="p[column.key] === best()[column.key]">
               @if (column.key === 'pts') {

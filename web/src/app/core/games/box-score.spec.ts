@@ -6,6 +6,7 @@ import {
   madeOf,
   pctOf,
   pointsMix,
+  minutesLabel,
   secondsOf,
   standout,
   teamBox,
@@ -50,6 +51,19 @@ const MOBLEY = line(
   [18, 11, 3, 8, 3, 1, 3, 1, 2, 8, 13, 0, 1, 2, 4],
 );
 const LINES = [MITCHELL, MOBLEY, BRUNSON, TOWNS, BENCH];
+describe('minutesLabel', () => {
+  it('drops the seconds when there are none', () => {
+    expect(minutesLabel('26:00')).toBe('26');
+  });
+  it('keeps real seconds, two digits', () => {
+    expect(minutesLabel('34:05')).toBe('34:05');
+  });
+  it('shows a dash for no minutes', () => {
+    expect(minutesLabel(null)).toBe('–');
+    expect(minutesLabel('0:00')).toBe('–');
+  });
+});
+
 describe('secondsOf', () => {
   it('reads minutes:seconds', () => {
     expect(secondsOf('34:12')).toBe(2052);

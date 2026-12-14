@@ -15,7 +15,7 @@ import { CountUp } from './count-up';
         <p
           class="mt-1 text-sm"
           [class.text-court-400]="tone() === 'good'"
-          [class.text-ball400]="tone() === 'bad'"
+          [class.text-ball-400]="tone() === 'bad'"
           [class.text-mist]="tone() === null"
         >
           {{ hint() }}

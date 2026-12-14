@@ -45,6 +45,17 @@ export function secondsOf(minutes: string | null): number {
   return min * 60 + (sec || 0);
 }
 
+/** "26:00" → "26" (the feed only has whole minutes); "26:30" → "26:30"; missing or "0:00" → "–". */
+export function minutesLabel(minutes: string | null): string {
+  const seconds = secondsOf(minutes);
+  if (seconds <= 0) {
+    return '–';
+  }
+  const min = Math.floor(seconds / 60);
+  const sec = seconds % 60;
+  return sec === 0 ? `${min}` : `${min}:${String(sec).padStart(2, '0')}`;
+}
+
 export function totalsOf(lines: readonly BoxScoreLine[]): Totals {
   const totals = Object.fromEntries(STAT_KEYS.map((key) => [key, 0])) as Totals;
   return lines.reduce((sum, line) => {

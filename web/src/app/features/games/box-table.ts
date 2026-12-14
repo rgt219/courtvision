@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TeamSummary } from '../../core/api/models';
-import { StatKey, TeamBox, columnBest, gameScore, madeOf, pctOf } from '../../core/games/box-score';
+import { StatKey, TeamBox, columnBest, gameScore, madeOf, minutesLabel, pctOf } from '../../core/games/box-score';
 type Column = { key: StatKey; label: string; title: string };
 const COLUMNS: Column[] = [
   { key: 'pts', label: 'PTS', title: 'Points' },
@@ -39,5 +39,6 @@ export class BoxTable {
   );
   protected readonly gameScore = gameScore;
   protected readonly madeOf = madeOf;
+  protected readonly minutesLabel = minutesLabel;
   protected readonly pctOf = pctOf;
 }

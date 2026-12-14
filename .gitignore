@@ -23,3 +23,6 @@ dist/
 Thumbs.db
 # Personal study guides
 docs.guides
+
+docs/guides/
+docs/learning/

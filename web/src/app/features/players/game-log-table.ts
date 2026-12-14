@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, input, signal } from '@angular/core';
 import { GameLogLine } from '../../core/api/models';
+import { minutesLabel } from '../../core/games/box-score';
 import { bestGameIndex } from './game-log-geometry';
 const COLLAPSED = 10;
 /** The game log, newest game first: the last 10 by default, with a button to show the rest. */
@@ -40,7 +41,7 @@ line"
             <tr [class.best]="row.best" animate.enter="rise">
               <td class="text-left">{{ row.line.gameDate | date: 'MMM d' }}</td>
               <td class="text-left">{{ row.line.home ? 'vs' : '@' }} {{ row.line.opponent }}</td>
-              <td>{{ row.line.minutes ?? '–' }}</td>
+              <td>{{ minutesLabel(row.line.minutes) }}</td>
               <td class="font-semibold">{{ row.line.pts ?? '–' }}</td>
               <td>{{ row.line.reb ?? '–' }}</td>
               <td>{{ row.line.ast ?? '–' }}</td>
@@ -124,6 +125,7 @@ export class GameLogTable {
   readonly lines = input.required<GameLogLine[]>();
   protected readonly collapsed = COLLAPSED;
   protected readonly showAll = signal(false);
+  protected readonly minutesLabel = minutesLabel;
   /** Newest first; each row knows whether it's the season's best game. */
   protected readonly visible = computed(() => {
     const best = bestGameIndex(this.lines());

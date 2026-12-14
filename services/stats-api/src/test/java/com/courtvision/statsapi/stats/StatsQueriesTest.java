@@ -90,6 +90,19 @@ class StatsQueriesTest {
         assertThat(leaders).extracting(LeaderRow::standing).containsExactly(1L, 1L);
     }
 
+    @Test
+    void leaders_trueShooting_skipsPlayersWithoutFiveShotsAGame() {
+        player(13, "Bench", "Big", LAL);
+        line(13, 100, LAL, 600, 4, 3, 1, 2, 0, 0, 1, 0, 1, 2, 2, 0, 0, 0, 0); // 2 for 2: a perfect 100%
+
+        List<LeaderRow> leaders = queries.leaders(LeaderStat.TS, 2025, 1, 10);
+
+        assertThat(leaders).extracting(LeaderRow::playerName)
+                .doesNotContain("Bench Big")
+                .contains("Nikola Jokic", "Jamal Murray", "LeBron James");
+        assertThat(leaders).extracting(LeaderRow::statValue).doesNotContainNull();
+    }
+
     private void team(long id, String abbreviation) {
         jdbc.sql("INSERT INTO team (id, external_id, abbreviation, city, name, full_name) VALUES (?, ?, ?, ?, ?, ?)")
                 .params(id, (int) id, abbreviation, "City", abbreviation, abbreviation)

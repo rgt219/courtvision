@@ -20,7 +20,7 @@ export const routes: Routes = [
   {
     path: 'players/:id',
     title: 'Player · CourtVision',
-    loadComponent: () => import('./features/player/player-page').then((m) => m.PlayerPage),
+    loadComponent: () => import('./features/players/player-page').then((m) => m.PlayerPage),
   },
   {
     path: 'games',

@@ -112,12 +112,6 @@
     transform: translateY(10px);
   }
 }
-::view-transition-old(team-tabs) {
-  display: none;
-}
-::view-transition-new(team-tabs) {
-  animation: none;
-}
 /* ---------- Respect "reduce motion" everywhere ---------- */
 @media (prefers-reduced-motion: reduce) {
   *,

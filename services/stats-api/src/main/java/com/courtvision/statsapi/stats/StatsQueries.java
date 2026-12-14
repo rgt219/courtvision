@@ -65,7 +65,11 @@ public class StatsQueries {
                  AVG(s.ast) AS ast,
                  AVG(s.stl) AS stl,
                  AVG(s.blk) AS blk,
-                 100 * SUM(s.pts) / NULLIF(2 * (SUM(s.fga) + 0.44 * SUM(s.fta)), 0) AS ts
+                 -- true shooting only counts with real volume: at least 5 field goal tries a game,
+                 -- or a backup center who only dunks would lead the league
+                 CASE WHEN SUM(s.fga) >= 5 * COUNT(*)
+                      THEN 100 * SUM(s.pts) / NULLIF(2 * (SUM(s.fga) + 0.44 * SUM(s.fta)), 0)
+                 END AS ts
           FROM player_game_stats s
           JOIN game g ON g.id = s.game_id
           WHERE g.season = :season
@@ -83,6 +87,7 @@ public class StatsQueries {
       FROM averages a
       JOIN player p    ON p.id = a.player_id
       LEFT JOIN team t ON t.id = p.team_id
+      WHERE a.%s IS NOT NULL
       ORDER BY standing, playerName
       LIMIT :limit
       """;
@@ -163,7 +168,7 @@ public class StatsQueries {
   }
 
   public List<LeaderRow> leaders(LeaderStat stat, int season, int minGames, int limit) {
-    return jdbc.sql(LEADERS.formatted(stat.column(), stat.column()))
+    return jdbc.sql(LEADERS.formatted(stat.column(), stat.column(), stat.column()))
         .param("season", season)
         .param("minGames", minGames)
         .param("limit", limit)
