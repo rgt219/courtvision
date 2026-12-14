@@ -69,6 +69,34 @@ services:
     volumes:
       - grafana-data:/var/lib/grafana
 
+  stats-api:
+    build: ./services/stats-api
+    image: courtvision/stats-api:local
+    container_name: courtvision-stats-api
+    profiles: [app]
+    environment:
+      # Inside Docker, MySQL is the "mysql" service, not localhost
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      BALLDONTLIE_API_KEY: ${BALLDONTLIE_API_KEY}
+    ports:
+      - "8090:8080" # Swagger and /actuator/health from your machine
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  web:
+    build: ./web
+    image: courtvision/web:local
+    container_name: courtvision-web
+    profiles: [app]
+    ports:
+      - "8081:8080"
+    depends_on:
+      - stats-api
+
+
 volumes:
   mysql-data:
   kafka-data:
