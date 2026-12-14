@@ -25,7 +25,7 @@ public class StatsService {
 
         SeasonAverages averages = queries.seasonAverages(playerId, season);
         if (averages.gamesPlayed() == 0) {
-            throw new ResourceNotFoundException(season + "regular-season averages for player", playerId);
+            throw new ResourceNotFoundException(season + " regular-season averages for player", playerId);
         }
         return averages;
     }

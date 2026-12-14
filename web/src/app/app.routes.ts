@@ -33,6 +33,18 @@ export const routes: Routes = [
     loadComponent: () => import('./features/games/box-score-page').then((m) => m.BoxScorePage),
   },
   {
+    path: 'leaders',
+    title: 'Leaders · CourtVision',
+    loadComponent: () => import('./features/leaders/leaders-page').then((m) => m.LeadersPage),
+  },
+  {
+    path: 'leaders/table',
+    title: 'Leaders · CourtVision',
+    loadComponent: () =>
+      import('./features/leaders/leader-table-page').then((m) => m.LeaderTablePage),
+  },
+
+  {
     path: '**',
     title: 'Not found · CourtVision',
     loadComponent: () => import('./features/not-found/not-found-page').then((m) => m.NotFoundPage),

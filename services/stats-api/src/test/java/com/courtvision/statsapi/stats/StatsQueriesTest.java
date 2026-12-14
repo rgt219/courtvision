@@ -139,4 +139,16 @@ class StatsQueriesTest {
         assertThat(queries.teamPlayerStats(999, 2025)).isEmpty();
     }
 
+    @Test
+    void seasonLines_countOnlyRegularSeasonGamesPlayed_andApplyTheMinimum() {
+        List<SeasonLine> lines = queries.seasonLines(2025, 2);
+        // LeBron played one game, so he's below the minimum of 2
+        assertThat(lines).extracting(SeasonLine::playerName)
+                .containsExactlyInAnyOrder("Nikola Jokic", "Jamal Murray");
+        SeasonLine jokic = lines.stream().filter(l -> l.playerId() == JOKIC).findFirst().orElseThrow();
+        assertThat(jokic.gamesPlayed()).isEqualTo(2); // the DNP and the playoff game don't count
+        assertThat(jokic.pointsPerGame()).isEqualTo(25.0);
+        assertThat(jokic.team()).isEqualTo("DEN");
+    }
+
 }

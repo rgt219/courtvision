@@ -1,0 +1,116 @@
+<a class="back" routerLink="/leaders">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+  <span>Leaders</span>
+</a>
+<header class="head">
+  <div>
+    <h1 class="title font-display">Every qualified player</h1>
+    <p class="sub">
+      Sorted by <b>{{ sortedColumn().title.toLowerCase() }}</b>,
+      {{ dir() === 'desc' ? 'highest' : 'lowest' }} first. Click any column to re-sort.
+    </p>
+  </div>
+  <nav class="positions" aria-label="Position">
+    @for (p of positions; track p.label) {
+      <a
+        class="chip"
+        [class.is-active]="p.value === pos()"
+        [attr.aria-current]="p.value === pos() ? 'true' : null"
+        [routerLink]="[]"
+        [queryParams]="{ pos: p.value?.toLowerCase() ?? null, page: null }"
+        queryParamsHandling="merge"
+      >
+        {{ p.label }}
+      </a>
+    }
+  </nav>
+</header>
+@if (shown(); as page) {
+  <div class="board panel" [class.is-loading]="table.isLoading()">
+    <div class="scroll">
+      <table [style.--sorted]="sortedColumn().key">
+        <caption class="sr-only">
+          Leaders sorted by
+          {{
+            sortedColumn().title
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col" class="rank">#</th>
+            <th scope="col" class="player">Player</th>
+            @for (column of columns; track column.key) {
+              <th
+                scope="col"
+                [class.group-start]="column.key === 'FG' || column.key === 'PER'"
+                [class.is-sorted]="column.key === sort()"
+                [attr.aria-sort]="
+                  column.key === sort() ? (dir() === 'desc' ? 'descending' : 'ascending') : null
+                "
+              >
+                <a
+                  [routerLink]="[]"
+                  [queryParams]="{
+                    sort: column.key.toLowerCase(),
+                    dir: nextDir(sort(), dir(), column.key),
+                    page: null,
+                  }"
+                  queryParamsHandling="merge"
+                  [attr.title]="column.title"
+                >
+                  {{ column.label }}
+                  <span class="arrow" aria-hidden="true">{{ dir() === 'desc' ? '↓' : '↑' }}</span>
+                </a>
+              </th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of page.content; track row.playerId) {
+            <tr [class.top3]="row.rank <= 3" [attr.data-rank]="row.rank">
+              <td class="rank font-display">{{ row.rank }}</td>
+              <th scope="row" class="player">
+                <a [routerLink]="['/players', row.playerId]">
+                  <span class="badge" [style]="badge(row.team)">{{ row.team ?? 'FA' }}</span>
+                  <span class="name">{{ row.playerName }}</span>
+                  @if (row.position) {
+                    <span class="position">{{ row.position }}</span>
+                  }
+                </a>
+              </th>
+              @for (column of columns; track column.key) {
+                <td
+                  [class.group-start]="column.key === 'FG' || column.key === 'PER'"
+                  [class.issorted]="column.key === sort()"
+                >
+                  {{ cell(row, column.field, column.digits) }}
+                </td>
+              }
+            </tr>
+          } @empty {
+            <tr>
+              <td class="empty" [attr.colspan]="columns.length + 2">
+                @if (page.totalElements > 0) {
+                  There's no page {{ page.page + 1 }}.
+                  <a [routerLink]="[]" [queryParams]="{ page: null }" queryParamsHandling="merge"
+                    >Back to page 1</a
+                  >
+                } @else {
+                  No players match.
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <footer class="foot">
+      <span class="range">{{ range() }}</span>
+      <cv-pager [page]="page.page + 1" [totalPages]="page.totalPages" />
+    </footer>
+  </div>
+} @else if (table.error()) {
+  <cv-section-error message="Couldn't load the leaderboard" (retry)="table.reload()" />
+} @else {
+  <div class="skeleton table-skeleton" aria-busy="true" aria-label="Loading the leaderboard"></div>
+}

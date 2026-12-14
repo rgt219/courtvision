@@ -1,0 +1,70 @@
+<header class="head">
+  <div>
+    <h2 class="font-display">{{ category().label }}</h2>
+    <p class="blurb">{{ category().blurb }}</p>
+  </div>
+  <a
+    class="more"
+    [routerLink]="['/leaders/table']"
+    [queryParams]="{ sort: category().column.toLowerCase() }"
+    [attr.aria-label]="'Full table, sorted by ' + category().label"
+  >
+    Full table
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+  </a>
+</header>
+@if (rows(); as list) {
+  @if (list.length) {
+    @let top = list[0];
+    <a class="leader" [routerLink]="['/players', top.playerId]">
+      <span class="crown" aria-hidden="true">1</span>
+      <span class="leader-text">
+        <span class="leader-name font-display">{{ top.name }}</span>
+        <span class="leader-meta">
+          <span
+            class="badge"
+            [style.background]="colorOf(top.team)"
+            [style.color]="textOn(top.team)"
+          >
+            {{ top.team ?? 'FA' }}
+          </span>
+          @switch (lead()) {
+            @case (null) {}
+            @case (0) {
+              <span class="lead">tied for first</span>
+            }
+            @default {
+              <span class="lead">leads by {{ lead()!.toFixed(1) }}</span>
+            }
+          }
+        </span>
+      </span>
+      <span class="leader-value font-display">
+        <span [cvCountUp]="top.value" [decimals]="1" [signed]="!!category().signed"></span>
+        <small>{{ category().unit }}</small>
+      </span>
+    </a>
+    <ol class="race">
+      @for (row of list; track row.playerId; let i = $index) {
+        <li [style.--color]="colorOf(row.team)" [style.--share]="shares()[i]" [style.--i]="i">
+          <a [routerLink]="['/players', row.playerId]">
+            <span class="place">{{ row.rank }}</span>
+            <span class="name">{{ row.name }}</span>
+            <span class="value">{{ format(row.value) }}</span>
+            <span class="track" aria-hidden="true"><span class="bar"></span></span>
+          </a>
+        </li>
+      }
+    </ol>
+  } @else {
+    <p class="empty">No qualified players yet.</p>
+  }
+} @else if (failed()) {
+  <p class="empty">
+    Couldn't load this one.
+    <button type="button" class="retry" (click)="retry.emit()">Try again</button>
+  </p>
+} @else {
+  <div class="skeleton leader-skeleton" aria-busy="true" aria-label="Loading"></div>
+  <div class="skeleton race-skeleton"></div>
+}

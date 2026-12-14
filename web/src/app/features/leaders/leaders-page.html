@@ -1,0 +1,24 @@
+<header class="hero">
+  <cv-season-badge />
+  <h1 class="title font-display">League leaders</h1>
+  <p class="sub">
+    Nine races, top five in each. Per-game stats need 20 games played; impact stats need 500
+    minutes.
+  </p>
+  <a class="cta" routerLink="/leaders/table">
+    Every player, every stat
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+  </a>
+</header>
+<ul class="grid">
+  @for (board of boards; track board.category.key; let i = $index) {
+    <li class="rise" [style.--i]="i">
+      <cv-leader-race
+        [category]="board.category"
+        [rows]="board.rows()"
+        [failed]="board.failed()"
+        (retry)="board.reload()"
+      />
+    </li>
+  }
+</ul>

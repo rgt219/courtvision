@@ -112,6 +112,34 @@ public class StatsQueries {
       ORDER BY pointsPerGame DESC, playerName
       """;
 
+  private static final String SEASON_LINES = """
+      SELECT p.id                                   AS playerId,
+             CONCAT(p.first_name, ' ', p.last_name) AS playerName,
+             p.position                             AS position,
+             t.abbreviation                         AS team,
+             COUNT(*)                                             AS gamesPlayed,
+             ROUND(SUM(s.seconds_played) / COUNT(*) / 60, 1)      AS minutesPerGame,
+             ROUND(AVG(s.pts), 1)                                 AS pointsPerGame,
+             ROUND(AVG(s.reb), 1)                                 AS reboundsPerGame,
+             ROUND(AVG(s.ast), 1)                                 AS assistsPerGame,
+             ROUND(AVG(s.stl), 1)                                 AS stealsPerGame,
+             ROUND(AVG(s.blk), 1)                                 AS blocksPerGame,
+             ROUND(100 * SUM(s.fgm)  / NULLIF(SUM(s.fga), 0), 1)  AS fieldGoalPct,
+             ROUND(100 * SUM(s.fg3m) / NULLIF(SUM(s.fg3a), 0), 1) AS threePointPct,
+             ROUND(100 * SUM(s.ftm)  / NULLIF(SUM(s.fta), 0), 1)  AS freeThrowPct,
+             ROUND(100 * SUM(s.pts)
+                   / NULLIF(2 * (SUM(s.fga) + 0.44 * SUM(s.fta)), 0), 1) AS trueShootingPct
+      FROM player_game_stats s
+      JOIN game g      ON g.id = s.game_id
+      JOIN player p    ON p.id = s.player_id
+      LEFT JOIN team t ON t.id = p.team_id
+      WHERE g.season = :season
+        AND g.postseason = FALSE
+        AND s.seconds_played > 0
+      GROUP BY p.id, p.first_name, p.last_name, p.position, t.abbreviation
+      HAVING COUNT(*) >= :minGames
+      """;
+
   private final JdbcClient jdbc;
 
   public StatsQueries(JdbcClient jdbc) {
@@ -148,6 +176,14 @@ public class StatsQueries {
         .param("teamId", id)
         .param("season", season)
         .query(TeamPlayerStats.class)
+        .list();
+  }
+
+  public List<SeasonLine> seasonLines(int season, int minGames) {
+    return jdbc.sql(SEASON_LINES)
+        .param("season", season)
+        .param("minGames", minGames)
+        .query(SeasonLine.class)
         .list();
   }
 }

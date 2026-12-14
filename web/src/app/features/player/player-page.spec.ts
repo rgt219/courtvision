@@ -200,7 +200,7 @@ describe('PlayerPage', () => {
     await fixture.whenStable();
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelector('cv-section-error')?.textContent).toContain(
-      "Couldn't load the gamelog",
+      "Couldn't load the game log",
     );
     expect(el.querySelector('cv-impact-card')).not.toBeNull();
   });

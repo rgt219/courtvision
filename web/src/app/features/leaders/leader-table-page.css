@@ -1,0 +1,216 @@
+:host {
+  display: grid;
+  gap: 1.25rem;
+}
+/* ── Title and position chips ── */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
+.title {
+  font-size: clamp(1.6rem, 3.5vw, 2.4rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.sub {
+  margin-top: 0.3rem;
+  color: var(--color-mist);
+  font-size: 0.9rem;
+}
+.sub b {
+  color: var(--color-chalk);
+}
+.positions {
+  display: flex;
+  gap: 0.4rem;
+}
+.positions .chip.is-active {
+  background: var(--color-chalk);
+  color: var(--color-ink-950);
+}
+/* ── The board ── */
+.board {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  padding: 0.5rem 0 1rem;
+  background: var(--color-ink-900);
+  transition: opacity 200ms;
+}
+/* While the next page loads, the old one stays put, slightly faded: no blank flash */
+.board.is-loading {
+  opacity: 0.55;
+}
+.scroll {
+  overflow-x: auto;
+  /* a shadow on the right edge while there's more table to scroll to */
+  background:
+    linear-gradient(to left, var(--color-ink-900) 40%, transparent) right / 3rem 100% no-repeat
+      local,
+    radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 0.6), transparent) right / 1rem 100%
+      no-repeat scroll;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+th,
+td {
+  padding: 0.6rem 0.55rem;
+  text-align: right;
+}
+/* Headers are links: they change ?sort= and ?dir= */
+thead th {
+  background: var(--color-ink-900);
+  color: var(--color-mist);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+thead a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  transition: color 150ms;
+}
+thead a:hover {
+  color: var(--color-chalk);
+}
+.arrow {
+  width: 0.6rem;
+  opacity: 0;
+}
+th.is-sorted {
+  color: var(--color-ball-300);
+}
+th.is-sorted .arrow {
+  opacity: 1;
+}
+/* The sorted column glows from top to bottom, so your eye can follow it down */
+td.is-sorted {
+  background: rgb(255 122 26 / 0.07);
+  color: var(--color-chalk);
+  font-weight: 700;
+}
+.group-start {
+  border-left: 1px solid rgb(255 255 255 / 0.06);
+}
+tbody tr {
+  border-top: 1px solid rgb(255 255 255 / 0.05);
+  transition: background 150ms;
+}
+tbody tr:hover > * {
+  background-color: rgb(255 255 255 / 0.03);
+}
+tbody td {
+  color: color-mix(in oklab, var(--color-chalk) 78%, transparent);
+}
+/* ── Rank and player: sticky, so they stay put while the numbers scroll on a phone ── */
+.rank {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 2.6rem;
+  background: var(--color-ink-900);
+  color: var(--color-mist);
+  font-weight: 700;
+  text-align: center;
+}
+.player {
+  position: sticky;
+  left: 2.6rem;
+  z-index: 1;
+  min-width: 13rem;
+  background: var(--color-ink-900);
+  text-align: left;
+}
+thead .rank,
+thead .player {
+  z-index: 3;
+}
+tbody tr:hover > .rank,
+tbody tr:hover > .player {
+  background-color: var(--color-ink-800);
+}
+tbody .player a {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.badge {
+  flex: none;
+  width: 2.5rem;
+  padding: 0.1rem 0;
+  border-radius: 0.35rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-align: center;
+}
+.name {
+  font-weight: 600;
+  color: var(--color-chalk);
+  transition: color 150ms;
+}
+.player a:hover .name {
+  color: var(--color-ball-300);
+}
+.position {
+  color: var(--color-mist);
+  font-size: 0.7rem;
+}
+/* Gold, silver, bronze for the top three of whatever you sorted by */
+tr.top3 .rank {
+  color: var(--medal);
+}
+tr[data-rank='1'] {
+  --medal: #f2cf66;
+}
+tr[data-rank='2'] {
+  --medal: #cfd6df;
+}
+tr[data-rank='3'] {
+  --medal: #d89a63;
+}
+.empty {
+  padding: 2.5rem 1rem;
+  color: var(--color-mist);
+  text-align: center;
+}
+.empty a {
+  margin-left: 0.35rem;
+  color: var(--color-ball-400);
+  font-weight: 600;
+}
+/* ── Footer: "26–50 of 312" and the pager ── */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0 1rem;
+}
+.range {
+  color: var(--color-mist);
+  font-size: 0.85rem;
+}
+.table-skeleton {
+  height: 40rem;
+}
+@media (max-width: 40rem) {
+  .player {
+    min-width: 10.5rem;
+  }
+  .position {
+    display: none;
+  }
+  .foot {
+    justify-content: center;
+  }
+}

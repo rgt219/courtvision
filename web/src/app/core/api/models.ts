@@ -175,3 +175,43 @@ export interface BoxScoreLine {
 export interface GameDay {
   date: string | null;
 }
+
+export type LeaderColumn =
+  | 'GP'
+  | 'MIN'
+  | 'PTS'
+  | 'REB'
+  | 'AST'
+  | 'STL'
+  | 'BLK'
+  | 'FG'
+  | 'FG3'
+  | 'FT'
+  | 'TS'
+  | 'PER'
+  | 'BPM'
+  | 'VORP';
+
+export type ImpactMetric = 'PER' | 'BPM' | 'OBPM' | 'DBPM' | 'VORP';
+
+export interface LeaderBoardRow {
+  rank: number;
+  playerId: number;
+  playerName: string;
+  position: string | null;
+  team: string | null;
+  gamesPlayed: number;
+  minutesPerGame: number | null;
+  pointsPerGame: number | null;
+  reboundsPerGame: number | null;
+  assistsPerGame: number | null;
+  stealsPerGame: number | null;
+  blocksPerGame: number | null;
+  fieldGoalPct: number | null;
+  threePointPct: number | null;
+  freeThrowPct: number | null;
+  trueShootingPct: number | null;
+  per: number | null; // null: not enough minutes to rate
+  bpm: number | null;
+  vorp: number | null;
+}

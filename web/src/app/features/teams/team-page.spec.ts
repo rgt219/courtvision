@@ -108,6 +108,7 @@ describe('TeamPage with its tabs', () => {
   let http: HttpTestingController;
   let harness: RouterTestingHarness;
   beforeEach(async () => {
+    Element.prototype.scrollIntoView = vi.fn();
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -168,10 +169,23 @@ describe('TeamPage with its tabs', () => {
     expect(names()).toEqual(['Jamal Murray', 'Nikola Jokic']);
     expect(astHeader.closest('th')?.getAttribute('aria-sort')).toBe('ascending');
   });
-  it('groups the schedule by month', async () => {
+  it('opens the schedule on the latest month and switches months from the strip', async () => {
     await (await open('/teams/8/schedule')).everything();
-    const months = [...page().querySelectorAll('.month h3')].map((h) => h.textContent?.trim());
-    expect(months).toEqual(['February 2026', 'April 2026']);
+    const monthsShown = () =>
+      [...page().querySelectorAll('.month h3')].map((h) => h.textContent?.trim());
+
+    // One month at a time, starting with the latest month that has a played game
+    expect(monthsShown()).toEqual(['April 2026']);
+
+    // Each month in the season has a chip; clicking February shows February
+    const chips = [...page().querySelectorAll<HTMLButtonElement>('.strip .chip')];
+    expect(chips.map((c) => c.querySelector('.chip-month')?.textContent?.trim())).toEqual([
+      'Feb',
+      'Apr',
+    ]);
+    chips[0].click();
+    await harness.fixture.whenStable();
+    expect(monthsShown()).toEqual(['February 2026']);
   });
   it('shows one friendly message and no tabs for an unknown team', async () => {
     const { season } = await open('/teams/999', 999);
