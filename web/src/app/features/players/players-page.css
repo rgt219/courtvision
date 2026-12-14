@@ -39,3 +39,14 @@
   font-size: 0.68rem;
   font-weight: 700;
 }
+.all-leaders {
+  display: inline-block;
+  margin-top: 0.4rem;
+  color: var(--color-ball-400);
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: color 150ms;
+}
+.all-leaders:hover {
+  color: var(--color-ball-300);
+}
