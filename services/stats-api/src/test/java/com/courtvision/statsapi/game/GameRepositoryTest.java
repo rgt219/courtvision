@@ -44,6 +44,21 @@ public class GameRepositoryTest {
         assertThat(schedule).extracting(Game::getExternalId).containsExactly(1000, 1001);
     }
 
+    @Test
+    void latestFinalDate_skipsFutureAndUnfinishedGames() {
+        Team bos = team(2, "BOS", "Boston Celtics");
+        Team nyk = team(20, "NYK", "New York Knicks");
+        game(2000, LocalDate.of(2025, 12, 23), 2025, bos, nyk, "Final");
+        game(2001, LocalDate.of(2025, 12, 25), 2025, nyk, bos, "Final");
+        game(2002, LocalDate.of(2025, 12, 26), 2025, bos, nyk, "3rd Qtr");
+        game(2003, LocalDate.of(2025, 12, 28), 2025, nyk, bos, "Final");
+        em.flush();
+        em.clear();
+        assertThat(games.latestFinalDate(LocalDate.of(2025, 12, 27)))
+                .contains(LocalDate.of(2025, 12, 25));
+        assertThat(games.latestFinalDate(LocalDate.of(2025, 1, 1))).isEmpty();
+    }
+
     private Team team(int externalId, String abbreviation, String fullName) {
         Team team = new Team(externalId);
         team.setAbbreviation(abbreviation);
@@ -58,6 +73,16 @@ public class GameRepositoryTest {
         game.setGameDate(date);
         game.setSeason((short) season);
         game.setStatus("Final");
+        game.setHomeTeam(home);
+        game.setVisitorTeam(visitor);
+        return em.persist(game);
+    }
+
+    private Game game(int externalId, LocalDate date, int season, Team home, Team visitor, String status) {
+        Game game = new Game(externalId);
+        game.setGameDate(date);
+        game.setSeason((short) season);
+        game.setStatus(status);
         game.setHomeTeam(home);
         game.setVisitorTeam(visitor);
         return em.persist(game);

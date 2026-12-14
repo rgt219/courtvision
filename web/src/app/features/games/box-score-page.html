@@ -1,0 +1,99 @@
+<a class="back" [routerLink]="['/games']" [queryParams]="{ date: info()?.date }">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+  <span>Scoreboard</span>
+</a>
+@if (info(); as g) {
+  <!-- 1. The broadcast score bug -->
+  <section
+    class="hero"
+    [class.is-final]="state() === 'final'"
+    [style.--away]="sides()[0].colors.primary"
+    [style.--home]="sides()[1].colors.primary"
+    aria-label="Score"
+  >
+    @for (side of sides(); track side.key) {
+      <a
+        class="side {{ side.key }}"
+        [routerLink]="['/teams', side.team.id]"
+        [class.is-winner]="winner() === side.key"
+        [class.is-loser]="winner() !== null && winner() !== side.key"
+        [style.--team]="side.colors.primary"
+      >
+        <span class="monogram font-display" [style.color]="textOn(side.colors.primary)">
+          {{ side.team.abbreviation }}
+        </span>
+        <span class="team-name">{{ side.team.fullName }}</span>
+        <span class="big font-display">{{ side.score ?? '–' }}</span>
+      </a>
+    }
+    <div class="middle">
+      @switch (state()) {
+        @case ('final') {
+          <span class="status">Final</span>
+        }
+        @case ('live') {
+          <span class="status live"><i class="dot" aria-hidden="true"></i>{{ g.status }}</span>
+        }
+        @default {
+          <span class="status">{{ tip() }}</span>
+        }
+      }
+      <span class="when">{{ when() }}</span>
+      @if (g.postseason) {
+        <span class="playoffs">Playoffs</span>
+      }
+    </div>
+  </section>
+  <!-- 2. Everything below needs the box score -->
+  @if (lines.hasValue()) {
+    @if (hasBox()) {
+      @if (star(); as s) {
+        <a class="star-card" [routerLink]="['/players', s.playerId]" animate.enter="rise">
+          <span class="eyebrow">Player of the game</span>
+          <span class="star-name font-display">{{ s.playerName }}</span>
+          <span class="star-line">
+            <b>{{ s.pts }}</b> PTS · <b>{{ s.reb }}</b> REB · <b>{{ s.ast }}</b> AST ·
+            {{ s.fgm }}-{{ s.fga }} FG
+          </span>
+          <span class="star-score font-display" title="Game Score"
+            >{{ starScore()?.toFixed(1) }}
+          </span>
+        </a>
+      }
+      <div class="charts">
+        @if (factors(); as f) {
+          <cv-four-factors class="panel" [away]="f.away" [home]="f.home" />
+        }
+        <cv-scoring-mix class="panel" [sides]="mix()" />
+      </div>
+      @for (b of boxes(); track b.key) {
+        <cv-box-table
+          class="panel"
+          [team]="b.team"
+          [box]="b.box"
+          [color]="b.colors.primary"
+          [starId]="star()?.playerId ?? null"
+          [maxPoints]="maxPoints()"
+        />
+      }
+    } @else {
+      <div class="empty panel">
+        <p class="font-display">No box score for this game yet.</p>
+        <p>It appears after the game is final and the box-score ingestion has run.</p>
+      </div>
+    }
+  } @else if (lines.error()) {
+    <cv-section-error message="Couldn't load the box score" (retry)="lines.reload()" />
+  } @else {
+    <div class="skeleton" style="height: 26rem"></div>
+  }
+} @else if (notFound()) {
+  <div class="empty panel">
+    <p class="font-display">No game with that ID.</p>
+    <a class="back" routerLink="/games">Back to the scoreboard</a>
+  </div>
+} @else if (game.error()) {
+  <cv-section-error message="Couldn't load this game" (retry)="game.reload()" />
+} @else {
+  <div class="skeleton hero-skeleton"></div>
+}

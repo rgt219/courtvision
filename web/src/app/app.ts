@@ -15,7 +15,7 @@ export class App {
   protected readonly links: NavLink[] = [
     { label: 'Teams', path: '/teams', ready: true },
     { label: 'Players', path: '/players', ready: true },
-    { label: 'Games', path: '/games', ready: false },
+    { label: 'Games', path: '/games', ready: true },
     { label: 'Leaders', path: '/leaders', ready: false },
   ];
 }

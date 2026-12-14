@@ -1,0 +1,79 @@
+<header class="head">
+  <a class="team-link font-display" [routerLink]="['/teams', team().id]">{{ team().fullName }}</a>
+  <span class="total font-display">{{ box().totals.pts }}</span>
+</header>
+<div class="scroll">
+  <table>
+    <caption class="sr-only">
+      {{
+        team().fullName
+      }}
+      box score
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col" class="player">Player</th>
+        <th scope="col" title="Minutes">MIN</th>
+        @for (column of columns; track column.key) {
+          <th scope="col" [attr.title]="column.title">{{ column.label }}</th>
+        }
+        <th scope="col" title="Field goals made-attempted">FG</th>
+        <th scope="col" title="Three-pointers made-attempted">3P</th>
+        <th scope="col" title="Free throws made-attempted">FT</th>
+        <th scope="col" title="Game Score: one number for the whole line">GmSc</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (p of box().players; track p.playerId) {
+        <tr [class.is-star]="p.playerId === starId()">
+          <th scope="row" class="player">
+            <a [routerLink]="['/players', p.playerId]">{{ p.playerName }}</a>
+            @if (p.playerId === starId()) {
+              <span class="star" title="Player of the game">★</span>
+            }
+          </th>
+          <td class="muted">{{ p.minutes }}</td>
+          @for (column of columns; track column.key) {
+            <td [class.is-best]="p[column.key] === best()[column.key]">
+              @if (column.key === 'pts') {
+                <span
+                  class="pts-bar"
+                  [style.--fill]="(p.pts ?? 0) / maxPoints()"
+                  ariahidden="true"
+                ></span>
+              }
+              {{ p[column.key] ?? 0 }}
+            </td>
+          }
+          <td class="muted">{{ madeOf(p.fgm, p.fga) }}</td>
+          <td class="muted">{{ madeOf(p.fg3m, p.fg3a) }}</td>
+          <td class="muted">{{ madeOf(p.ftm, p.fta) }}</td>
+          <td class="gmsc">{{ gameScore(p).toFixed(1) }}</td>
+        </tr>
+      }
+    </tbody>
+    <tfoot>
+      @let t = box().totals;
+      <tr>
+        <th scope="row" class="player">Team</th>
+        <td></td>
+        @for (column of columns; track column.key) {
+          <td>{{ t[column.key] }}</td>
+        }
+        <td>
+          {{ madeOf(t.fgm, t.fga) }}<small>{{ pctOf(t.fgm, t.fga) ?? '–' }}%</small>
+        </td>
+        <td>
+          {{ madeOf(t.fg3m, t.fg3a) }}<small>{{ pctOf(t.fg3m, t.fg3a) ?? '–' }}%</small>
+        </td>
+        <td>
+          {{ madeOf(t.ftm, t.fta) }}<small>{{ pctOf(t.ftm, t.fta) ?? '–' }}%</small>
+        </td>
+        <td></td>
+      </tr>
+    </tfoot>
+  </table>
+</div>
+@if (box().dnp.length) {
+  <p class="dnp"><span>Did not play</span> {{ dnpNames() }}</p>
+}

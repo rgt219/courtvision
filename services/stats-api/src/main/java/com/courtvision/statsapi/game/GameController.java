@@ -1,6 +1,7 @@
 package com.courtvision.statsapi.game;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,7 +15,6 @@ import com.courtvision.statsapi.stats.BoxScoreLineResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Positive;
-import tools.jackson.databind.cfg.DateTimeFeature;
 
 @Tag(name = "Games", description = "Games by date and box-score basics")
 @RestController
@@ -22,6 +22,7 @@ import tools.jackson.databind.cfg.DateTimeFeature;
 public class GameController {
 
     private final GameService gameService;
+    private static final ZoneId EASTERN = ZoneId.of("America/New_York");
 
     public GameController(GameService gameService) {
         this.gameService = gameService;
@@ -45,6 +46,12 @@ public class GameController {
     @GetMapping("/{id}/boxscore")
     public List<BoxScoreLineResponse> boxScorr(@PathVariable @Positive Long id) {
         return gameService.boxScore(id);
+    }
+
+    @Operation(summary = "The most recent date with a finished game", description = "The scoreboard opens on this day when no date is chosen.")
+    @GetMapping("/latest-date")
+    public GameDay latestDate() {
+        return gameService.latestDay(LocalDate.now(EASTERN));
     }
 
 }

@@ -1,0 +1,159 @@
+:host {
+  display: block;
+  min-width: 0; /* a grid item won't shrink below its content without this, so the page would
+scroll sideways */
+  border-top: 3px solid var(--team);
+}
+/* Flat, not the usual panel gradient, so the sticky name column matches what's behind it */
+:host(.panel) {
+  background: var(--color-ink-900);
+}
+/* The table scrolls inside this box, not the whole panel, so the sticky names stay flush left */
+.scroll {
+  overflow-x: auto;
+  /* a shadow on the right edge that appears only while there's more table to scroll to */
+  background:
+    linear-gradient(to left, var(--color-ink-900) 40%, transparent) right / 3rem 100% no-repeat
+      local,
+    radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 0.6), transparent) right / 1rem 100%
+      no-repeat scroll,
+    var(--color-ink-900);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 0.5rem 0.75rem;
+}
+.team-link {
+  font-size: 1.15rem;
+  font-weight: 700;
+  transition: color 150ms;
+}
+.team-link:hover {
+  color: var(--team);
+}
+.total {
+  color: var(--team);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+th,
+td {
+  padding: 0.55rem 0.5rem;
+  text-align: right;
+}
+thead th {
+  color: var(--color-mist);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  cursor: help;
+}
+tbody tr {
+  border-top: 1px solid rgb(255 255 255 / 0.05);
+  transition: background 150ms;
+}
+tbody tr:hover > * {
+  background-color: rgb(255 255 255 / 0.03);
+}
+tbody tr:hover > .player {
+  background-color: var(--color-ink-800);
+}
+.player {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 9.5rem;
+  background: var(--color-ink-900);
+  text-align: left;
+}
+tbody .player {
+  font-weight: 600;
+}
+tbody .player a:hover {
+  color: var(--team);
+}
+.star {
+  margin-left: 0.35rem;
+  color: var(--color-ball-400);
+}
+.is-star > *,
+.is-star > .player {
+  background-color: color-mix(in oklab, var(--color-ball-500) 7%, var(--color-ink-900));
+}
+.muted {
+  color: var(--color-mist);
+}
+/* The team's best in each column: bold, with an underline in the team's color */
+.is-best {
+  color: var(--color-chalk);
+  font-weight: 700;
+  text-decoration: underline 2px var(--team);
+  text-underline-offset: 4px;
+}
+/* A data bar behind the points, on one scale for both teams: the game's top scorer fills the cell
+*/
+td:has(.pts-bar) {
+  position: relative;
+  isolation: isolate;
+}
+.pts-bar {
+  position: absolute;
+  inset: 0.3rem 0.2rem;
+  z-index: -1;
+  border-radius: 0.35rem;
+  background: linear-gradient(
+    270deg,
+    color-mix(in oklab, var(--team) 35%, transparent),
+    transparent
+  );
+  transform: scaleX(var(--fill));
+  transform-origin: right;
+}
+.gmsc {
+  color: var(--color-mist);
+}
+.is-star .gmsc {
+  color: var(--color-ball-400);
+  font-weight: 700;
+}
+tfoot tr {
+  border-top: 1px solid rgb(255 255 255 / 0.15);
+  font-weight: 700;
+}
+tfoot small {
+  display: block;
+  color: var(--color-mist);
+  font-size: 0.7rem;
+  font-weight: 500;
+}
+.dnp {
+  margin-top: 0.75rem;
+  padding: 0 0.5rem;
+  color: var(--color-mist);
+  font-size: 0.8rem;
+  white-space: normal;
+}
+.dnp span {
+  margin-right: 0.5rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+@media (max-width: 40rem) {
+  .player {
+    min-width: 8.25rem;
+  }
+  table {
+    font-size: 0.8rem;
+  }
+}

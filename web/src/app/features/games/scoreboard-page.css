@@ -1,0 +1,182 @@
+:host {
+  display: block;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
+.title {
+  margin-top: 0.35rem;
+  font-size: clamp(1.6rem, 3.5vw, 2.4rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+/* ── Week strip: arrows, seven days, a calendar ── */
+.days {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+.week {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.4rem;
+  list-style: none;
+}
+.day {
+  display: grid;
+  justify-items: center;
+  padding: 0.55rem 0 0.6rem;
+  border-radius: 1rem;
+  background: var(--color-ink-900);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
+  color: var(--color-mist);
+  transition:
+    color 200ms,
+    background 200ms,
+    transform 300ms var(--ease-spring);
+}
+.day:hover {
+  color: var(--color-chalk);
+  background: var(--color-ink-800);
+}
+.day:active {
+  transform: scale(0.95);
+}
+.dow,
+.mon {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.num {
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.day.is-active {
+  background: linear-gradient(180deg, var(--color-ball-400), var(--color-ball-600));
+  color: var(--color-ink-950);
+  box-shadow: 0 10px 26px -12px rgb(255 122 26 / 0.9);
+}
+.step,
+.picker {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 9999px;
+  background: var(--color-ink-800);
+  color: var(--color-mist);
+  transition:
+    color 150ms,
+    transform 300ms var(--ease-spring);
+  cursor: pointer;
+}
+.step:hover,
+.picker:hover {
+  color: var(--color-chalk);
+}
+.step:active,
+.picker:active {
+  transform: scale(0.92);
+}
+.step svg,
+.picker svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* The real date input covers the icon, invisible, so a click opens the browser's calendar */
+.picker input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.picker input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  cursor: pointer;
+}
+.picker:has(input:focus-visible) {
+  outline: 2px solid var(--color-ball-400);
+  outline-offset: 2px;
+}
+/* ── The night in one line ── */
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem 1.25rem;
+  margin-top: 1.25rem;
+  color: var(--color-mist);
+  font-size: 0.9rem;
+}
+.summary b {
+  margin-right: 0.2rem;
+  color: var(--color-chalk);
+  font-size: 1.15rem;
+}
+.summary .hot b {
+  color: var(--color-ball-400);
+}
+.closest {
+  border-bottom: 1px dashed rgb(255 255 255 / 0.25);
+  color: var(--color-chalk);
+  transition: border-color 150ms;
+}
+.closest:hover {
+  border-color: var(--color-ball-400);
+}
+/* ── The cards ── */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: 1rem;
+  margin-top: 1.25rem;
+  list-style: none;
+}
+.bug-skeleton {
+  height: 8.6rem;
+}
+.empty {
+  margin-top: 2rem;
+  padding: 2.5rem 1.5rem;
+  border-radius: 1.25rem;
+  background: var(--color-ink-900);
+  color: var(--color-mist);
+  text-align: center;
+}
+.empty .font-display {
+  margin-bottom: 0.35rem;
+  color: var(--color-chalk);
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+@media (max-width: 40rem) {
+  .days {
+    flex-wrap: wrap;
+  }
+  .week {
+    flex-basis: 100%;
+    order: -1;
+  }
+  .picker {
+    margin-left: auto;
+  }
+}

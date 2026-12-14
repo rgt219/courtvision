@@ -28,4 +28,10 @@ public interface GameRepository extends JpaRepository<Game, Long> {
     List<Game> findSchedule(@Param("teamId") Long teamId, @Param("season") Short season);
 
     List<Game> findByExternalIdIn(Collection<Integer> externalIds);
+
+    @Query("""
+            select max(g.gameDate) from Game g
+            where g.gameDate <= :onOrBefore and g.status like 'Final%'
+            """)
+    Optional<LocalDate> latestFinalDate(@Param("onOrBefore") LocalDate onOrBefore);
 }

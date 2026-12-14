@@ -426,3 +426,9 @@
     order: 3;
   }
 }
+a.score {
+  transition: color 150ms;
+}
+a.score:hover {
+  color: var(--color-ball-300);
+}

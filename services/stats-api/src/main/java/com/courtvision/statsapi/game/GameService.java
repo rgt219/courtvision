@@ -38,4 +38,9 @@ public class GameService {
                 .map(BoxScoreLineResponse::from)
                 .toList();
     }
+
+    public GameDay latestDay(LocalDate today) {
+        return new GameDay(games.latestFinalDate(today).orElse(null));
+    }
+
 }

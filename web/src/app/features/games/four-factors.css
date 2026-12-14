@@ -1,0 +1,85 @@
+:host {
+  display: block;
+}
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+h2 {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.verdict {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-mist);
+}
+ul {
+  display: grid;
+  gap: 1rem;
+  list-style: none;
+}
+/* value | bars from the middle | value, with the label underneath */
+.row {
+  display: grid;
+  grid-template-columns: 3rem 1fr 3rem;
+  grid-template-areas: 'away bars home' 'label label label';
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+}
+.value {
+  grid-area: away;
+  color: var(--color-mist);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+.value.right {
+  grid-area: home;
+  text-align: right;
+}
+.value.wins {
+  color: var(--color-chalk);
+  font-weight: 700;
+}
+.bars {
+  grid-area: bars;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  height: 0.6rem;
+}
+.bar {
+  border-radius: 9999px;
+  transform: scaleX(var(--fill));
+  transition: transform 700ms var(--ease-out-expo);
+}
+.bar.away {
+  background: linear-gradient(
+    270deg,
+    var(--away),
+    color-mix(in oklab, var(--away) 55%, transparent)
+  );
+  transform-origin: right;
+}
+.bar.home {
+  background: linear-gradient(
+    90deg,
+    var(--home),
+    color-mix(in oklab, var(--home) 55%, transparent)
+  );
+  transform-origin: left;
+}
+.label {
+  grid-area: label;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: center;
+}
+.label small {
+  display: block;
+  color: var(--color-mist);
+  font-size: 0.7rem;
+  font-weight: 400;
+}

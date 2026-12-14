@@ -10,8 +10,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import com.courtvision.statsapi.game.Game;
-
 public interface PlayerRepository extends JpaRepository<Player, Long> {
         Optional<Player> findByExternalId(Integer externalId);
 
@@ -24,8 +22,7 @@ public interface PlayerRepository extends JpaRepository<Player, Long> {
         @EntityGraph(attributePaths = "team")
         @Query("""
                                 select p from Player p
-                                where p.lastName like concat('%', :q, '%')
-                                or p.firstName like concat('%', :q, '%')
+                                where concat(p.firstName, ' ', p.lastName) like concat('%', :q, '%')
                         """)
         Page<Player> search(@Param("q") String q, Pageable pageable);
 
@@ -48,7 +45,7 @@ public interface PlayerRepository extends JpaRepository<Player, Long> {
         @EntityGraph(attributePaths = "team")
         @Query("""
                         select p from Player p
-                        where (p.lastName like concat('%', :q, '%') or p.firstName like concat('%', :q, '%'))
+                        where concat(p.firstName, ' ', p.lastName) like concat('%', :q, '%')
                         and p.id in (
                         select s.player.id from PlayerGameStats s
                         where s.game.season = :season

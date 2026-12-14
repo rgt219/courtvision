@@ -1,8 +1,12 @@
 package com.courtvision.statsapi.game;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+
+import java.time.LocalDate;
+import java.util.Optional;
 
 import com.courtvision.statsapi.common.ResourceNotFoundException;
 import com.courtvision.statsapi.stats.PlayerGameStatsRepository;
@@ -35,4 +39,20 @@ class GameServiceTest {
 
         verifyNoInteractions(stats);
     }
+
+    @Test
+    void findById_unknownGame_saysGameNotTeam() {
+        when(games.findWithTeamsById(99L)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> service.findById(99L))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Game 99 not found");
+    }
+
+    @Test
+    void latestDay_noFinishedGames_returnsNullDate() {
+        LocalDate today = LocalDate.of(2025, 10, 1);
+        when(games.latestFinalDate(today)).thenReturn(Optional.empty());
+        assertThat(service.latestDay(today).date()).isNull();
+    }
+
 }

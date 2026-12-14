@@ -149,3 +149,29 @@ export interface TeamPlayerStats {
   threePointPct: number | null;
   trueShootingPct: number | null;
 }
+
+export interface BoxScoreLine {
+  playerId: number;
+  playerName: string;
+  team: string;
+  minutes: string | null;
+  pts: number | null;
+  reb: number | null;
+  oreb: number | null;
+  dreb: number | null;
+  ast: number | null;
+  stl: number | null;
+  blk: number | null;
+  turnover: number | null;
+  pf: number | null;
+  fgm: number | null;
+  fga: number | null;
+  fg3m: number | null;
+  fg3a: number | null;
+  ftm: number | null;
+  fta: number | null;
+}
+
+export interface GameDay {
+  date: string | null;
+}

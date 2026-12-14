@@ -41,7 +41,7 @@
               <a
                 class="result-card"
                 [class.win]="game.result === 'W'"
-                [routerLink]="['/teams', game.opponent.id]"
+                [routerLink]="['/games', game.id]"
               >
                 <span class="chip">{{ game.result }}</span>
                 <span class="score font-display"

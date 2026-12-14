@@ -1,0 +1,48 @@
+<a
+  class="bug"
+  [routerLink]="['/games', game().id]"
+  [attr.aria-label]="label()"
+  [class.is-live]="state() === 'live'"
+  [class.is-final]="state() === 'final'"
+  [style.--away]="sides()[0].colors.primary"
+  [style.--home]="sides()[1].colors.primary"
+>
+  <div class="top">
+    @switch (state()) {
+      @case ('final') {
+        <span class="status">Final</span>
+      }
+      @case ('live') {
+        <span class="status live"><i class="dot" aria-hidden="true"></i>{{ game().status }} </span>
+      }
+      @default {
+        <span class="status">{{ tip() }}</span>
+      }
+    }
+
+    @if (game().postseason) {
+      <span class="tag playoffs">Playoffs</span>
+    }
+    @if (tag(); as t) {
+      <span class="tag" [class.close]="t === 'Nail-biter'">{{ t }}</span>
+    }
+  </div>
+  @for (side of sides(); track side.key) {
+    <div
+      class="row"
+      [class.is-winner]="winner() === side.key"
+      [class.is-loser]="winner() !== null && winner() !== side.key"
+      [style.--team]="side.colors.primary"
+    >
+      <span class="badge font-display" [style.color]="textOn(side.colors.primary)">
+        {{ side.team.abbreviation }}
+      </span>
+      <span class="name">{{ side.team.fullName }}</span>
+      @if (state() !== 'scheduled') {
+        <span class="score font-display">{{ side.score }}</span>
+      }
+      <span class="flag" aria-hidden="true"></span>
+    </div>
+  }
+  <span class="tug" [style.--share]="share() ?? 0.5" [class.is-empty]="share() === null"></span>
+</a>

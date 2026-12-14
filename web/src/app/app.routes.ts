@@ -23,6 +23,16 @@ export const routes: Routes = [
     loadComponent: () => import('./features/player/player-page').then((m) => m.PlayerPage),
   },
   {
+    path: 'games',
+    title: 'Games · CourtVision',
+    loadComponent: () => import('./features/games/scoreboard-page').then((m) => m.ScoreboardPage),
+  },
+  {
+    path: 'games/:id',
+    title: 'Box Scores · CourtVision',
+    loadComponent: () => import('./features/games/box-score-page').then((m) => m.BoxScorePage),
+  },
+  {
     path: '**',
     title: 'Not found · CourtVision',
     loadComponent: () => import('./features/not-found/not-found-page').then((m) => m.NotFoundPage),

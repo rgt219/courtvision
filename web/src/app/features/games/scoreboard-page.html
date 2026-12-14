@@ -1,0 +1,109 @@
+<header class="head">
+  <div>
+    <p class="eyebrow">Scoreboard</p>
+    <h1 class="title font-display">{{ heading() || 'Scores' }}</h1>
+  </div>
+  <cv-segmented-control label="Order games by" [options]="orders" [(value)]="order" />
+</header>
+<!-- 1. The week strip -->
+@if (day(); as d) {
+  <nav class="days" aria-label="Choose a day">
+    <a
+      class="step"
+      [routerLink]="[]"
+      [queryParams]="{ date: addDays(d, -7) }"
+      arialabel="Previous week"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+    </a>
+    <ol class="week">
+      @for (chip of week(); track chip.date) {
+        <li>
+          <a
+            class="day"
+            [class.is-active]="chip.date === d"
+            [attr.aria-current]="chip.date === d ? 'date' : null"
+            [routerLink]="[]"
+            [queryParams]="{ date: chip.date }"
+          >
+            <span class="dow">{{ chip.weekday }}</span>
+            <span class="num font-display">{{ chip.day }}</span>
+            <span class="mon">{{ chip.month }}</span>
+          </a>
+        </li>
+      }
+    </ol>
+    <a
+      class="step"
+      [routerLink]="[]"
+      [queryParams]="{ date: addDays(d, 7) }"
+      aria-label="Next
+week"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+    </a>
+    <label class="picker">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="4" y="5.5" width="16" height="14" rx="2.5" />
+        <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />
+      </svg>
+      <span class="sr-only">Pick a date</span>
+      <input #picker type="date" [value]="d" (change)="pick(picker.value)" />
+    </label>
+  </nav>
+}
+<!-- 2. The night in one line -->
+@if (summary().finals > 0) {
+  <p class="summary" aria-live="polite">
+    <span
+      ><b class="font-display">{{ summary().games }}</b>
+      {{ summary().games === 1 ? 'game' : 'games' }}</span
+    >
+    <span
+      ><b class="font-display">{{ summary().points | number }}</b> points</span
+    >
+    @if (summary().nailBiters) {
+      <span class="hot">
+        <b class="font-display">{{ summary().nailBiters }}</b>
+        {{ summary().nailBiters === 1 ? 'nail-biter' : 'nail-biters' }}
+      </span>
+    }
+    @if (summary().closest; as c) {
+      <a class="closest" [routerLink]="['/games', c.id]">
+        Closest: {{ c.visitorTeam.abbreviation }} {{ c.visitorTeamScore }} &#64;
+        {{ c.homeTeam.abbreviation }} {{ c.homeTeamScore }}
+      </a>
+    }
+  </p>
+}
+<!-- 3. The games -->
+@if (games.hasValue()) {
+  @if (shown().length) {
+    <ol class="grid">
+      @for (game of shown(); track game.id; let i = $index) {
+        <li class="rise" [style.--i]="i"><cv-score-bug [game]="game" /></li>
+      }
+    </ol>
+  } @else {
+    <div class="empty">
+      <p class="font-display">No games on {{ heading() }}.</p>
+      <p>Use the arrows or the calendar to find a game night.</p>
+    </div>
+  }
+} @else if (games.error() || latest.error()) {
+  <cv-section-error
+    message="Couldn't load the scoreboard"
+    (retry)="games.reload(); latest.reload()"
+  />
+} @else if (noGamesYet()) {
+  <div class="empty">
+    <p class="font-display">No finished games yet.</p>
+    <p>Run the ingestion job, then come back.</p>
+  </div>
+} @else {
+  <ol class="grid" aria-hidden="true">
+    @for (n of [1, 2, 3, 4, 5, 6]; track n) {
+      <li class="skeleton bug-skeleton"></li>
+    }
+  </ol>
+}
