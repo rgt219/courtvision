@@ -1,0 +1,222 @@
+:host {
+  display: block;
+  /* sit flush under the header: undo main's top padding */
+  margin-top: -2.5rem;
+}
+@media (min-width: 48rem) {
+  :host {
+    margin-top: -3.5rem;
+  }
+}
+/* Full-width bands whose content still lines up with the 80rem column */
+.bleed {
+  display: block;
+  margin-inline: calc(50% - 50vw);
+  padding-inline: max(1.5rem, calc(50vw - 38.5rem));
+}
+/* ── Loading and failure ── */
+.strip-skeleton .skeleton {
+  height: 5.5rem;
+  margin-block: 0.75rem;
+}
+.hero-skeleton .skeleton {
+  height: 30rem;
+  margin-block: 2rem;
+}
+.failed {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  padding-block: 4rem;
+  color: var(--color-mist);
+}
+.failed button,
+.fact button {
+  min-height: 2.75rem;
+  padding: 0 1.1rem;
+  border-radius: 0.65rem;
+  font: 800 1rem var(--font-broadcast);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.failed button {
+  background: var(--color-ball-500);
+  color: #1b0d00;
+}
+/* ── Doors: four big, obvious ways in ── */
+.doors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.75rem;
+  padding-top: 3rem;
+}
+.door {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 4rem;
+  padding: 0 1.25rem;
+  border-radius: 0.75rem;
+  background: var(--color-ink-900);
+  border: 1px solid rgb(255 255 255 / 0.07);
+  transition:
+    transform 200ms var(--ease-out-expo),
+    border-color 200ms;
+}
+.door:hover {
+  transform: translateY(-3px);
+  border-color: var(--color-ball-500);
+}
+.door b {
+  display: block;
+  font: 800 1.25rem var(--font-broadcast);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.door span span {
+  color: var(--color-mist);
+  font-size: 0.8rem;
+}
+.arrow {
+  color: var(--color-ball-500);
+  font-size: 1.25rem;
+  font-weight: 800;
+  transition: transform 200ms var(--ease-out-expo);
+}
+.door:hover .arrow {
+  transform: translateX(4px);
+}
+/* ── Races and the fact card share a row; the fact drops below on narrow screens ── */
+.lower {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  padding-block: 3rem;
+}
+.races {
+  flex: 999 1 34rem;
+  min-width: 0;
+  padding: 1.75rem;
+  border-radius: 1rem;
+  background: var(--color-ink-900);
+  border: 1px solid rgb(255 255 255 / 0.07);
+}
+.races-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem;
+}
+.races h2 {
+  font: italic 800 2.5rem var(--font-broadcast);
+  text-transform: uppercase;
+}
+.races h2 span {
+  color: var(--color-ball-500);
+}
+.race-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.race-tabs button {
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border-radius: 0.45rem;
+  color: var(--color-mist);
+  font: 800 0.9rem var(--font-broadcast);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.race-tabs button[aria-pressed='true'] {
+  background: var(--color-ball-500);
+  color: #1b0d00;
+}
+/* the previous race stays while the next loads, slightly dimmed */
+.races cv-race-board {
+  transition: opacity 200ms;
+}
+.races cv-race-board.is-loading {
+  opacity: 0.6;
+}
+
+.fact {
+  display: flex;
+  flex: 1 1 20rem;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.1rem;
+  padding: 1.75rem;
+  border-radius: 1rem;
+  background: linear-gradient(160deg, #1a1306, var(--color-ink-900) 70%);
+  border: 1px solid #3a2a10;
+}
+.fact-title {
+  color: #ffcf6e;
+  font: 800 0.95rem var(--font-broadcast);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.fact-text {
+  font: italic 800 2.1rem / 1.05 var(--font-broadcast);
+  text-transform: uppercase;
+  animation: var(--animate-rise);
+}
+.fact button {
+  align-self: flex-start;
+  border: 1px solid #ffcf6e;
+  color: #ffcf6e;
+}
+/* ── Footer: the stack, for the people who read footers (recruiters do) ── */
+.behind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding-block: 3rem;
+  background: var(--color-ink-900);
+  border-top: 1px solid rgb(255 255 255 / 0.07);
+}
+.behind p {
+  flex: 1 1 28rem;
+  color: #a9b8c7;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+.behind b {
+  display: block;
+  color: var(--color-ball-500);
+  font: 800 0.95rem var(--font-broadcast);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.behind a {
+  color: var(--color-ball-300);
+  font-weight: 700;
+}
+.stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font: 800 0.95rem var(--font-broadcast);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.stack li {
+  padding: 0.55rem 0.8rem;
+  background: var(--color-ink-800);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fact-text {
+    animation: none;
+  }
+  .door,
+  .arrow {
+    transition: none;
+  }
+}

@@ -1,0 +1,40 @@
+<div class="bar">
+  <div class="tabs" role="group" aria-label="Which night">
+    @for (t of tabs(); track t.key) {
+      <button type="button" [attr.aria-pressed]="t.key === tab().key" (click)="picked.set(t.key)">
+        {{ t.label }}
+      </button>
+    }
+  </div>
+  @if (tab().night.games.length) {
+    <ul class="games" [attr.aria-label]="tab().label + ' games'">
+      @for (item of tab().night.games; track item.game.id; let i = $index) {
+        @let g = item.game;
+        <li class="rise" [style.--i]="i">
+          <a
+            class="card"
+            [routerLink]="link(item)"
+            [queryParams]="started(item) ? null : { date: g.date }"
+          >
+            <span class="when">{{ status(g) }}</span>
+            <span class="team" [class.lost]="lost(item, 'visitor')">
+              <i [style.background]="color(g.visitorTeam.abbreviation)"></i>
+              {{ g.visitorTeam.abbreviation }}
+              <b>{{ started(item) ? g.visitorTeamScore : record(item.visitorRecord) }}</b>
+            </span>
+            <span class="team" [class.lost]="lost(item, 'home')">
+              <i [style.background]="color(g.homeTeam.abbreviation)"></i>
+              {{ g.homeTeam.abbreviation }}
+              <b>{{ started(item) ? g.homeTeamScore : record(item.homeRecord) }}</b>
+            </span>
+          </a>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="none">No games {{ tab().label.toLowerCase() }}.</p>
+  }
+  <a class="all" routerLink="/games" [queryParams]="{ date: tab().night.date }">
+    Scoreboard <span aria-hidden="true">→</span>
+  </a>
+</div>

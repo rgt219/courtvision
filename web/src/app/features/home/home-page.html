@@ -1,0 +1,74 @@
+<h1 class="sr-only">CourtVision: tonight's NBA games, leaders and players</h1>
+@if (data(); as page) {
+  <cv-game-strip class="bleed" [home]="page" />
+  @if (page.spotlights.length) {
+    <cv-spotlight-carousel class="bleed" [spots]="page.spotlights" [tonight]="page.current" />
+  }
+} @else if (home.error()) {
+  <div class="failed">
+    <p>Couldn't load tonight's games.</p>
+    <button type="button" (click)="home.reload()">Try again</button>
+  </div>
+} @else {
+  <div class="bleed strip-skeleton" aria-busy="true" aria-label="Loading">
+    <div class="skeleton"></div>
+  </div>
+  <div class="bleed hero-skeleton"><div class="skeleton"></div></div>
+}
+<nav class="doors" aria-label="Explore">
+  @for (door of doors(); track door.path; let i = $index) {
+    <a class="door rise" [style.--i]="i" [routerLink]="door.path">
+      <span>
+        <b>{{ door.title }}</b>
+        <span>{{ door.sub }}</span>
+      </span>
+      <span class="arrow" aria-hidden="true">→</span>
+    </a>
+  }
+</nav>
+<div class="lower">
+  <section class="races" aria-labelledby="races-title">
+    <div class="races-head">
+      <h2 id="races-title">The <span>races</span></h2>
+      <div class="race-tabs" role="group" aria-label="Stat">
+        @for (c of races; track c.key) {
+          <button type="button" [attr.aria-pressed]="c === race()" (click)="race.set(c)">
+            {{ c.label }}
+          </button>
+        }
+      </div>
+    </div>
+    <cv-race-board
+      [class.is-loading]="raceLoading()"
+      [category]="raceView().category"
+      [rows]="raceView().rows"
+      [failed]="raceFailed()"
+      (retry)="retryRace()"
+    />
+  </section>
+  @if (fact(); as text) {
+    <aside class="fact" aria-labelledby="fact-title">
+      <p id="fact-title" class="fact-title">Did you know</p>
+      @for (f of [text]; track f) {
+        <p class="fact-text" aria-live="polite">{{ f }}</p>
+      }
+      @if (factCount() > 1) {
+        <button type="button" (click)="nextFact()">Another one ↻</button>
+      }
+    </aside>
+  }
+</div>
+<footer class="bleed behind">
+  <p>
+    <b>Behind the broadcast</b>
+    An Angular front end and a Spring Boot API over MySQL, packaged as Docker images, with the
+    database on Amazon RDS.
+    <a href="https://github.com/rgt219/courtvision">How it's built →</a>
+  </p>
+  <ul class="stack" aria-label="Built with">
+    <li>Angular</li>
+    <li>Spring Boot</li>
+    <li>MySQL · RDS</li>
+    <li>Docker</li>
+  </ul>
+</footer>

@@ -11,6 +11,7 @@ import {
   SeasonAverages,
 } from '../../core/api/models';
 import { PlayerPage } from './player-page';
+import { DEFAULT_SEASON, seasonLabel } from '../../core/season';
 const JOKIC: Player = {
   id: 246,
   firstName: 'Nikola',
@@ -184,7 +185,7 @@ describe('PlayerPage', () => {
     http.expectOne(seasonRequest(246, 'game-log')).flush([]);
     await fixture.whenStable();
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.textContent).toContain('No games in 2025-26');
+    expect(el.textContent).toContain(`No games in ${seasonLabel(DEFAULT_SEASON)}`);
     expect(el.querySelector('cv-section-error')).toBeNull();
     expect(el.querySelector('cv-game-log-table')).toBeNull();
   });

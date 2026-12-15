@@ -8,6 +8,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 
+import com.courtvision.statsapi.season.Seasons;
+
 @Configuration
 @Profile("ingest")
 class IngestionRunnerConfig {
@@ -16,7 +18,7 @@ class IngestionRunnerConfig {
     CommandLineRunner runIngestion(
             IngestionService ingestion,
             @Value("${courtvision.ingestion.steps:teams,players,games,stats}") String[] steps,
-            @Value("${courtvision.ingestion.season:2025}") int season,
+            @Value("${courtvision.ingestion.season:" + Seasons.CURRENT_TEXT + "}") int season,
             @Value("${courtvision.ingestion.max-pages:0}") int maxPages) {
 
         return args -> {

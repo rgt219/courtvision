@@ -211,7 +211,47 @@ export interface LeaderBoardRow {
   threePointPct: number | null;
   freeThrowPct: number | null;
   trueShootingPct: number | null;
-  per: number | null; // null: not enough minutes to rate
+  per: number | null;
   bpm: number | null;
   vorp: number | null;
+}
+
+export interface TeamRecord {
+  wins: number;
+  losses: number;
+}
+
+export interface HomeGame {
+  game: Game;
+  homeRecord: TeamRecord;
+  visitorRecord: TeamRecord;
+}
+export interface GameNight {
+  date: string;
+  games: HomeGame[];
+}
+
+export interface SpotStat {
+  label: string;
+  value: number;
+  decimals: number;
+  signed: boolean;
+}
+export interface Spotlight {
+  tag: string;
+  playerId: number;
+  name: string;
+  team: string | null;
+  position: string | null;
+  stats: SpotStat[];
+  note: string;
+}
+
+export interface Home {
+  today: string;
+  previous: GameNight | null;
+  current: GameNight;
+  next: GameNight | null;
+  spotlights: Spotlight[];
+  facts: string[];
 }

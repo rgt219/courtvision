@@ -2,6 +2,7 @@ package com.courtvision.statsapi.team;
 
 import com.courtvision.statsapi.game.GameResponse;
 import com.courtvision.statsapi.player.PlayerResponse;
+import com.courtvision.statsapi.season.Seasons;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -44,7 +45,7 @@ public class TeamController {
     @GetMapping("/{id}/roster")
     public List<PlayerResponse> roster(
             @PathVariable @Positive Long id,
-            @RequestParam(defaultValue = "2025") @Min(1946) @Max(2100) Short season) {
+            @RequestParam(defaultValue = Seasons.CURRENT_TEXT) @Min(1946) @Max(2100) Short season) {
         return teamService.roster(id, season);
     }
 
@@ -53,7 +54,7 @@ public class TeamController {
     @GetMapping("/{id}/games")
     public List<GameResponse> schedule(
             @PathVariable @Positive Long id,
-            @RequestParam(defaultValue = "2025") @Min(1946) @Max(2100) Short season) {
+            @RequestParam(defaultValue = Seasons.CURRENT_TEXT) @Min(1946) @Max(2100) Short season) {
         return teamService.schedule(id, season);
     }
 

@@ -34,4 +34,8 @@ public interface GameRepository extends JpaRepository<Game, Long> {
             where g.gameDate <= :onOrBefore and g.status like 'Final%'
             """)
     Optional<LocalDate> latestFinalDate(@Param("onOrBefore") LocalDate onOrBefore);
+
+    @Query("select min(g.gameDate) from Game g where g.gameDate > :after")
+    Optional<LocalDate> nextGameDate(@Param("after") LocalDate after);
+
 }

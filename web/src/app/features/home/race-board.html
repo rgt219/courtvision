@@ -1,0 +1,35 @@
+@if (failed()) {
+  <p class="empty">
+    Couldn't load this race.
+    <button type="button" (click)="retry.emit()">Try again</button>
+  </p>
+} @else if (rows(); as list) {
+  @if (list.length) {
+    <ol class="race">
+      @for (row of list; track $index; let i = $index) {
+        <li [style.--color]="color(row.team)" [style.--share]="shares()[i]">
+          <span class="rank">{{ row.rank }}</span>
+          <a class="name" [routerLink]="['/players', row.playerId]">{{ row.name }}</a>
+          <span class="track" aria-hidden="true"><span class="bar"></span></span>
+          <b class="value">{{ value(row) }}</b>
+        </li>
+      }
+    </ol>
+  } @else {
+    <p class="empty">No qualified players yet.</p>
+  }
+} @else {
+  <ol class="race" aria-busy="true" aria-label="Loading">
+    @for (p of placeholders; track p) {
+      <li class="placeholder"><span class="skeleton"></span></li>
+    }
+  </ol>
+}
+
+<a
+  class="more"
+  routerLink="/leaders/table"
+  [queryParams]="{ sort: category().column.toLowerCase() }"
+>
+  Full table, sorted by {{ category().label.toLowerCase() }} <span aria-hidden="true">→</span>
+</a>

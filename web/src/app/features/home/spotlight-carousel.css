@@ -1,0 +1,220 @@
+:host {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.75rem 1rem;
+  min-height: 34rem;
+  padding-block: 3rem 2.5rem;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.backdrop,
+.wipe {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.backdrop {
+  background: repeating-linear-gradient(
+    105deg,
+    rgb(255 255 255 / 0.035) 0 2px,
+    transparent 2px 14px
+  );
+}
+.wipe {
+  z-index: -2;
+  background:
+    linear-gradient(105deg, color-mix(in oklab, var(--c1) 60%, #000) 0 38%, transparent 38.2%),
+    linear-gradient(105deg, var(--c2) 0 40%, transparent 40.2%);
+  animation: wipe 600ms var(--ease-out-expo) both;
+}
+@keyframes wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+.slide {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2rem;
+}
+.who {
+  flex: 1 1 24rem;
+  animation: var(--animate-rise);
+  animation-delay: 150ms;
+}
+.tag {
+  display: inline-block;
+  padding: 0.35rem 0.75rem;
+  background: var(--color-ink-950);
+  color: var(--c2);
+  font: 800 0.9rem var(--font-broadcast);
+  letter-spacing: 0.2em;
+}
+.name {
+  margin-top: 0.9rem;
+  font: italic 800 clamp(4rem, 9vw, 8.25rem) / 0.84 var(--font-broadcast);
+  text-transform: uppercase;
+  text-shadow: 0 4px 24px rgb(0 0 0 / 0.35);
+}
+.name span {
+  display: block;
+}
+.name a:hover {
+  color: var(--color-ball-300);
+}
+.team {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 1rem;
+  font: 800 1.1rem var(--font-broadcast);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.chip {
+  padding: 0.25rem 0.6rem;
+  background: var(--c2);
+  color: var(--ink);
+}
+
+.numbers {
+  display: grid;
+  flex: 1 1 32rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+.box {
+  padding: 1.4rem 1.25rem;
+  background: rgb(6 8 14 / 0.85);
+  border-top: 4px solid var(--accent);
+  animation: var(--animate-rise);
+  animation-delay: calc(200ms + var(--i) * 90ms);
+}
+big {
+  font: 800 clamp(3.5rem, 6vw, 5.25rem) / 0.9 var(--font-broadcast);
+  font-variant-numeric: tabular-nums;
+}
+.label {
+  margin-top: 0.5rem;
+  color: #b7c4d2;
+  font: 600 0.95rem var(--font-broadcast);
+  letter-spacing: 0.16em;
+}
+.note {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-top: 0.5rem;
+  padding: 0.9rem 1.1rem;
+  background: rgb(6 8 14 / 0.85);
+  color: #d6dee6;
+  font-size: 0.95rem;
+}
+.tonight {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--color-ball-300);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.pulse {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--color-ball-500);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.step {
+  flex: 1 1 9rem;
+  max-width: 14rem;
+  min-height: 2.75rem;
+  text-align: left;
+  cursor: pointer;
+}
+.track {
+  display: block;
+  height: 4px;
+  background: rgb(255 255 255 / 0.18);
+}
+.fill {
+  display: block;
+  height: 100%;
+  background: #fff;
+}
+.done {
+  width: 100%;
+}
+.run {
+  animation: fill 7s linear both;
+}
+:host(.is-stopped) .run {
+  animation-play-state: paused;
+}
+@keyframes fill {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+.step-label {
+  display: block;
+  margin-top: 0.5rem;
+  font: 800 0.8rem var(--font-broadcast);
+  letter-spacing: 0.14em;
+  opacity: 0.55;
+  transition: opacity 200ms;
+}
+.step[aria-current] .step-label,
+.step:hover .step-label {
+  opacity: 1;
+}
+.pause {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  border: 1px solid rgb(255 255 255 / 0.3);
+  background: rgb(6 8 14 / 0.6);
+  cursor: pointer;
+}
+.pause svg {
+  width: 1rem;
+  height: 1rem;
+  fill: currentColor;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wipe,
+  .who,
+  .box,
+  .pulse {
+    animation: none;
+  }
+}

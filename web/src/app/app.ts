@@ -13,9 +13,10 @@ interface NavLink {
 })
 export class App {
   protected readonly links: NavLink[] = [
-    { label: 'Teams', path: '/teams', ready: true },
-    { label: 'Players', path: '/players', ready: true },
+    // Today first: games and leaders change daily; players and teams are for digging in
     { label: 'Games', path: '/games', ready: true },
     { label: 'Leaders', path: '/leaders', ready: true },
+    { label: 'Players', path: '/players', ready: true },
+    { label: 'Teams', path: '/teams', ready: true },
   ];
 }

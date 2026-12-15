@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.courtvision.statsapi.player.Player;
+import com.courtvision.statsapi.season.Seasons;
 
 @Tag(name = "Impact", description = "PER, box plus/minus (BPM, OBPM, DBPM) and value over replacement (VORP)")
 @RestController
@@ -30,7 +31,7 @@ public class ImpactController {
     @GetMapping("/players/{id}/impact")
     public PlayerImpact playerImpact(
             @PathVariable @Positive Long id,
-            @RequestParam(defaultValue = "2025") @Min(1946) @Max(2100) int season) {
+            @RequestParam(defaultValue = Seasons.CURRENT_TEXT) @Min(1946) @Max(2100) int season) {
         return impactService.player(id, season);
     }
 
@@ -38,7 +39,7 @@ public class ImpactController {
     @GetMapping("/impact/leaders")
     public List<PlayerImpact> leaders(
             @RequestParam(defaultValue = "PER") ImpactMetric metric,
-            @RequestParam(defaultValue = "2025") @Min(1946) @Max(2100) int season,
+            @RequestParam(defaultValue = Seasons.CURRENT_TEXT) @Min(1946) @Max(2100) int season,
             @RequestParam(defaultValue = "500") @Min(0) int minMinutes,
             @RequestParam(defaultValue = "10") @Min(1) @Max(50) int limit) {
         return impactService.leaders(metric, season, minMinutes, limit);

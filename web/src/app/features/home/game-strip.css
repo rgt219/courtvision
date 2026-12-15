@@ -1,0 +1,106 @@
+:host {
+  display: block;
+  background: var(--color-ink-900);
+  border-bottom: 1px solid rgb(255 255 255 / 0.06);
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block: 0.75rem;
+}
+
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 0.65rem;
+  background: var(--color-ink-800);
+}
+.tabs button {
+  min-height: 2.25rem;
+  padding: 0 0.9rem;
+  border-radius: 0.45rem;
+  color: var(--color-mist);
+  font: 800 0.9rem var(--font-broadcast);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background 150ms,
+    color 150ms;
+}
+.tabs button:hover {
+  color: var(--color-chalk);
+}
+.tabs button[aria-pressed='true'] {
+  background: var(--color-ball-500);
+  color: #1b0d00;
+}
+
+.games {
+  display: flex;
+  flex: 1;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 2px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+.games li {
+  flex: none;
+  scroll-snap-align: start;
+}
+.card {
+  display: grid;
+  gap: 0.3rem;
+  width: 11rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.65rem;
+  background: var(--color-ink-800);
+  border: 1px solid rgb(255 255 255 / 0.07);
+  transition:
+    transform 200ms var(--ease-out-expo),
+    border-color 200ms;
+}
+.card:hover {
+  transform: translateY(-3px);
+  border-color: var(--color-ball-500);
+}
+.when {
+  color: var(--color-mist);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.team {
+  display: grid;
+  grid-template-columns: 6px 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+  font: 800 1.05rem var(--font-broadcast);
+  letter-spacing: 0.04em;
+}
+.team i {
+  height: 1.1rem;
+}
+team b {
+  font-variant-numeric: tabular-nums;
+}
+
+.team.lost {
+  color: var(--color-mist);
+}
+.none {
+  flex: 1;
+  color: var(--color-mist);
+  font-size: 0.9rem;
+}
+.all {
+  color: var(--color-ball-300);
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+}

@@ -1,6 +1,11 @@
 import { Routes } from '@angular/router';
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'teams' },
+  {
+    path: '',
+    pathMatch: 'full',
+    title: "CourtVision · Tonight's NBA games, leaders and players",
+    loadComponent: () => import('./features/home/home-page').then((m) => m.HomePage),
+  },
   {
     path: 'teams',
     title: 'Teams · CourtVision',

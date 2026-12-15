@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.courtvision.statsapi.season.Seasons;
+
 @Tag(name = "Stats", description = "Season averages, advanced stats, game logs and leaders")
 @RestController
 @RequestMapping("/api/v1")
@@ -27,7 +29,7 @@ public class StatsController {
     @GetMapping("/players/{id}/season-averages")
     public SeasonAverages seasonAverages(
             @PathVariable @Positive Long id,
-            @RequestParam(defaultValue = "2025") @Min(1946) @Max(2100) int season) {
+            @RequestParam(defaultValue = Seasons.CURRENT_TEXT) @Min(1946) @Max(2100) int season) {
         return statsService.seasonAverages(id, season);
     }
 
@@ -35,7 +37,7 @@ public class StatsController {
     @GetMapping("/players/{id}/game-log")
     public List<GameLogLine> gameLog(
             @PathVariable @Positive Long id,
-            @RequestParam(defaultValue = "2025") @Min(1946) @Max(2100) int season) {
+            @RequestParam(defaultValue = Seasons.CURRENT_TEXT) @Min(1946) @Max(2100) int season) {
         return statsService.gameLog(id, season);
     }
 
@@ -43,7 +45,7 @@ public class StatsController {
     @GetMapping("/leaders")
     public List<LeaderRow> leaders(
             @RequestParam(defaultValue = "PTS") LeaderStat stat,
-            @RequestParam(defaultValue = "2025") @Min(1946) @Max(2100) int season,
+            @RequestParam(defaultValue = Seasons.CURRENT_TEXT) @Min(1946) @Max(2100) int season,
             @RequestParam(defaultValue = "20") @Min(1) int minGames,
             @RequestParam(defaultValue = "10") @Min(1) @Max(50) int limit) {
         return statsService.leaders(stat, season, minGames, limit);
@@ -54,14 +56,14 @@ public class StatsController {
     @GetMapping("/players/{id}/advanced")
     public PlayerAdvanced advanced(
             @PathVariable @Positive Long id,
-            @RequestParam(defaultValue = "2025") @Min(1946) @Max(2100) int season) {
+            @RequestParam(defaultValue = Seasons.CURRENT_TEXT) @Min(1946) @Max(2100) int season) {
         return statsService.playerAdvanced(id, season);
     }
 
     @Operation(summary = "Team ratings for a season", description = "Record, pace, offensive, defensive and net rating per 100 possessions, ranked by net rating.")
     @GetMapping("/teams/ratings")
     public List<TeamRating> teamRatings(
-            @RequestParam(defaultValue = "2025") @Min(1946) @Max(2100) int season) {
+            @RequestParam(defaultValue = Seasons.CURRENT_TEXT) @Min(1946) @Max(2100) int season) {
         return statsService.teamRatings(season);
     }
 
@@ -69,7 +71,7 @@ public class StatsController {
     @GetMapping("/teams/{id}/player-stats")
     public List<TeamPlayerStats> teamPlayerStats(
             @PathVariable @Positive Long id,
-            @RequestParam(defaultValue = "2025") @Min(1946) @Max(2100) int season) {
+            @RequestParam(defaultValue = Seasons.CURRENT_TEXT) @Min(1946) @Max(2100) int season) {
         return statsService.teamPlayerStats(id, season);
     }
 

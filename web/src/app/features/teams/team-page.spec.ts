@@ -7,6 +7,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { Game, Player, Team, TeamPlayerStats, TeamRating } from '../../core/api/models';
 import { TeamPage } from './team-page';
 import { TEAM_TABS } from './team.routes';
+import { DEFAULT_SEASON, seasonLabel } from '../../core/season';
 const DEN = { id: 8, abbreviation: 'DEN', fullName: 'Denver Nuggets' };
 const MEM = { id: 15, abbreviation: 'MEM', fullName: 'Memphis Grizzlies' };
 const LAC = { id: 12, abbreviation: 'LAC', fullName: 'LA Clippers' };
@@ -126,7 +127,7 @@ describe('TeamPage with its tabs', () => {
     TestBed.tick(); // the store's resources send their requests
     const season =
       (path: string) => (r: { url: string; params: { get(n: string): string | null } }) =>
-        r.url === `/api/v1/teams/${path}` && r.params.get('season') === '2025';
+        r.url === `/api/v1/teams/${path}` && r.params.get('season') === String(DEFAULT_SEASON);
     return {
       everything: async () => {
         http.expectOne(`/api/v1/teams/${id}`).flush(TEAM);

@@ -1,0 +1,80 @@
+:host {
+  display: block;
+}
+.race {
+  display: grid;
+  margin-top: 1.1rem;
+}
+.race li {
+  display: grid;
+  grid-template-columns: 1.6rem minmax(7.5rem, 14rem) minmax(0, 1fr) 3.5rem;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.6rem;
+}
+.rank {
+  color: var(--color-mist);
+  font: 800 1.25rem var(--font-broadcast);
+}
+.name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transition: color 150ms;
+}
+.name:hover {
+  color: var(--color-ball-300);
+}
+/* A thick bar, measured against the leader, in the player's team color */
+.track {
+  height: 0.75rem;
+  background: var(--color-ink-800);
+}
+.bar {
+  display: block;
+  height: 100%;
+  width: calc(var(--share, 0) * 100%);
+  background: var(--color);
+  /* rows are tracked by position, so a tab switch slides each bar to its new length */
+  transition:
+    width 700ms var(--ease-out-expo),
+    background-color 300ms;
+}
+.value {
+  text-align: right;
+  font: 800 1.5rem var(--font-broadcast);
+  font-variant-numeric: tabular-nums;
+}
+.placeholder .skeleton {
+  grid-column: 1 / -1;
+  height: 1.1rem;
+}
+.empty {
+  margin-top: 1.1rem;
+  color: var(--color-mist);
+}
+.empty button {
+  margin-left: 0.5rem;
+  color: var(--color-ball-300);
+  font-weight: 700;
+  cursor: pointer;
+}
+.more {
+  display: inline-block;
+  margin-top: 0.9rem;
+  color: var(--color-ball-300);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.more span {
+  display: inline-block;
+  transition: transform 200ms var(--ease-out-expo);
+}
+.more:hover span {
+  transform: translateX(3px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar {
+    transition: none;
+  }
+}

@@ -1,0 +1,78 @@
+<div class="backdrop" aria-hidden="true"></div>
+@for (spot of slide(); track spot.playerId) {
+  <div class="wipe" aria-hidden="true"></div>
+  <div
+    class="slide"
+    role="group"
+    aria-roledescription="slide"
+    [attr.aria-label]="index() + 1 + ' of ' + spots().length"
+    [attr.aria-live]="stopped() ? 'polite' : 'off'"
+    (mouseenter)="hovering.set(true)"
+    (mouseleave)="hovering.set(false)"
+    (focusin)="focused.set(true)"
+    (focusout)="focused.set(false)"
+  >
+    <div class="who">
+      <p class="tag">{{ spot.tag }}</p>
+      <h2 class="name">
+        <a [routerLink]="['/players', spot.playerId]">
+          <span>{{ lines()[0] }}</span>
+          <span>{{ lines()[1] }}</span>
+        </a>
+      </h2>
+      <p class="team">
+        <span class="chip">{{ spot.team ?? 'FA' }}</span>
+        {{ position() }}
+      </p>
+    </div>
+    <div class="numbers">
+      @for (stat of spot.stats; track stat.label; let i = $index) {
+        <div class="box" [style.--accent]="accent(i)" [style.--i]="i">
+          <p class="big">
+            <span [cvCountUp]="stat.value" [decimals]="stat.decimals" [signed]="stat.signed">
+            </span>
+          </p>
+          <p class="label">{{ stat.label }}</p>
+        </div>
+      }
+      <p class="note">
+        <span>{{ spot.note }}</span>
+        <span class="tonight"
+          ><span class="pulse" aria-hidden="true"></span>{{ tonightText() }}
+        </span>
+      </p>
+    </div>
+  </div>
+}
+<div class="controls" (focusin)="focused.set(true)" (focusout)="focused.set(false)">
+  @for (s of spots(); track s.playerId; let i = $index) {
+    <button
+      type="button"
+      class="step"
+      [attr.aria-label]="'Show ' + s.name"
+      [attr.aria-current]="i === index() ? 'true' : null"
+      (click)="show(i)"
+    >
+      <span class="track">
+        @if (i < index()) {
+          <span class="fill done"></span>
+        } @else if (i === index()) {
+          <span class="fill run" (animationend)="advance()"></span>
+        }
+      </span>
+      <span class="step-label">{{ s.tag }}</span>
+    </button>
+  }
+</div>
+<button
+  type="button"
+  class="pause"
+  [attr.aria-label]="paused() ? 'Play spotlight' : 'Pause spotlight'"
+  (click)="togglePause()"
+>
+  @if (paused()) {
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+  } @else {
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" /></svg>
+  }
+</button>

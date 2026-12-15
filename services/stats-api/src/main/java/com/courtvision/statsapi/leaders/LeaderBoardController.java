@@ -1,6 +1,8 @@
 package com.courtvision.statsapi.leaders;
 
 import com.courtvision.statsapi.common.PageResponse;
+import com.courtvision.statsapi.season.Seasons;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
@@ -28,7 +30,7 @@ public class LeaderBoardController {
 
     @GetMapping("/table")
     public PageResponse<LeaderBoardRow> table(
-            @RequestParam(defaultValue = "2025") @Min(1946) @Max(2100) int season,
+            @RequestParam(defaultValue = Seasons.CURRENT_TEXT) @Min(1946) @Max(2100) int season,
             @RequestParam(defaultValue = "PTS") LeaderColumn sort,
             @RequestParam(defaultValue = "DESC") Sort.Direction dir,
             @RequestParam(required = false) @Pattern(regexp = "[GFC]") String position,
