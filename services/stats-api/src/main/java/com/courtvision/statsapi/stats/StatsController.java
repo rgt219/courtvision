@@ -20,9 +20,11 @@ import com.courtvision.statsapi.season.Seasons;
 public class StatsController {
 
     private final StatsService statsService;
+    private final LeaderViews leaderViews;
 
-    public StatsController(StatsService statsService) {
+    public StatsController(StatsService statsService, LeaderViews leaderViews) {
         this.statsService = statsService;
+        this.leaderViews = leaderViews;
     }
 
     @Operation(summary = "A player's regular-season averages", description = "Per-game stast plus FG%, 3P%, FT%, TS%, eFG% and points per 36, from ingested box scores.")
@@ -48,6 +50,7 @@ public class StatsController {
             @RequestParam(defaultValue = Seasons.CURRENT_TEXT) @Min(1946) @Max(2100) int season,
             @RequestParam(defaultValue = "20") @Min(1) int minGames,
             @RequestParam(defaultValue = "10") @Min(1) @Max(50) int limit) {
+        leaderViews.record(stat);
         return statsService.leaders(stat, season, minGames, limit);
     }
 

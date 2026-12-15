@@ -49,12 +49,13 @@ Done out of order on purpose: the UI before live games, so there's something to 
   - Direction chosen (Dec 15): **B2 · Broadcast, refined** on the design canvas "CourtVision home page directions": game strip with Last night / Tonight / Tomorrow tabs, rotating spotlight (3 slides, progress bars, pause), four quick links, races with stat tabs, "Did you know" facts, "Behind the broadcast" footer
   - Real data only: last night's top performance, the night's finals, leader races, one plain-English insight, a "How it's built" section for engineers
   - No NBA or team logos, player photos or league branding
-- 🟡 **T8 Server-side rendering and SEO** 🔁 *added Dec 15* · guide ready Dec 15 (built and run against a fake API: pages, tags, robots, sitemap and 404 checked)
+- ✅ **T8 Server-side rendering and SEO** 🔁 *added Dec 15* · done Dec 15
   - Angular SSR with hybrid rendering: prerender pages that rarely change, render the rest per request
   - Per-page titles and descriptions, Open Graph and Twitter cards (link previews), canonical URLs
   - Structured data (JSON-LD: SportsEvent, Person, SportsTeam), a sitemap and robots.txt
   - Make the existing pages safe to run on a server (no browser-only code at load time); HTTP transfer cache so pages don't fetch twice
-- ⬜ **T9 Metrics with Prometheus and Grafana** 🔁 *added Dec 15: Grafana has run in `compose.yaml` since Phase 0 T3 with nothing feeding it*
+- 🟡 **T9 Metrics with Prometheus and Grafana** 🔁 *added Dec 15* · guide ready Dec 15; dashboard JSON already in `infra/grafana/dashboards`
+  - Actuator moves to management port 8082 (never public)
   - Spring Boot Actuator + Micrometer (`/actuator/prometheus`); a Prometheus container in `compose.yaml` that scrapes it
   - Grafana data source and dashboards saved in the repo (provisioning files), so `docker compose up` brings them back
   - Panels: requests per second, response time (p50/p95/p99) and errors per endpoint; JVM memory; HikariCP connection pool; ingestion pages, lines saved and lines skipped
@@ -66,9 +67,11 @@ Done out of order on purpose: the UI before live games, so there's something to 
 - ✅ T2 A safe AWS account and ECR (Free plan, admin IAM user, budget, `aws login`, image push script)
 - ✅ T3 The database on RDS (data copied, locked down, committed Dec 15)
 - ⬜ T4 The API **and the SSR web server** on ECS Fargate behind a load balancer 🔁 *was the API only; with SSR the site is a Node server, not static files*
+  - Load balancer health checks use the management port 8082 (`/actuator/health`); only 8080 is routed publicly
 - ⬜ **T5 Daily ingestion and the current season** 🔁 *moved up Dec 15: the live site must never freeze on launch day*
   - Amazon EventBridge Scheduler starts the ingest container as an ECS task every morning: last night's games and box scores into RDS, then it stops (cents a month)
   - Only fetch recent dates instead of the whole season
+  - Push the job's metrics (lines saved, lines skipped) to CloudWatch: a short-lived job can't be scraped
   - The current season comes from the data (newest season with games in the database): the API reports it and Angular asks for it, so October's rollover needs no code change or redeploy (replaces `Seasons.CURRENT` / `DEFAULT_SEASON` as the source)
   - Until this exists: run the ingest command locally each morning
 - ⬜ T6 CloudFront, HTTPS and a domain name 🔁 *was "site on S3 and CloudFront"*
@@ -118,7 +121,7 @@ Lives in `services/ai-service`.
 
 ## Guides owed
 
-Every guide comes in two editions: the workbook (`docs/guides`) and a reader edition (`docs/guides/reader`). Reader editions exist for Phase 3 T7 and T8 and Phase 4 T1 to T3 only.
+Every guide comes in two editions: the workbook (`docs/guides`) and a reader edition (`docs/guides/reader`). Reader editions exist for Phase 3 T7 to T9 and Phase 4 T1 to T3 only.
 
 - ⬜ Reader editions for Phase 0 (4 guides)
 - ⬜ Reader editions for Phase 1 (13 guides)

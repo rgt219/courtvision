@@ -1,0 +1,13 @@
+# Prometheus asks each target for its numbers every 15 seconds ("scraping").
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: stats-api
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets:
+          # The API in Docker (docker compose --profile app up)
+          - stats-api:8082
+          # The API on your PC (mvnw spring-boot:run). One of the two is always down; that's fine.
+          - host.docker.internal:8082

@@ -1,0 +1,9 @@
+# Loads every dashboard JSON in /etc/grafana/dashboards into a "CourtVision" folder.
+apiVersion: 1
+providers:
+  - name: courtvision
+    folder: CourtVision
+    type: file
+    allowUiUpdates: true
+    options:
+      path: /etc/grafana/dashboards

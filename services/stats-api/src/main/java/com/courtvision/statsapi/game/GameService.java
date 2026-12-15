@@ -27,7 +27,7 @@ public class GameService {
     public GameResponse findById(Long id) {
         return games.findWithTeamsById(id)
                 .map(GameResponse::from)
-                .orElseThrow(() -> new ResourceNotFoundException("Team", id));
+                .orElseThrow(() -> new ResourceNotFoundException("Game", id));
     }
 
     public List<BoxScoreLineResponse> boxScore(Long gameId) {
