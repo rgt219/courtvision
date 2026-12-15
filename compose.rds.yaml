@@ -1,0 +1,6 @@
+services:
+  stats-api:
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://${RDS_HOST}:3306/${MYSQL_DATABASE}
+      MYSQL_USER: ${RDS_APP_USER}
+      MYSQL_PASSWORD: ${RDS_APP_PWD}
