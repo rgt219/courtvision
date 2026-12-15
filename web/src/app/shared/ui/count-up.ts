@@ -15,6 +15,9 @@ export class CountUp {
         node.textContent = '–';
         return;
       }
+      if (node.textContent === this.format(target)) {
+        return;
+      }
       if (!canAnimate()) {
         node.textContent = this.format(target);
         return;

@@ -12,6 +12,7 @@ import { StatTile } from '../../shared/ui/stat-tile';
 import { GameLogChart } from './game-log-chart';
 import { GameLogTable } from './game-log-table';
 import { ImpactCard } from './impact-card';
+import { Seo } from '../../core/seo/seo';
 @Component({
   selector: 'cv-player-page',
   imports: [RouterLink, StatTile, PercentBar, SectionError, ImpactCard, GameLogChart, GameLogTable],
@@ -21,7 +22,7 @@ import { ImpactCard } from './impact-card';
 export class PlayerPage {
   readonly id = input.required({ transform: numberAttribute });
   private readonly api = inject(PlayersApi);
-  private readonly title = inject(Title);
+  private readonly seo = inject(Seo);
   protected readonly season = signal(DEFAULT_SEASON);
   protected readonly seasonText = computed(() => seasonLabel(this.season()));
 
@@ -147,11 +148,24 @@ him. */
     ];
   });
   constructor() {
-    // Keep the browser tab title in sync with the player on screen.
     effect(() => {
-      if (this.player.hasValue()) {
-        this.title.setTitle(`${this.fullName()} · CourtVision`);
+      const p = this.profile();
+      if (!p) {
+        return;
       }
+      const name = this.fullName();
+      const team = p.team?.fullName;
+      this.seo.update({
+        title: `${name} · CourtVision`,
+        description: `${name}${team ? ` of the ${team}` : ''}: averages, shooting, impact and
+every game this season.`,
+      });
+      this.seo.jsonLd({
+        '@context': 'https://schema.org',
+        '@type': 'Person',
+        name,
+        ...(team ? { memberOf: { '@type': 'SportsTeam', name: team, sport: 'Basketball' } } : {}),
+      });
     });
   }
 }

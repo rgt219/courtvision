@@ -15,6 +15,7 @@ import {
 import { SectionError } from '../../shared/ui/section-error';
 import { SegmentedControl } from '../../shared/ui/segmented-control';
 import { ScoreBug } from './score-bug';
+import { Seo } from '../../core/seo/seo';
 @Component({
   selector: 'cv-scoreboard-page',
   imports: [RouterLink, DecimalPipe, SegmentedControl, SectionError, ScoreBug],
@@ -28,7 +29,7 @@ export class ScoreboardPage {
   });
   private readonly api = inject(GamesApi);
   private readonly router = inject(Router);
-  private readonly title = inject(Title);
+  private readonly seo = inject(Seo);
   // ── Which day ──
   protected readonly latest = this.api.latestDay(computed(() => this.date() === null));
   protected readonly day = computed(
@@ -58,7 +59,10 @@ export class ScoreboardPage {
   constructor() {
     effect(() => {
       const heading = this.heading();
-      this.title.setTitle(heading ? `${heading} · Scores · CourtVision` : 'Scores · CourtVision');
+      this.seo.update({
+        title: heading ? `${heading} · Scores · CourtVision` : 'Scores · CourtVision',
+        description: `Every NBA score${heading ? ` for ${heading}` : ''}, with box scores.`,
+      });
     });
   }
   /** The date picker gives "2025-12-25", or "" when cleared. */

@@ -10,6 +10,7 @@ import { SectionError } from '../../shared/ui/section-error';
 import { BoxTable } from './box-table';
 import { FourFactorsDuel } from './four-factors';
 import { ScoringMix } from './scoring-mix';
+import { Seo } from '../../core/seo/seo';
 @Component({
   selector: 'cv-box-score-page',
   imports: [RouterLink, SectionError, BoxTable, FourFactorsDuel, ScoringMix],
@@ -19,7 +20,7 @@ import { ScoringMix } from './scoring-mix';
 export class BoxScorePage {
   readonly id = input.required({ transform: numberAttribute });
   private readonly api = inject(GamesApi);
-  private readonly title = inject(Title);
+  private readonly seo = inject(Seo);
   // ── Requests ──
   protected readonly game = this.api.get(this.id);
   protected readonly lines = this.api.boxScore(this.id);
@@ -108,10 +109,14 @@ export class BoxScorePage {
       const g = this.info();
       if (g) {
         const score = (n: number | null) => (n === null ? '' : ` ${n}`);
-        this.title.setTitle(
-          `${g.visitorTeam.abbreviation}${score(g.visitorTeamScore)} @
-${g.homeTeam.abbreviation}${score(g.homeTeamScore)} · CourtVision`,
-        );
+        const away = g.visitorTeam.abbreviation + score(g.visitorTeamScore);
+        const home = g.homeTeam.abbreviation + score(g.homeTeamScore);
+        this.seo.update({
+          title: `${away} @ ${home} · CourtVision`,
+          description:
+            `${g.visitorTeam.fullName} at ${g.homeTeam.fullName}, ${longDate(g.date)}: ` +
+            'box score, four factors and scoring mix.',
+        });
       }
     });
   }

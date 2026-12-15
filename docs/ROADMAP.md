@@ -49,7 +49,7 @@ Done out of order on purpose: the UI before live games, so there's something to 
   - Direction chosen (Dec 15): **B2 · Broadcast, refined** on the design canvas "CourtVision home page directions": game strip with Last night / Tonight / Tomorrow tabs, rotating spotlight (3 slides, progress bars, pause), four quick links, races with stat tabs, "Did you know" facts, "Behind the broadcast" footer
   - Real data only: last night's top performance, the night's finals, leader races, one plain-English insight, a "How it's built" section for engineers
   - No NBA or team logos, player photos or league branding
-- ⬜ **T8 Server-side rendering and SEO** 🔁 *added Dec 15*
+- 🟡 **T8 Server-side rendering and SEO** 🔁 *added Dec 15* · guide ready Dec 15 (built and run against a fake API: pages, tags, robots, sitemap and 404 checked)
   - Angular SSR with hybrid rendering: prerender pages that rarely change, render the rest per request
   - Per-page titles and descriptions, Open Graph and Twitter cards (link previews), canonical URLs
   - Structured data (JSON-LD: SportsEvent, Person, SportsTeam), a sitemap and robots.txt
@@ -73,6 +73,8 @@ Done out of order on purpose: the UI before live games, so there's something to 
   - Until this exists: run the ingest command locally each morning
 - ⬜ T6 CloudFront, HTTPS and a domain name 🔁 *was "site on S3 and CloudFront"*
   - Decision needed: a domain name (about $10 to $15 a year) for SEO and a resume link
+  - Add the domain to `security.allowedHosts` in `web/angular.json`; `app.set('trust proxy', true)` in `server.ts` so URLs say https behind the load balancer
+  - Then check previews and structured data with public tools (Google Rich Results Test, a link-preview checker)
 - ⬜ T7 CI/CD with GitHub Actions: test, build, push, deploy on every push to `main`; AWS sign-in with OIDC, no stored keys
 - ⬜ T8 Monitoring and costs: CloudWatch alarms, a dashboard, one-command stop and teardown; local Grafana reads CloudWatch too (no Amazon Managed Grafana: about $9 a month per user, not worth it here)
 - ⬜ Refresh RDS with the 2026-27 data before T4 (`scripts\copy-db-to-rds.ps1`); after T5 the daily job keeps it current
@@ -116,7 +118,7 @@ Lives in `services/ai-service`.
 
 ## Guides owed
 
-Every guide comes in two editions: the workbook (`docs/guides`) and a reader edition (`docs/guides/reader`). Reader editions exist for Phase 3 T7 and Phase 4 T1 to T3 only.
+Every guide comes in two editions: the workbook (`docs/guides`) and a reader edition (`docs/guides/reader`). Reader editions exist for Phase 3 T7 and T8 and Phase 4 T1 to T3 only.
 
 - ⬜ Reader editions for Phase 0 (4 guides)
 - ⬜ Reader editions for Phase 1 (13 guides)

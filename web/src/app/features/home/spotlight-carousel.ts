@@ -1,4 +1,4 @@
-import { Component, computed, input, signal } from '@angular/core';
+import { afterNextRender, Component, computed, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GameNight, Spotlight } from '../../core/api/models';
 import { nameLines, nextIndex, positionLabel, tonightLine } from '../../core/home/home';
@@ -59,6 +59,13 @@ export class SpotlightCarousel {
   }
   protected togglePause(): void {
     this.paused.update((p) => !p);
+  }
+  constructor() {
+    afterNextRender(() => {
+      if (prefersLessMotion()) {
+        this.paused.set(true);
+      }
+    });
   }
 }
 /** False on the server, where there's no window to ask. */

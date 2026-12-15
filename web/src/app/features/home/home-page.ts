@@ -1,4 +1,4 @@
-import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { Component, computed, DOCUMENT, effect, inject, linkedSignal, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { HomeApi } from '../../core/api/home-api';
 import { StatsApi } from '../../core/api/stats-api';
@@ -7,6 +7,7 @@ import { CATEGORIES, Category, RaceRow, fromLeaders } from '../../core/leaders/l
 import { GameStrip } from './game-strip';
 import { RaceBoard } from './race-board';
 import { SpotlightCarousel } from './spotlight-carousel';
+import { Seo } from '../../core/seo/seo';
 /** A race on screen: the rows and the category they belong to, kept together. */
 interface ShownRace {
   category: Category;
@@ -29,6 +30,8 @@ const RACE_KEYS = ['pts', 'reb', 'ast', 'stl', 'blk'];
 export class HomePage {
   private readonly stats = inject(StatsApi);
   protected readonly home = inject(HomeApi).home();
+  protected readonly seo = inject(Seo);
+  private readonly origin = inject(DOCUMENT).location.origin;
   protected readonly data = computed(() => (this.home.hasValue() ? this.home.value() : null));
 
   protected readonly races: Category[] = CATEGORIES.filter((c) => RACE_KEYS.includes(c.key));
@@ -85,5 +88,17 @@ export class HomePage {
     }
     const count = games.length === 1 ? '1 game' : `${games.length} games`;
     return `${count} · first tip ${tipLabel(games[0].game.status)}`;
+  }
+
+  constructor() {
+    effect(() => {
+      this.data();
+      this.seo.jsonLd({
+        '@context': 'https://schema.org',
+        '@type': 'WebSite',
+        name: 'CourtVision',
+        url: this.origin + '/',
+      });
+    });
   }
 }

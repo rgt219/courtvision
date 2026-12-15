@@ -3,6 +3,7 @@ import { Title } from '@angular/platform-browser';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TEAM_TAB_LINKS } from './team.routes';
 import { TeamStore } from './team-store';
+import { Seo } from '../../core/seo/seo';
 @Component({
   providers: [TeamStore],
   selector: 'cv-team-page',
@@ -14,14 +15,24 @@ export class TeamPage {
   protected readonly store = inject(TeamStore);
   readonly id = this.store.id;
   protected readonly team = this.store.team;
-  private readonly title = inject(Title);
+  private readonly seo = inject(Seo);
 
   protected readonly tabs = TEAM_TAB_LINKS;
 
   constructor() {
     effect(() => {
       if (this.team.hasValue()) {
-        this.title.setTitle(`${this.team.value().fullName} · CourtVision`);
+        const name = this.team.value().fullName;
+        this.seo.update({
+          title: `${name} · CourtVision`,
+          description: `The ${name}: roster, schedule, results and team ratings this season.`,
+        });
+        this.seo.jsonLd({
+          '@context': 'https://schema.org',
+          '@type': 'SportsTeam',
+          name,
+          sport: 'Basketball',
+        });
       }
     });
   }

@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, RESPONSE_INIT, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 @Component({
   selector: 'cv-not-found-page',
@@ -9,13 +9,22 @@ import { RouterLink } from '@angular/router';
       <h1 class="mt-4 font-display text-2xl font-bold">Air ball.</h1>
       <p class="mt-2 text-mist">That page doesn't exist (yet).</p>
       <a
-        routerLink="/teams"
+        routerLink="/"
         class="mt-8 rounded-full bg-ball-500 px-5 py-2 font-semibold text-ink-950 transition
 hover:bg-ball-400 active:scale-95"
       >
-        Back to teams
+        Back to the home page
       </a>
     </section>
   `,
 })
-export class NotFoundPage {}
+export class NotFoundPage {
+  constructor() {
+    // On the server, answer with a real 404 so search engines drop the URL.
+    // In the browser there's no response to change, so this is null.
+    const response = inject(RESPONSE_INIT, { optional: true });
+    if (response) {
+      response.status = 404;
+    }
+  }
+}

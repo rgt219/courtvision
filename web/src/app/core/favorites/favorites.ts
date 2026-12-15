@@ -1,16 +1,12 @@
-import { Injectable, computed, effect, signal } from '@angular/core';
+import { Injectable, afterNextRender, computed, signal } from '@angular/core';
 const STORAGE_KEY = 'cv.favoriteTeams';
-/**
- * The user's favorite teams, shared by every component that injects it.
- * providedIn: 'root' = one instance for the whole app (a Spring singleton bean).
- */
+
 @Injectable({ providedIn: 'root' })
 export class Favorites {
-  private readonly ids = signal<ReadonlySet<number>>(load());
+  private readonly ids = signal<ReadonlySet<number>>(new Set());
   readonly count = computed(() => this.ids().size);
   constructor() {
-    // Side effect: save to the browser whenever the set changes.
-    effect(() => save(this.ids()));
+    afterNextRender(() => this.ids.set(load()));
   }
   has(teamId: number): boolean {
     return this.ids().has(teamId);
@@ -25,6 +21,7 @@ export class Favorites {
       }
       return next;
     });
+    save(this.ids()); // only a click changes favorites, so save right here
   }
 }
 function load(): Set<number> {

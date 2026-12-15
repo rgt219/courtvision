@@ -26,6 +26,7 @@ import {
 import { readableTextOn, teamColors } from '../../core/teams/team-colors';
 import { Pager } from '../../shared/ui/pager';
 import { SectionError } from '../../shared/ui/section-error';
+import { Seo } from '../../core/seo/seo';
 const PAGE_SIZE = 25;
 @Component({
   selector: 'cv-leader-table-page',
@@ -40,7 +41,7 @@ export class LeaderTablePage {
   readonly pos = input(null, { transform: parsePosition });
   readonly page = input(1, { transform: parsePage });
   private readonly stats = inject(StatsApi);
-  private readonly title = inject(Title);
+  private readonly seo = inject(Seo);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly query = computed<TableQuery>(() => ({
     sort: this.sort(),
@@ -80,12 +81,14 @@ table never blinks. */
   protected readonly nextDir = nextDir;
   protected readonly formatStat = formatStat;
   constructor() {
-    effect(() =>
-      this.title.setTitle(`Leaders by ${this.sortedColumn().title.toLowerCase()}
-· CourtVision`),
-    );
-    // On a narrow screen the sorted column can be off to the right. After each render,
-    // scroll the table sideways just enough to show it next to the sticky name column.
+    effect(() => {
+      const stat = this.sortedColumn().title.toLowerCase();
+      this.seo.update({
+        title: `Leaders by ${stat} · CourtVision`,
+        description: `Every qualified player this season, ranked by ${stat}.`,
+      });
+    });
+
     afterRenderEffect(() => {
       this.sort();
       this.shown();
@@ -95,18 +98,16 @@ table never blinks. */
       if (!box || !sorted || !names) {
         return;
       }
-      // Where things are on screen right now (the name column's box is where it's stuck)
       const view = box.getBoundingClientRect();
       const column = sorted.getBoundingClientRect();
       const stuck = names.getBoundingClientRect();
       if (column.left < stuck.right) {
-        box.scrollLeft -= stuck.right - column.left; // hidden under the names: scroll left
+        box.scrollLeft -= stuck.right - column.left;
       } else if (column.right > view.right) {
-        box.scrollLeft += column.right - view.right; // past the right edge: scroll right
+        box.scrollLeft += column.right - view.right;
       }
     });
   }
-  /** A cell's number, formatted for its column. */
   protected cell(row: LeaderBoardRow, field: keyof LeaderBoardRow, digits: number): string {
     const value = row[field];
     return typeof value === 'number' ? formatStat(value, digits, field === 'bpm') : '–';
