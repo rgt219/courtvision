@@ -1,10 +1,12 @@
 # CourtVision 🏀
 
+[![CI](https://github.com/rgt219/courtvision/actions/workflows/ci.yml/badge.svg)](https://github.com/rgt219/courtvision/actions/workflows/ci.yml)
+
 **Live at [courtvision.live](https://courtvision.live)**
 
 NBA stats with Basketball Reference depth and a broadcast-style UI: tonight's games, box scores, league leaders, player and team pages, and impact metrics (PER, BPM, VORP) worked out from every box score of the season.
 
-**Stack:** Java 25 · Spring Boot 4 · Angular 22 with server-side rendering · Node.js (Express) · MySQL 8.4 · Docker · AWS (CloudFront, Certificate Manager, ECS Fargate, Application Load Balancer, RDS, ECR, Secrets Manager, EventBridge Scheduler, CloudWatch) · Prometheus · Grafana
+**Stack:** Java 25 · Spring Boot 4 · Angular 22 with server-side rendering · Node.js (Express) · MySQL 8.4 · Docker · AWS (CloudFront, Certificate Manager, ECS Fargate, Application Load Balancer, RDS, ECR, Secrets Manager, EventBridge Scheduler, CloudWatch) · GitHub Actions · Prometheus · Grafana
 
 **Coming next:** live games with Kafka, Node.js and DynamoDB, and AI features with Amazon Bedrock. See [Status](#status).
 
@@ -88,14 +90,17 @@ You need Docker Desktop, Java 25 and Node.js 22 or later, plus a [balldontlie](h
 | Prometheus | http://localhost:9090 |
 | Grafana | http://localhost:3000 |
 
-**Tests:** `.\mvnw test` in `services\stats-api` (uses Testcontainers, so Docker must be running), and `npm test` in `web`.
+**Tests:** `.\mvnw test` in `services\stats-api` (uses Testcontainers, so Docker must be running), and `npm test` in `web`. GitHub Actions runs both on every push and pull request.
 
 ## Deploy to AWS
 
-The scripts in `infra/aws` and `scripts` are PowerShell and use the AWS CLI:
+**Every push to `main` deploys itself.** The GitHub Actions workflow (`.github/workflows/ci.yml`) runs the API and web tests; when both pass, it signs in to AWS with OpenID Connect (a short-lived role, no stored keys), then runs the same two scripts you would: `push-images.ps1` and `deploy.ps1`. ECS rolls back by itself if the new tasks fail their health checks.
+
+The scripts in `infra/aws` and `scripts` are PowerShell and use the AWS CLI, so they also run by hand:
 
 | Script | Does |
 | --- | --- |
+| `infra/aws/github-oidc.ps1` | Lets GitHub Actions deploy: trusts GitHub's identity provider and creates the deploy role (once) |
 | `scripts/push-images.ps1` | Builds both images and pushes them to ECR, tagged with the commit |
 | `infra/aws/deploy.ps1` | Registers the task definitions, creates or updates both services, points the daily schedule at the new revision |
 | `infra/aws/run-ingest.ps1` | Runs the ingestion job once now (`-DaysBack 0` for a full season) |
@@ -114,6 +119,7 @@ services/ingestion, game-simulator, live-gateway, ai-service
                      Reserved for Phase 2 (live games) and Phase 5 (AI)
 web                  Angular 22 app with SSR (Express server in src/server.ts)
 infra/aws            Task definitions, IAM policies, deploy and schedule scripts
+.github/workflows    CI/CD: tests on every push, deploys main to AWS
 infra/prometheus, infra/grafana
                      Metrics scraping and a provisioned Grafana dashboard
 scripts              Image push, database copy to RDS, load generator
@@ -127,7 +133,7 @@ docs                 Roadmap, architecture decisions, guides, learning notes
 | 0. Foundations: toolchain, repo, Docker Compose | ✅ |
 | 1. Stats API: schema, ingestion, REST API, advanced and impact stats, tests | ✅ |
 | 3. Front end: Angular pages, home page, SSR and SEO, metrics | ✅ |
-| 4. AWS: containers, ECR, RDS, ECS Fargate, daily ingestion, HTTPS on courtvision.live | 🟡 An installable phone app, CI/CD with GitHub Actions, and monitoring are next |
+| 4. AWS: containers, ECR, RDS, ECS Fargate, daily ingestion, HTTPS on courtvision.live, CI/CD with GitHub Actions | 🟡 An installable phone app and monitoring are next |
 | 2. Live games: Kafka, a Node.js gateway, DynamoDB | ⬜ |
 | 5. AI features with Amazon Bedrock | ⬜ |
 

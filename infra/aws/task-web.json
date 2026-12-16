@@ -14,9 +14,9 @@
       "name": "web",
       "image": "{{ACCOUNT}}.dkr.ecr.{{REGION}}.amazonaws.com/courtvision/web:{{TAG}}",
       "essential": true,
-    "portMappings": [{ "containerPort": 4000 }],
+      "portMappings": [{ "containerPort": 4000 }],
       "environment": [
-        { "name": "API_URL", "value": "https://{{DOMAIN}}" },
+        { "name": "API_URL", "value": "{{SITE_URL}}" },
         {
           "name": "NG_ALLOWED_HOSTS",
           "value": "{{DOMAIN}},{{ALB_DNS}},localhost"

@@ -1,0 +1,3 @@
+# Test classes CI skips. The SQL drills (Concept Workbook) start red on purpose.
+# Locally, .\mvnw test still runs them; so does .\mvnw test -Dtest=SqlDrillsTest
+**/drills/**

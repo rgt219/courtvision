@@ -48,7 +48,8 @@ $target = @{
     # If the task can't start (say, no Fargate capacity), try twice more within an hour
     RetryPolicy = @{ MaximumRetryAttempts = 2; MaximumEventAgeInSeconds = 3600 }
 }
-$file = Join-Path $env:TEMP "courtvision-schedule-target.json"
+# GetTempPath() works on Windows and on GitHub's Linux runners
+$file = Join-Path ([IO.Path]::GetTempPath()) "courtvision-schedule-target.json"
 [IO.File]::WriteAllText($file, ($target | ConvertTo-Json -Depth 6))
 
 $exists = aws scheduler list-schedules --name-prefix courtvision-ingest `
