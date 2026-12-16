@@ -1,27 +1,48 @@
 package com.courtvision.statsapi.ingestion;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.time.ZoneId;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.SpringApplication;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import com.courtvision.statsapi.ingestion.balldontlie.DateRange;
 import com.courtvision.statsapi.season.Seasons;
 
 @Configuration
 @Profile("ingest")
 class IngestionRunnerConfig {
 
+    private static final Logger log = LoggerFactory.getLogger(IngestionRunnerConfig.class);
+    private static final ZoneId EASTERN = ZoneId.of("America/New_York");
+
     @Bean
     CommandLineRunner runIngestion(
             IngestionService ingestion,
+            ApplicationContext context,
             @Value("${courtvision.ingestion.steps:teams,players,games,stats}") String[] steps,
-            @Value("${courtvision.ingestion.season:" + Seasons.CURRENT_TEXT + "}") int season,
+            @Value("${courtvision.ingestion.season:0}") int seasonSetting,
+            @Value("${courtvision.ingestion.days-back:0}") int daysBack,
             @Value("${courtvision.ingestion.max-pages:0}") int maxPages) {
 
         return args -> {
+            LocalDate today = LocalDate.now(EASTERN);
+            int season = seasonSetting > 0 ? seasonSetting : Seasons.forDate(today);
+            DateRange games = daysBack > 0
+                    ? new DateRange(today.minusDays(daysBack), today.plusDays(7))
+                    : DateRange.ALL;
+            DateRange stats = daysBack > 0
+                    ? new DateRange(today.minusDays(daysBack), today)
+                    : DateRange.ALL;
+            log.info("Ingesting season {}: games {}, box scores {}", season, games, stats);
+
             List<String> selected = List.of(steps);
             if (selected.contains("teams")) {
                 ingestion.ingestTeams();
@@ -30,11 +51,15 @@ class IngestionRunnerConfig {
                 ingestion.ingestPlayers(maxPages);
             }
             if (selected.contains("games")) {
-                ingestion.ingestGames(season, maxPages);
+                ingestion.ingestGames(season, games, maxPages);
             }
             if (selected.contains("stats")) {
-                ingestion.ingestStats(season, maxPages);
+                ingestion.ingestStats(season, stats, maxPages);
             }
+            log.info("Ingestion done");
+            // A job must end when its work is done, or the next one starts
+            // beside it. Close Spring, then stop the JVM with exit code 0.
+            System.exit(SpringApplication.exit(context));
         };
     }
 }

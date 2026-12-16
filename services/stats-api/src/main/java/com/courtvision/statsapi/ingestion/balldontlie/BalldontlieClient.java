@@ -4,6 +4,8 @@ import java.util.List;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.util.UriBuilder;
+
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
@@ -49,12 +51,13 @@ public class BalldontlieClient {
                 }));
     }
 
-    public ApiResponse<GameDto> fetchGamesPage(int season, Integer cursor) {
+    public ApiResponse<GameDto> fetchGamesPage(int season, DateRange dates, Integer cursor) {
         return withRetry(() -> restClient.get()
                 .uri(builder -> {
                     builder.path("/v1/games")
                             .queryParam("seasons[]", season)
                             .queryParam("per_page", 100);
+                    addDates(builder, dates);
                     if (cursor != null) {
                         builder.queryParam("cursor", cursor);
                     }
@@ -65,12 +68,14 @@ public class BalldontlieClient {
                 }));
     }
 
-    public ApiResponse<StatDto> fetchStatsPage(int season, Integer cursor) {
+    public ApiResponse<StatDto> fetchStatsPage(int season, DateRange dates, Integer cursor) {
         return withRetry(() -> restClient.get()
                 .uri(builder -> {
                     builder.path("/v1/stats")
                             .queryParam("seasons[]", season)
                             .queryParam("per_page", 100);
+                    addDates(builder, dates);
+
                     if (cursor != null) {
                         builder.queryParam("cursor", cursor);
                     }
@@ -117,6 +122,15 @@ public class BalldontlieClient {
         } catch (InterruptedException ie) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Interrupted while backing off", ie);
+        }
+    }
+
+    private static void addDates(UriBuilder builder, DateRange dates) {
+        if (dates.start() != null) {
+            builder.queryParam("start_date", dates.start());
+        }
+        if (dates.end() != null) {
+            builder.queryParam("end_date", dates.end());
         }
     }
 }

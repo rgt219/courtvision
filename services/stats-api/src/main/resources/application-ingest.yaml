@@ -1,0 +1,4 @@
+# The ingest profile runs the job and exits: no web server, no management port.
+spring:
+  main:
+    web-application-type: none

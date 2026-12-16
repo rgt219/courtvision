@@ -2,6 +2,7 @@ package com.courtvision.statsapi.ingestion;
 
 import com.courtvision.statsapi.ingestion.balldontlie.ApiResponse;
 import com.courtvision.statsapi.ingestion.balldontlie.BalldontlieClient;
+import com.courtvision.statsapi.ingestion.balldontlie.DateRange;
 import com.courtvision.statsapi.ingestion.balldontlie.GameDto;
 import com.courtvision.statsapi.ingestion.balldontlie.PlayerDto;
 import com.courtvision.statsapi.ingestion.balldontlie.StatDto;
@@ -45,26 +46,27 @@ public class IngestionService {
         log.info("Player ingestion finished: {} players in {} pages", total, pages);
     }
 
-    public void ingestGames(int season, int maxPages) {
+    public void ingestGames(int season, DateRange dates, int maxPages) {
         Integer cursor = null;
         int pages = 0;
         int total = 0;
         do {
-            ApiResponse<GameDto> page = client.fetchGamesPage(season, cursor);
+            ApiResponse<GameDto> page = client.fetchGamesPage(season, dates, cursor);
             total += writer.saveGames(page.data());
             pages++;
             cursor = page.meta() == null ? null : page.meta().nextCursor();
             log.info("Saved games page {} for season {} ({} games so far)", pages, season, total);
         } while (cursor != null && (maxPages == 0 || pages < maxPages));
-        log.info("Game ingestion finished: {} games for season {}", total, season);
+        log.info("Game ingestion finished: {} games for season {}, {}",
+                total, season, dates);
     }
 
-    public void ingestStats(int season, int maxPages) {
+    public void ingestStats(int season, DateRange dates, int maxPages) {
         Integer cursor = null;
         int pages = 0;
         int total = 0;
         do {
-            ApiResponse<StatDto> page = client.fetchStatsPage(season, cursor);
+            ApiResponse<StatDto> page = client.fetchStatsPage(season, dates, cursor);
             total += writer.saveStats(page.data());
             pages++;
             cursor = page.meta() == null ? null : page.meta().nextCursor();

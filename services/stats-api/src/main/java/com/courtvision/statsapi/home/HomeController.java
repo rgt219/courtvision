@@ -1,5 +1,6 @@
 package com.courtvision.statsapi.home;
 
+import com.courtvision.statsapi.season.CurrentSeason;
 import com.courtvision.statsapi.season.Seasons;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.constraints.Max;
@@ -19,16 +20,18 @@ public class HomeController {
     /** NBA game dates are Eastern dates, wherever the server runs. */
     private static final ZoneId EASTERN = ZoneId.of("America/New_York");
     private final HomeService homeService;
+    private final CurrentSeason currentSeason;
 
-    public HomeController(HomeService homeService) {
+    public HomeController(HomeService homeService, CurrentSeason currentSeason) {
         this.homeService = homeService;
+        this.currentSeason = currentSeason;
     }
 
     @Operation(summary = "The home page in one call", description = "Last, current and next game nights with team records, "
             + "three spotlight players and a few season facts.")
     @GetMapping
     public HomeResponse home(
-            @RequestParam(defaultValue = Seasons.CURRENT_TEXT) @Min(1946) @Max(2100) int season) {
-        return homeService.home(season, LocalDate.now(EASTERN));
+            @RequestParam(required = false) @Min(1946) @Max(2100) Integer season) {
+        return homeService.home(currentSeason.or(season), LocalDate.now(EASTERN));
     }
 }

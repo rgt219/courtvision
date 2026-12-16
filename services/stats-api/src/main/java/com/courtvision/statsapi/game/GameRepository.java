@@ -38,4 +38,12 @@ public interface GameRepository extends JpaRepository<Game, Long> {
     @Query("select min(g.gameDate) from Game g where g.gameDate > :after")
     Optional<LocalDate> nextGameDate(@Param("after") LocalDate after);
 
+    @Query("""
+            SELECT g.season FROM Game g
+            WHERE g.gameDate <= :onOrBefore
+            ORDER BY g.gameDate DESC
+            LIMIT 1
+            """)
+    Optional<Short> seasonOn(@Param("onOrBefore") LocalDate onOrBefore);
+
 }

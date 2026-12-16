@@ -1,5 +1,6 @@
-# Deploys one commit's images to ECS: registers both task definitions, then creates the two
-# services the first time and updates them after that.
+# Deploys one commit's images to ECS: registers the three task definitions, creates the two
+# services the first time and updates them after that, and points the daily ingestion
+# schedule at the new ingest revision.
 # Run from the repo root after `aws login` and .\scripts\push-images.ps1:
 #   .\infra\aws\deploy.ps1
 param(
@@ -22,6 +23,8 @@ $dbHost = aws rds describe-db-instances --db-instance-identifier courtvision-db 
     --query "DBInstances[0].Endpoint.Address" --output text; Assert-Ok "rds"
 $dbSecretArn = aws secretsmanager describe-secret --secret-id courtvision/db-app `
     --query ARN --output text; Assert-Ok "secret"
+$apiKeySecretArn = aws secretsmanager describe-secret --secret-id courtvision/balldontlie `
+    --query ARN --output text; Assert-Ok "balldontlie secret"
 $albDns = aws elbv2 describe-load-balancers --names courtvision `
     --query "LoadBalancers[0].DNSName" --output text; Assert-Ok "load balancer"
 
@@ -47,10 +50,27 @@ function Get-TargetGroupArn([string]$name) {
     return $arn
 }
 
-# Every {{NAME}} in the two task definition templates, and its value
+# Every {{NAME}} in the task definition templates, and its value
 $values = @{
     ACCOUNT = $account; REGION = $Region; TAG = $Tag; DB_HOST = $dbHost
     DB_NAME = $DbName; DB_SECRET_ARN = $dbSecretArn; ALB_DNS = $albDns
+    API_KEY_SECRET_ARN = $apiKeySecretArn
+}
+
+function Register-Task([string]$template, [string]$name) {
+    $json = Get-Content "$PSScriptRoot\$template" -Raw
+    foreach ($key in $values.Keys) {
+        $json = $json.Replace("{{$key}}", $values[$key])
+    }
+    # No passwords in here (only the secrets' ARNs), so a temporary file is fine.
+    # WriteAllText writes UTF-8 without a BOM, which the AWS CLI needs.
+    $file = Join-Path $env:TEMP "$name-task.json"
+    [IO.File]::WriteAllText($file, $json)
+    $arn = aws ecs register-task-definition --cli-input-json "file://$file" `
+        --query "taskDefinition.taskDefinitionArn" --output text
+    Assert-Ok "register $name"
+    Remove-Item $file
+    return $arn
 }
 
 $services = @(
@@ -62,18 +82,7 @@ $services = @(
 
 foreach ($svc in $services) {
     # ── Fill in the template and register a new task definition revision ──
-    $json = Get-Content "$PSScriptRoot\$($svc.Template)" -Raw
-    foreach ($key in $values.Keys) {
-        $json = $json.Replace("{{$key}}", $values[$key])
-    }
-    # No passwords in here (only the secret's ARN), so a temporary file is fine.
-    # WriteAllText writes UTF-8 without a BOM, which the AWS CLI needs.
-    $file = Join-Path $env:TEMP "$($svc.Name)-task.json"
-    [IO.File]::WriteAllText($file, $json)
-    $taskDef = aws ecs register-task-definition --cli-input-json "file://$file" `
-        --query "taskDefinition.taskDefinitionArn" --output text
-    Assert-Ok "register $($svc.Name)"
-    Remove-Item $file
+    $taskDef = Register-Task $svc.Template $svc.Name
 
     # ── Create the service the first time, update it after that ──
     $status = aws ecs describe-services --cluster courtvision --services $svc.Name `
@@ -98,6 +107,15 @@ foreach ($svc in $services) {
         Assert-Ok "create $($svc.Name)"
         Write-Host "Created $($svc.Name) with $Tag"
     }
+}
+
+# ── The ingestion job: a task definition but no service; the schedule starts it ──
+$ingestDef = Register-Task "task-ingest.json" "courtvision-ingest"
+Write-Host "Registered $ingestDef"
+$scheduled = aws scheduler list-schedules --name-prefix courtvision-ingest `
+    --query "length(Schedules)" --output text; Assert-Ok "list schedules"
+if ($scheduled -ne "0") {
+    & "$PSScriptRoot\schedule.ps1" -Region $Region
 }
 
 Write-Host "Waiting for both services to settle (up to 10 minutes)..."

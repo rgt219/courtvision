@@ -68,20 +68,22 @@ Done out of order on purpose: the UI before live games, so there's something to 
 - ✅ T3 The database on RDS (data copied, locked down, committed Dec 15)
 - ✅ T4 The API **and the SSR web server** on ECS Fargate behind a load balancer 🔁 *was the API only; with SSR the site is a Node server, not static files* · live Dec 16
   - Load balancer health checks use the management port 8082 (`/actuator/health`); only 8080 is routed publicly
-- ⬜ **T5 Daily ingestion and the current season** 🔁 *moved up Dec 15: the live site must never freeze on launch day*
-  - Amazon EventBridge Scheduler starts the ingest container as an ECS task every morning: last night's games and box scores into RDS, then it stops (cents a month)
-  - Only fetch recent dates instead of the whole season
-  - Push the job's metrics (lines saved, lines skipped) to CloudWatch: a short-lived job can't be scraped
-  - The current season comes from the data (newest season with games in the database): the API reports it and Angular asks for it, so October's rollover needs no code change or redeploy (replaces `Seasons.CURRENT` / `DEFAULT_SEASON` as the source)
-  - Until this exists: run the ingest command locally each morning
+- 🟡 **T5 Daily ingestion and the current season** 🔁 *moved up Dec 15: the live site must never freeze on launch day* · guide written Dec 16
+  - EventBridge Scheduler runs the `courtvision-ingest` ECS task at 6:30 AM New York time (`infra\aws\schedule.ps1`); `run-ingest.ps1` runs it by hand (`-DaysBack 0` for a full season)
+  - Daily runs load the last 3 days of games and box scores plus the next 7 days' schedule (`courtvision.ingestion.days-back`), written with upserts
+  - The ingest profile exits: no web server (`application-ingest.yaml`), and the runner calls `SpringApplication.exit`
+  - The balldontlie key lives in Secrets Manager (`courtvision/balldontlie`)
+  - Season from the data: ingestion uses `Seasons.forDate` (new season from August 1); the site shows the season of the newest game on or before today (`CurrentSeason`, `GET /api/v1/season`), read by Angular at start-up
+  - The impact cache is emptied hourly so new games show up
+  - 🔁 The job's metrics and a failure alarm moved to T8
 - ⬜ T6 CloudFront, HTTPS and a domain name 🔁 *was "site on S3 and CloudFront"*
   - Decision needed: a domain name (about $10 to $15 a year) for SEO and a resume link
   - Load balancer answers requests whose Host isn't the site with a 404 (stops bot scans of the raw IP reaching the containers and logs)
   - Add the domain to `security.allowedHosts` in `web/angular.json`; `app.set('trust proxy', true)` in `server.ts` so URLs say https behind the load balancer
   - Then check previews and structured data with public tools (Google Rich Results Test, a link-preview checker)
 - ⬜ T7 CI/CD with GitHub Actions: test, build, push, deploy on every push to `main`; AWS sign-in with OIDC, no stored keys
-- ⬜ T8 Monitoring and costs (includes a teardown script that also deletes and recreates the load balancer): CloudWatch alarms, a dashboard, one-command stop and teardown; local Grafana reads CloudWatch too (no Amazon Managed Grafana: about $9 a month per user, not worth it here)
-- ⬜ Refresh RDS with the 2026-27 data before T4 (`scripts\copy-db-to-rds.ps1`); after T5 the daily job keeps it current
+- ⬜ T8 Monitoring and costs (includes a teardown script that also deletes and recreates the load balancer): an alarm when the ingest task exits non-zero or doesn't run, the job's lines saved/skipped as CloudWatch metrics, CloudWatch alarms, a dashboard, one-command stop and teardown; local Grafana reads CloudWatch too (no Amazon Managed Grafana: about $9 a month per user, not worth it here)
+- 🔁 Refresh RDS with the 2026-27 data: replaced by T5's first full-season run (`run-ingest.ps1 -DaysBack 0`); the daily job keeps it current
 
 ## Phase 2: Live games (Kafka, Node.js, DynamoDB) ⬜
 
@@ -122,7 +124,7 @@ Lives in `services/ai-service`.
 
 ## Guides owed
 
-Every guide comes in two editions: the workbook (`docs/guides`) and a reader edition (`docs/guides/reader`). Reader editions exist for Phase 3 T7 to T9 and Phase 4 T1 to T4 only.
+Every guide comes in two editions: the workbook (`docs/guides`) and a reader edition (`docs/guides/reader`). Reader editions exist for Phase 3 T7 to T9 and Phase 4 T1 to T5 only.
 
 - ⬜ Reader editions for Phase 0 (4 guides)
 - ⬜ Reader editions for Phase 1 (13 guides)
@@ -162,3 +164,6 @@ Every guide comes in two editions: the workbook (`docs/guides`) and a reader edi
 | Dec 15 | Daily ingestion and season-from-data become Phase 4 T5, required before the link is shared |
 | Dec 15 | Home page gets its own endpoint (`GET /api/v1/home`); the races reuse `/leaders` |
 | Dec 15 | Home page direction: B2 (broadcast style, built around attention research: few choices, time cues, progress, user-controlled motion, no dark patterns) |
+| Dec 16 | Daily ingestion is a scheduled ECS task from the API's image (ingest profile), not `@Scheduled` in the API or a Lambda |
+| Dec 16 | Daily runs load a rolling 3-day window with upserts instead of tracking the last run |
+| Dec 16 | The site's season is the newest game's season (switches on opening night); ingestion's season switches August 1 |

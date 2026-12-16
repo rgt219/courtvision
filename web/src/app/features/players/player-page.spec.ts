@@ -133,15 +133,16 @@ describe('PlayerPage', () => {
   afterEach(() => http.verify());
   function create(id: number) {
     const fixture = TestBed.createComponent(PlayerPage);
-    fixture.componentRef.setInput('id', id); // what the router does for /players/246
-    TestBed.tick(); // the five resources send their requests
+    fixture.componentRef.setInput('id', id);
+    TestBed.tick();
     return fixture;
   }
-  /** Matches /api/v1/players/{id}/{path}?season=2025 */
+
   const seasonRequest =
     (id: number, path: string) =>
     (r: { url: string; params: { get(name: string): string | null } }) =>
-      r.url === `/api/v1/players/${id}/${path}` && r.params.get('season') === '2025';
+      r.url === `/api/v1/players/${id}/${path}` &&
+      r.params.get('season') === String(DEFAULT_SEASON);
   async function respondWithEverything(fixture: ReturnType<typeof create>) {
     http.expectOne('/api/v1/players/246').flush(JOKIC);
     http.expectOne(seasonRequest(246, 'season-averages')).flush(AVERAGES);
