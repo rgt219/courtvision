@@ -4,17 +4,24 @@
   "requiresCompatibilities": ["FARGATE"],
   "cpu": "256",
   "memory": "512",
-  "runtimePlatform": { "cpuArchitecture": "X86_64", "operatingSystemFamily": "LINUX" },
+  "runtimePlatform": {
+    "cpuArchitecture": "X86_64",
+    "operatingSystemFamily": "LINUX"
+  },
   "executionRoleArn": "arn:aws:iam::{{ACCOUNT}}:role/courtvision-ecs-execution",
   "containerDefinitions": [
     {
       "name": "web",
       "image": "{{ACCOUNT}}.dkr.ecr.{{REGION}}.amazonaws.com/courtvision/web:{{TAG}}",
       "essential": true,
-      "portMappings": [{ "containerPort": 4000 }],
+    "portMappings": [{ "containerPort": 4000 }],
       "environment": [
-        { "name": "API_URL", "value": "http://{{ALB_DNS}}" },
-        { "name": "NG_ALLOWED_HOSTS", "value": "{{ALB_DNS}},localhost" }
+        { "name": "API_URL", "value": "https://{{DOMAIN}}" },
+        {
+          "name": "NG_ALLOWED_HOSTS",
+          "value": "{{DOMAIN}},{{ALB_DNS}},localhost"
+        },
+        { "name": "NG_TRUST_PROXY_HEADERS", "value": "x-forwarded-proto" }
       ],
       "logConfiguration": {
         "logDriver": "awslogs",

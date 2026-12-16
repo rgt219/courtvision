@@ -1,8 +1,10 @@
 # CourtVision 🏀
 
+**Live at [courtvision.live](https://courtvision.live)**
+
 NBA stats with Basketball Reference depth and a broadcast-style UI: tonight's games, box scores, league leaders, player and team pages, and impact metrics (PER, BPM, VORP) worked out from every box score of the season.
 
-**Stack:** Java 25 · Spring Boot 4 · Angular 22 with server-side rendering · Node.js (Express) · MySQL 8.4 · Docker · AWS (ECS Fargate, Application Load Balancer, RDS, ECR, Secrets Manager, EventBridge Scheduler, CloudWatch) · Prometheus · Grafana
+**Stack:** Java 25 · Spring Boot 4 · Angular 22 with server-side rendering · Node.js (Express) · MySQL 8.4 · Docker · AWS (CloudFront, Certificate Manager, ECS Fargate, Application Load Balancer, RDS, ECR, Secrets Manager, EventBridge Scheduler, CloudWatch) · Prometheus · Grafana
 
 **Coming next:** live games with Kafka, Node.js and DynamoDB, and AI features with Amazon Bedrock. See [Status](#status).
 
@@ -20,10 +22,11 @@ NBA stats with Basketball Reference depth and a broadcast-style UI: tonight's ga
 
 ```mermaid
 flowchart LR
-    U[Browser] --> ALB[Application Load Balancer]
+    U[Browser] -- "https://courtvision.live" --> CF[CloudFront<br/>HTTPS, caches .js and .css]
+    CF --> ALB[Application Load Balancer<br/>only CloudFront, only courtvision.live]
     ALB -- "/api/*" --> API[stats-api<br/>Spring Boot]
     ALB -- everything else --> WEB[web<br/>Angular SSR on Node]
-    WEB -- "/api" --> ALB
+    WEB -- "/api (server-side rendering)" --> CF
     API --> DB[(RDS MySQL)]
     S[EventBridge Scheduler<br/>6:30 AM New York] --> J[ingest task<br/>same image, ingest profile]
     J --> BDL[balldontlie API]
@@ -33,7 +36,7 @@ flowchart LR
 - **stats-api** (`services/stats-api`) serves the REST API under `/api/v1` and owns the database schema (Flyway migrations).
 - **web** (`web`) is the Angular app. Its Express server renders each page, proxies `/api` and serves `robots.txt` and the sitemap.
 - **Ingestion** is the API's own image started with the `ingest` profile: it loads the last three days from [balldontlie](https://www.balldontlie.io), writes with upserts so re-runs are safe, and exits. Why ingest instead of proxying the vendor: [ADR-001](docs/adr/0001-ingest-vendor-data-instead-of-proxying.md).
-- **On AWS** both services run on ECS Fargate behind one load balancer; each security group only accepts the layer in front of it, and secrets come from Secrets Manager.
+- **On AWS** visitors reach CloudFront over HTTPS (a free AWS Certificate Manager certificate; DNS at Cloudflare). CloudFront forwards to one load balancer that accepts only CloudFront's addresses and only the `courtvision.live` host name; anything else gets a 404. Both services run on ECS Fargate, each security group only accepts the layer in front of it, and secrets come from Secrets Manager.
 
 ## API
 
@@ -98,8 +101,10 @@ The scripts in `infra/aws` and `scripts` are PowerShell and use the AWS CLI:
 | `infra/aws/run-ingest.ps1` | Runs the ingestion job once now (`-DaysBack 0` for a full season) |
 | `infra/aws/schedule.ps1` | Creates or updates the daily 6:30 AM ingestion schedule |
 | `infra/aws/pause.ps1` / `resume.ps1` | Stops or restarts the services, the database and the schedule to save money |
+| `infra/aws/cdn.ps1` | Creates the CloudFront distribution for the domain (once) |
+| `infra/aws/alb-host-rules.ps1` | Load balancer rules: www redirects, the domain goes to the API and web, anything else gets a 404 |
 
-The one-time setup (security groups, roles, load balancer, database, secrets) is written up step by step in the Phase 4 guides in `docs/guides`.
+The one-time setup (security groups, roles, load balancer, database, secrets, certificate, DNS) is written up step by step in the Phase 4 guides in `docs/guides`.
 
 ## Repository layout
 
@@ -122,7 +127,7 @@ docs                 Roadmap, architecture decisions, guides, learning notes
 | 0. Foundations: toolchain, repo, Docker Compose | ✅ |
 | 1. Stats API: schema, ingestion, REST API, advanced and impact stats, tests | ✅ |
 | 3. Front end: Angular pages, home page, SSR and SEO, metrics | ✅ |
-| 4. AWS: containers, ECR, RDS, ECS Fargate, daily ingestion | 🟡 HTTPS and a domain, CI/CD with GitHub Actions, and monitoring are next |
+| 4. AWS: containers, ECR, RDS, ECS Fargate, daily ingestion, HTTPS on courtvision.live | 🟡 An installable phone app, CI/CD with GitHub Actions, and monitoring are next |
 | 2. Live games: Kafka, a Node.js gateway, DynamoDB | ⬜ |
 | 5. AI features with Amazon Bedrock | ⬜ |
 

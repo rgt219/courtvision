@@ -87,8 +87,9 @@ Done out of order on purpose: the UI before live games, so there's something to 
   - Season from the data: ingestion uses `Seasons.forDate` (new season from August 1); the site shows the season of the newest game on or before today (`CurrentSeason`, `GET /api/v1/season`), read by Angular at start-up
   - The impact cache is emptied hourly so new games show up
   - 🔁 The job's metrics and a failure alarm moved to T8
-- ⬜ T6 CloudFront, HTTPS and a domain name 🔁 *was "site on S3 and CloudFront"*
-  - Decision needed: a domain name (about $10 to $15 a year) for SEO and a resume link
+- 🟡 T6 CloudFront, HTTPS and a domain name (guide written Dec 16: `cdn.ps1`, `alb-host-rules.ps1`, prefix-list lockdown, proto fix in `server.ts`) 🔁 *was "site on S3 and CloudFront"*
+  - Domain: **`courtvision.live`** (Dec 16; `courtvision.app` was taken), bought at **Cloudflare Registrar** (Route 53 can't register domains on the AWS Free plan)
+  - Cloudflare Registrar domains must use Cloudflare's DNS, so DNS records live in Cloudflare, not Route 53: the certificate's validation record and `courtvision.live` → CloudFront are added there, with Cloudflare's proxy **off** (DNS only) so CloudFront serves HTTPS
   - Load balancer answers requests whose Host isn't the site with a 404 (stops bot scans of the raw IP reaching the containers and logs)
   - Add the domain to `security.allowedHosts` in `web/angular.json`; `app.set('trust proxy', true)` in `server.ts` so URLs say https behind the load balancer
   - Then check previews and structured data with public tools (Google Rich Results Test, a link-preview checker)
@@ -201,3 +202,5 @@ Every guide comes in two editions: the workbook (`docs/guides`) and a reader edi
 | Dec 16 | No NBA photos or logos: licensed sources are business-priced; storylines and recaps come from our own data |
 | Dec 16 | Favicon: the header's orange ball (SVG, ICO and Apple touch icon) |
 | Dec 16 | Phones get an installable web app (PWA, Phase 4 T6b) instead of app-store apps |
+| Dec 16 | Domain: `courtvision.live` (`courtvision.app` was taken; `.live` fits tonight's games and Phase 2's live scores) |
+| Dec 16 | Domain bought at Cloudflare Registrar and its DNS kept in Cloudflare (stays on the AWS Free plan); CloudFront and the certificate stay on AWS |

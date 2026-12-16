@@ -13,6 +13,16 @@ const browserDistFolder = join(import.meta.dirname, '../browser');
 const apiUrl = process.env['API_URL'] ?? 'http://localhost:8080';
 const app = express();
 const angularApp = new AngularNodeAppEngine();
+
+app.set('trust proxy', true);
+app.use((req, _res, next) => {
+  const viewerProtocol = req.get('cloudfront-forwarded-proto');
+  if (viewerProtocol === 'https' || viewerProtocol === 'http') {
+    req.headers['x-forwarded-proto'] = viewerProtocol;
+  }
+  next();
+});
+
 /**
  * /api goes straight to Spring. The browser calls it, and so does Angular while it
  * renders a page here on the server. This replaces nginx's proxy_pass.

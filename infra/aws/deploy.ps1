@@ -6,7 +6,8 @@
 param(
     [string]$Tag = (git rev-parse --short HEAD),
     [string]$Region = "us-east-1",
-    [string]$DbName = "courtvision"
+    [string]$DbName = "courtvision",
+    [string]$Domain = "courtvision.live"
 )
 $ErrorActionPreference = "Stop"
 $env:AWS_PAGER = ""
@@ -54,7 +55,7 @@ function Get-TargetGroupArn([string]$name) {
 $values = @{
     ACCOUNT = $account; REGION = $Region; TAG = $Tag; DB_HOST = $dbHost
     DB_NAME = $DbName; DB_SECRET_ARN = $dbSecretArn; ALB_DNS = $albDns
-    API_KEY_SECRET_ARN = $apiKeySecretArn
+    API_KEY_SECRET_ARN = $apiKeySecretArn; DOMAIN = $Domain
 }
 
 function Register-Task([string]$template, [string]$name) {
@@ -122,4 +123,4 @@ Write-Host "Waiting for both services to settle (up to 10 minutes)..."
 aws ecs wait services-stable --cluster courtvision `
     --services courtvision-api courtvision-web
 Assert-Ok "services-stable"
-Write-Host "CourtVision is live at http://$albDns"
+Write-Host "CourtVision is live at https://$Domain"
