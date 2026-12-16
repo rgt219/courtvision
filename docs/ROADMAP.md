@@ -60,6 +60,17 @@ Done out of order on purpose: the UI before live games, so there's something to 
   - Grafana data source and dashboards saved in the repo (provisioning files), so `docker compose up` brings them back
   - Panels: requests per second, response time (p50/p95/p99) and errors per endpoint; JVM memory; HikariCP connection pool; ingestion pages, lines saved and lines skipped
   - Later: Kafka consumer lag and live-update latency (Phase 2); CloudWatch as a second data source (Phase 4 T8)
+- ✅ **Early-season minimums** 🔁 *added Dec 16* · done Dec 16 (no guide)
+  - Leaderboard and spotlight minimums grow with the season: 20 games and 500 minutes once teams have played about 29 games, scaled down before that (`Qualifiers`, `SeasonQualifiers`), so the hero and races aren't empty in October and November
+  - Every leaders endpoint still accepts an explicit `minGames` / `minMinutes`
+- ⬜ **T10 Storylines** 🔁 *added Dec 16*: the home page tells today's stories, like nba.com, from our own data
+  - "Last night" headline cards written from box scores (top performance, biggest comeback, closest finish), in our own words
+  - "Did you know" draws from a bigger pool of fact types (streaks, milestones, last night's best, close-game records), a few picked each day instead of the same four season records
+  - The spotlight can rotate in storylines (a hot streak, last night's best game) beside the scorer, all-rounder and rim protector
+  - Injury report from balldontlie's injuries endpoint (included in the GOAT plan), loaded by the daily job
+  - "Coming up": upcoming dates (All-Star weekend, NBA Cup, trade deadline) kept in a small file in the repo, plus marquee matchups from the schedule
+  - **Game preview** for games that haven't started: records, last-10 form, team ratings side by side, each team's top players, earlier meetings; then every game strip card links to its own game page
+  - Outside news headlines (headline plus link to the source, from a publisher's RSS feed whose terms allow it) last, if at all
 
 ## Phase 4: AWS 🟡
 
@@ -81,6 +92,12 @@ Done out of order on purpose: the UI before live games, so there's something to 
   - Load balancer answers requests whose Host isn't the site with a 404 (stops bot scans of the raw IP reaching the containers and logs)
   - Add the domain to `security.allowedHosts` in `web/angular.json`; `app.set('trust proxy', true)` in `server.ts` so URLs say https behind the load balancer
   - Then check previews and structured data with public tools (Google Rich Results Test, a link-preview checker)
+  - Then add the live URL to the README
+- ⬜ **T6b Install it on a phone (PWA)** 🔁 *added Dec 16; needs T6's HTTPS*
+  - A web app manifest (name, icons 192 and 512 px, theme color, opens full screen without browser bars), so Android offers "Install app" and iPhone opens it full screen from the home screen
+  - `ng add @angular/pwa`: a service worker that caches the app shell so it opens instantly and shows the last-loaded page offline; check it works with SSR and never caches `/api` answers for long
+  - Test on a real phone; a note in the README ("open it on your phone and install it")
+  - Later, with Phase 2: push notifications for close games
 - ⬜ T7 CI/CD with GitHub Actions: test, build, push, deploy on every push to `main`; AWS sign-in with OIDC, no stored keys
 - ⬜ T8 Monitoring and costs (includes a teardown script that also deletes and recreates the load balancer): an alarm when the ingest task exits non-zero or doesn't run, the job's lines saved/skipped as CloudWatch metrics, CloudWatch alarms, a dashboard, one-command stop and teardown; local Grafana reads CloudWatch too (no Amazon Managed Grafana: about $9 a month per user, not worth it here)
 - 🔁 Refresh RDS with the 2026-27 data: replaced by T5's first full-season run (`run-ingest.ps1 -DaysBack 0`); the daily job keeps it current
@@ -100,7 +117,7 @@ Each service has its own folder under `services/` (created in Phase 0 T2, still 
 - ⬜ T1 The event format: one Kafka topic for game updates, a versioned JSON message, a decision record (ADR)
 - ⬜ T2 `game-simulator`: replay a box score as events
 - ⬜ T3 `live-gateway`: Kafka → DynamoDB → WebSockets
-- ⬜ T4 Live scores in Angular: the games strip and scoreboard update without refreshing
+- ⬜ T4 Live scores in Angular: the games strip, scoreboard and game preview (T10) update without refreshing; a preview becomes the live box score at tip-off
 - ⬜ T5 `ingestion`: real live scores from balldontlie, same events as the simulator
 - ⬜ T6 Spring consumes final scores, so finished games and stats refresh without waiting for the daily job
 - ⬜ T7 Deploy to AWS (MSK Serverless or another Kafka option chosen on cost, DynamoDB, ECS) and add Kafka lag to Grafana
@@ -109,13 +126,13 @@ Each service has its own folder under `services/` (created in Phase 0 T2, still 
 
 Lives in `services/ai-service`.
 
-- ⬜ Plain-English game recaps from a box score, with an LLM on Amazon Bedrock
+- ⬜ Plain-English game recaps from a box score, with an LLM on Amazon Bedrock; they replace T10's template headlines on the home page
 - ⬜ Stat questions in plain English ("Who leads the league in blocks?"): the model calls the stats API as tools, never queries the database directly
 - ⬜ Guardrails and costs: answers cite the numbers they used, a request limit, a monthly spending cap
 
 ## Before sharing the link with recruiters
 
-- ⬜ README: screenshot or short GIF, one-paragraph pitch, architecture diagram, stack, how to run
+- 🟡 README: pitch, architecture diagram, stack, API, how to run and deploy done Dec 16; still needs a screenshot or short GIF at the top (`docs/images/home.png`) and the live URL (after T6)
 - ⬜ Daily ingestion running on AWS, and the season read from the data (Phase 4 T5)
 - ⬜ CI badge (Phase 4 T7)
 - ⬜ Live URL on the resume and LinkedIn (after Phase 4 T6)
@@ -133,6 +150,18 @@ Every guide comes in two editions: the workbook (`docs/guides`) and a reader edi
 - ⬜ Phase 4 T3 guide fixes: the security group's new place in the RDS console, the "public access" check, error 111 vs 110, the copy script's split lines
 - ⬜ All guides from now on: no code line long enough to wrap in the PDF (split with backticks instead)
 
+### How every guide is written (from Dec 16)
+
+- Whole files, never snippets with `// ...` gaps; in a file that changes, the new or changed lines are highlighted (worked out against the repo's current file)
+- Every spec lists all it needs: fields, parameters, imports, and where each piece goes
+- Nothing is used before the step that writes it
+- Long or indentation-sensitive given files go straight into the repo
+- Both editions (workbook and reader) are updated together, every time
+- Every task that changes code ends with the full ship sequence: `git push`, then `push-images.ps1`, then `deploy.ps1`, with what each one does
+- Current framework APIs only (e.g. no `withFetch()` since Angular 22)
+- Scripts that wait on AWS poll the status themselves; AWS's own waiters give up after 10 minutes
+- Settings that depend on a paid plan say what to use on each plan (e.g. balldontlie requests per minute: 300 on GOAT, 50 on ALL-STAR, 4 on free)
+
 ## Learning
 
 - ⬜ CW2 Angular workbook: W7 clamp walk-through, then concepts 8 to 10
@@ -147,6 +176,7 @@ Every guide comes in two editions: the workbook (`docs/guides`) and a reader edi
 - ⬜ Task 6's visual pass across every page (animations, loading states, phones)
 - ⬜ Global search in the header (players and teams, `/` shortcut): cut from the B2 design for now
 - ⬜ Make the GitHub repo public before recruiters see the footer's "How it's built" link
+- ⬜ Player photos and team logos: no affordable licensed source for a personal site (Dec 16: SportsDataIO and Sportradar are quote-only business licenses; balldontlie has no images). Options if revisited: broadcast-style player tiles (initials, number, team colors), or Wikimedia Commons photos with credits
 
 ## Decisions log
 
@@ -167,3 +197,7 @@ Every guide comes in two editions: the workbook (`docs/guides`) and a reader edi
 | Dec 16 | Daily ingestion is a scheduled ECS task from the API's image (ingest profile), not `@Scheduled` in the API or a Lambda |
 | Dec 16 | Daily runs load a rolling 3-day window with upserts instead of tracking the last run |
 | Dec 16 | The site's season is the newest game's season (switches on opening night); ingestion's season switches August 1 |
+| Dec 16 | Leaderboard minimums scale with games played (full 20 games / 500 minutes from about 29 team games) |
+| Dec 16 | No NBA photos or logos: licensed sources are business-priced; storylines and recaps come from our own data |
+| Dec 16 | Favicon: the header's orange ball (SVG, ICO and Apple touch icon) |
+| Dec 16 | Phones get an installable web app (PWA, Phase 4 T6b) instead of app-store apps |

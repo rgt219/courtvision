@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.courtvision.statsapi.leaders.SeasonQualifiers;
 import com.courtvision.statsapi.player.Player;
 import com.courtvision.statsapi.season.Seasons;
 
@@ -21,9 +22,11 @@ import com.courtvision.statsapi.season.Seasons;
 public class ImpactController {
 
     private final ImpactService impactService;
+    private final SeasonQualifiers qualifiers;
 
-    public ImpactController(ImpactService impactService) {
+    public ImpactController(ImpactService impactService, SeasonQualifiers qualifiers) {
         this.impactService = impactService;
+        this.qualifiers = qualifiers;
     }
 
     @Operation(summary = "A player's impact stats", description = "Regular-season PER (league average 15), BPM, OBPM, DBPM and VORP. "
@@ -35,13 +38,19 @@ public class ImpactController {
         return impactService.player(id, season);
     }
 
-    @Operation(summary = "Impact leaders", description = "Players ranked by PER, BPM, OBPM, DBPM or VORP, among those with at least minMinutes minutes")
+    @Operation(summary = "Impact leaders",
+            description = "Players ranked by PER, BPM, OBPM, DBPM or VORP, among those with at "
+                    + "least minMinutes minutes. Without minMinutes, the minimum grows with the "
+                    + "season (500 once teams have played about 29 games).")
     @GetMapping("/impact/leaders")
     public List<PlayerImpact> leaders(
             @RequestParam(defaultValue = "PER") ImpactMetric metric,
             @RequestParam(defaultValue = Seasons.CURRENT_TEXT) @Min(1946) @Max(2100) int season,
-            @RequestParam(defaultValue = "500") @Min(0) int minMinutes,
+            @RequestParam(required = false) @Min(0) Integer minMinutes,
             @RequestParam(defaultValue = "10") @Min(1) @Max(50) int limit) {
-        return impactService.leaders(metric, season, minMinutes, limit);
+        int minutes = minMinutes != null
+                ? minMinutes
+                : qualifiers.forSeason(season).minMinutes();
+        return impactService.leaders(metric, season, minutes, limit);
     }
 }

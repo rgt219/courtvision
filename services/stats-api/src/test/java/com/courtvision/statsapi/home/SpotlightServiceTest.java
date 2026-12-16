@@ -7,6 +7,8 @@ import static org.mockito.Mockito.when;
 import com.courtvision.statsapi.impact.ImpactMetric;
 import com.courtvision.statsapi.impact.ImpactService;
 import com.courtvision.statsapi.impact.PlayerImpact;
+import com.courtvision.statsapi.leaders.Qualifiers;
+import com.courtvision.statsapi.leaders.SeasonQualifiers;
 import com.courtvision.statsapi.player.PlayerRepository;
 import com.courtvision.statsapi.stats.LeaderRow;
 import com.courtvision.statsapi.stats.LeaderStat;
@@ -29,11 +31,14 @@ class SpotlightServiceTest {
     ImpactService impact;
     @Mock
     PlayerRepository players;
+    @Mock
+    SeasonQualifiers qualifiers;
     @InjectMocks
     SpotlightService service;
 
     @Test
     void spotlights_showThreeDifferentPlayers() {
+        when(qualifiers.forSeason(2026)).thenReturn(Qualifiers.FULL);
         when(stats.leaders(LeaderStat.PTS, 2026, 20, 5)).thenReturn(List.of(
                 row(1, LUKA, "Luka Doncic", 33.5),
                 row(2, SGA, "Shai Gilgeous-Alexander", 31.1)));

@@ -13,34 +13,13 @@
 .skip-link:focus {
   top: 0.75rem;
 }
-/* A tiny CSS basketball that spins when you hover the logo */
+/* The ball from the favicon, as an inline SVG; it spins when you hover the logo */
 .ball {
-  position: relative;
   width: 1.4rem;
   height: 1.4rem;
-  border-radius: 9999px;
-  background: radial-gradient(
-    circle at 30% 30%,
-    var(--color-ball-300),
-    var(--color-ball-500) 55%,
-    var(--color-ball-600)
-  );
-  box-shadow: 0 0 18px rgb(255 122 26 / 0.45);
+  overflow: visible;
+  filter: drop-shadow(0 0 8px rgb(255 122 26 / 0.45));
   transition: transform 700ms var(--ease-spring);
-}
-.ball::before,
-.ball::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  border: 1.5px solid rgb(6 8 14 / 0.55);
-}
-.ball::before {
-  clip-path: inset(0 47% 0 47%);
-}
-.ball::after {
-  clip-path: inset(47% 0 47% 0);
 }
 .brand:hover .ball {
   transform: rotate(200deg) scale(1.1);

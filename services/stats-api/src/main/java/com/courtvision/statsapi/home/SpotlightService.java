@@ -3,6 +3,8 @@ package com.courtvision.statsapi.home;
 import com.courtvision.statsapi.impact.ImpactMetric;
 import com.courtvision.statsapi.impact.ImpactService;
 import com.courtvision.statsapi.impact.PlayerImpact;
+import com.courtvision.statsapi.leaders.Qualifiers;
+import com.courtvision.statsapi.leaders.SeasonQualifiers;
 import com.courtvision.statsapi.player.Player;
 import com.courtvision.statsapi.player.PlayerRepository;
 import com.courtvision.statsapi.stats.LeaderRow;
@@ -25,30 +27,32 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(readOnly = true)
 public class SpotlightService {
-    /** The same qualifiers the leaders pages use, so the two never disagree. */
-    static final int MIN_GAMES = 20;
-    static final int MIN_MINUTES = 500;
     private final StatsService stats;
     private final ImpactService impact;
     private final PlayerRepository players;
+    /** The same minimums the leaders pages use, so the two never disagree. */
+    private final SeasonQualifiers qualifiers;
 
-    public SpotlightService(StatsService stats, ImpactService impact, PlayerRepository players) {
+    public SpotlightService(StatsService stats, ImpactService impact, PlayerRepository players,
+            SeasonQualifiers qualifiers) {
         this.stats = stats;
         this.impact = impact;
         this.players = players;
+        this.qualifiers = qualifiers;
     }
 
     public List<Spotlight> spotlights(int season) {
+        Qualifiers min = qualifiers.forSeason(season);
         Set<Long> shown = new HashSet<>();
         List<Spotlight> slides = new ArrayList<>();
-        scorer(season, shown).ifPresent(slides::add);
-        allRounder(season, shown).ifPresent(slides::add);
-        rimProtector(season, shown).ifPresent(slides::add);
+        scorer(season, min, shown).ifPresent(slides::add);
+        allRounder(season, min, shown).ifPresent(slides::add);
+        rimProtector(season, min, shown).ifPresent(slides::add);
         return slides;
     }
 
-    private Optional<Spotlight> scorer(int season, Set<Long> shown) {
-        List<LeaderRow> rows = stats.leaders(LeaderStat.PTS, season, MIN_GAMES, 5);
+    private Optional<Spotlight> scorer(int season, Qualifiers min, Set<Long> shown) {
+        List<LeaderRow> rows = stats.leaders(LeaderStat.PTS, season, min.minGames(), 5);
         return firstNew(rows, shown).map(row -> {
             SeasonAverages avg = stats.seasonAverages(row.playerId(), season);
             List<SpotStat> big = List.of(
@@ -60,8 +64,8 @@ public class SpotlightService {
         });
     }
 
-    private Optional<Spotlight> rimProtector(int season, Set<Long> shown) {
-        List<LeaderRow> rows = stats.leaders(LeaderStat.BLK, season, MIN_GAMES, 5);
+    private Optional<Spotlight> rimProtector(int season, Qualifiers min, Set<Long> shown) {
+        List<LeaderRow> rows = stats.leaders(LeaderStat.BLK, season, min.minGames(), 5);
         return firstNew(rows, shown).map(row -> {
             SeasonAverages avg = stats.seasonAverages(row.playerId(), season);
             List<SpotStat> big = List.of(
@@ -73,8 +77,9 @@ public class SpotlightService {
         });
     }
 
-    private Optional<Spotlight> allRounder(int season, Set<Long> shown) {
-        List<PlayerImpact> rows = impact.leaders(ImpactMetric.VORP, season, MIN_MINUTES, 5);
+    private Optional<Spotlight> allRounder(int season, Qualifiers min, Set<Long> shown) {
+        List<PlayerImpact> rows =
+                impact.leaders(ImpactMetric.VORP, season, min.minMinutes(), 5);
         for (int i = 0; i < rows.size(); i++) {
             PlayerImpact row = rows.get(i);
             if (shown.add(row.playerId())) {

@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.courtvision.statsapi.leaders.SeasonQualifiers;
 import com.courtvision.statsapi.season.Seasons;
 
 @Tag(name = "Stats", description = "Season averages, advanced stats, game logs and leaders")
@@ -21,10 +22,13 @@ public class StatsController {
 
     private final StatsService statsService;
     private final LeaderViews leaderViews;
+    private final SeasonQualifiers qualifiers;
 
-    public StatsController(StatsService statsService, LeaderViews leaderViews) {
+    public StatsController(StatsService statsService, LeaderViews leaderViews,
+            SeasonQualifiers qualifiers) {
         this.statsService = statsService;
         this.leaderViews = leaderViews;
+        this.qualifiers = qualifiers;
     }
 
     @Operation(summary = "A player's regular-season averages", description = "Per-game stast plus FG%, 3P%, FT%, TS%, eFG% and points per 36, from ingested box scores.")
@@ -43,15 +47,19 @@ public class StatsController {
         return statsService.gameLog(id, season);
     }
 
-    @Operation(summary = "League leaders for a stat", description = "Ranked by per-game average (or TS% for TS), among players with at least minGames games.")
+    @Operation(summary = "League leaders for a stat",
+            description = "Ranked by per-game average (or TS% for TS), among players with at least "
+                    + "minGames games. Without minGames, the minimum grows with the season "
+                    + "(20 once teams have played about 29 games).")
     @GetMapping("/leaders")
     public List<LeaderRow> leaders(
             @RequestParam(defaultValue = "PTS") LeaderStat stat,
             @RequestParam(defaultValue = Seasons.CURRENT_TEXT) @Min(1946) @Max(2100) int season,
-            @RequestParam(defaultValue = "20") @Min(1) int minGames,
+            @RequestParam(required = false) @Min(1) Integer minGames,
             @RequestParam(defaultValue = "10") @Min(1) @Max(50) int limit) {
         leaderViews.record(stat);
-        return statsService.leaders(stat, season, minGames, limit);
+        int games = minGames != null ? minGames : qualifiers.forSeason(season).minGames();
+        return statsService.leaders(stat, season, games, limit);
     }
 
     @Operation(summary = "A player's advanced stats for a season", description = "Usage rate, AST%, rebound percentages, STL%, BLK%, TOV% and EFF per game, "

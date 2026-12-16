@@ -17,7 +17,8 @@
           "value": "jdbc:mysql://{{DB_HOST}}:3306/{{DB_NAME}}?sslMode=REQUIRED"
         },
         { "name": "SPRING_PROFILES_ACTIVE", "value": "ingest" },
-        { "name": "COURTVISION_INGESTION_DAYS_BACK", "value": "3" }
+        { "name": "COURTVISION_INGESTION_DAYS_BACK", "value": "3" },
+        { "name": "BALLDONTLIE_REQUESTS_PER_MINUTE", "value": "300" }
       ],
       "secrets": [
         { "name": "MYSQL_USER", "valueFrom": "{{DB_SECRET_ARN}}:username::" },

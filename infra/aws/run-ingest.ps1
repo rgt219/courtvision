@@ -1,6 +1,6 @@
 # Runs the ingestion task once, now, waits for it to finish and shows how it went.
 #   .\infra\aws\run-ingest.ps1               # the last 3 days, like the daily schedule
-#   .\infra\aws\run-ingest.ps1 -DaysBack 0   # the whole season (about 30 minutes)
+#   .\infra\aws\run-ingest.ps1 -DaysBack 0   # the whole season (a few minutes)
 param(
     [int]$DaysBack = 3,
     [string]$Region = "us-east-1"
@@ -41,10 +41,18 @@ Remove-Item $file
 $id = $task.Split("/")[-1]
 Write-Host "Started task $id (days back: $DaysBack). Waiting for it to stop..."
 
-# Each wait gives up after 10 minutes, so wait up to 6 times (an hour)
-for ($i = 0; $i -lt 6; $i++) {
-    aws ecs wait tasks-stopped --cluster courtvision --tasks $task 2>$null
-    if ($LASTEXITCODE -eq 0) { break }
+# Check every 15 seconds until the task stops, for up to an hour.
+# (Not "aws ecs wait": it gives up after 10 minutes with an error.)
+$deadline = (Get-Date).AddHours(1)
+do {
+    Start-Sleep -Seconds 15
+    Write-Host "." -NoNewline
+    $status = aws ecs describe-tasks --cluster courtvision --tasks $task `
+        --query "tasks[0].lastStatus" --output text; Assert-Ok "describe-tasks"
+} while ($status -ne "STOPPED" -and (Get-Date) -lt $deadline)
+Write-Host ""
+if ($status -ne "STOPPED") {
+    throw "Still $status after an hour. Check the logs: aws logs tail /ecs/courtvision --follow"
 }
 
 $result = aws ecs describe-tasks --cluster courtvision --tasks $task `

@@ -2,7 +2,21 @@
 <header class="sticky top-0 z-40 border-b border-white/5 bg-ink-950/70 backdrop-blur-xl">
   <nav class="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 md:gap-10 md:px-6" aria-label="Main">
     <a routerLink="/" class="brand group flex shrink-0 items-center gap-2.5">
-      <span class="ball" aria-hidden="true"></span>
+      <!-- The same ball as the favicon (public/favicon.svg), without its dark square -->
+      <svg class="ball" viewBox="9 9 46 46" aria-hidden="true">
+        <defs>
+          <radialGradient id="cv-ball" cx="0.32" cy="0.3" r="0.8">
+            <stop offset="0" stop-color="#ffb27a" />
+            <stop offset="0.55" stop-color="#ff7a1a" />
+            <stop offset="1" stop-color="#e2620a" />
+          </radialGradient>
+        </defs>
+        <circle cx="32" cy="32" r="23" fill="url(#cv-ball)" />
+        <g fill="none" stroke="#06080e" stroke-opacity=".7" stroke-width="3" stroke-linecap="round">
+          <path d="M32 9v46M9 32h46" />
+          <path d="M17 15.5c7 5 7 28 0 33M47 15.5c-7 5-7 28 0 33" />
+        </g>
+      </svg>
       <span class="wordmark">Court<span>Vision</span></span>
     </a>
     <ul class="nav-links flex min-w-0 items-center gap-1">
