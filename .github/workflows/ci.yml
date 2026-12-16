@@ -34,10 +34,13 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
-      # Testcontainers' own pull gets a 401 from Docker Hub on GitHub's runners;
-      # pulled here first, the image is already local when the tests start
-      - name: Pull the MySQL test image
-        run: docker pull mysql:8.4
+      # Docker Hub limits anonymous pulls per IP, and runners share IPs (401s, 429s).
+      # AWS's public mirror of Docker's official images has no such limit; tagged
+      # mysql:8.4, Testcontainers finds the image locally and never asks Docker Hub.
+      - name: Pull the MySQL test image from AWS's mirror
+        run: |
+          docker pull public.ecr.aws/docker/library/mysql:8.4
+          docker tag public.ecr.aws/docker/library/mysql:8.4 mysql:8.4
       - name: Run the tests (the SQL drills are skipped)
         run: sh mvnw -B verify -Dsurefire.excludesFile=ci-test-excludes.txt
 

@@ -1,4 +1,4 @@
-FROM eclipse-temurin:25-jdk AS build
+FROM public.ecr.aws/docker/library/eclipse-temurin:25-jdk AS build
 WORKDIR /src
 
 COPY .mvn/ .mvn/
@@ -11,7 +11,7 @@ RUN ./mvnw -B -q package -DskipTests \
     && java -Djarmode=tools -jar app.jar extract --layers --launcher --destination extracted \
     && mkdir -p extracted/snapshot-dependencies
 
-FROM eclipse-temurin:25-jre
+FROM public.ecr.aws/docker/library/eclipse-temurin:25-jre
 WORKDIR /app
 
 RUN groupadd --system app && useradd --system --gid app --no-create-home app
