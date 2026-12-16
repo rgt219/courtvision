@@ -66,7 +66,7 @@ Done out of order on purpose: the UI before live games, so there's something to 
 - ✅ T1 Containerize the app (Docker images, compose profile `app`)
 - ✅ T2 A safe AWS account and ECR (Free plan, admin IAM user, budget, `aws login`, image push script)
 - ✅ T3 The database on RDS (data copied, locked down, committed Dec 15)
-- 🟡 T4 The API **and the SSR web server** on ECS Fargate behind a load balancer 🔁 *was the API only; with SSR the site is a Node server, not static files* · guide ready Dec 15; given files in `infra/aws`
+- ✅ T4 The API **and the SSR web server** on ECS Fargate behind a load balancer 🔁 *was the API only; with SSR the site is a Node server, not static files* · live Dec 16
   - Load balancer health checks use the management port 8082 (`/actuator/health`); only 8080 is routed publicly
 - ⬜ **T5 Daily ingestion and the current season** 🔁 *moved up Dec 15: the live site must never freeze on launch day*
   - Amazon EventBridge Scheduler starts the ingest container as an ECS task every morning: last night's games and box scores into RDS, then it stops (cents a month)
@@ -76,6 +76,7 @@ Done out of order on purpose: the UI before live games, so there's something to 
   - Until this exists: run the ingest command locally each morning
 - ⬜ T6 CloudFront, HTTPS and a domain name 🔁 *was "site on S3 and CloudFront"*
   - Decision needed: a domain name (about $10 to $15 a year) for SEO and a resume link
+  - Load balancer answers requests whose Host isn't the site with a 404 (stops bot scans of the raw IP reaching the containers and logs)
   - Add the domain to `security.allowedHosts` in `web/angular.json`; `app.set('trust proxy', true)` in `server.ts` so URLs say https behind the load balancer
   - Then check previews and structured data with public tools (Google Rich Results Test, a link-preview checker)
 - ⬜ T7 CI/CD with GitHub Actions: test, build, push, deploy on every push to `main`; AWS sign-in with OIDC, no stored keys
