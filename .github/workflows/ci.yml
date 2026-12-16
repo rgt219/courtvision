@@ -25,6 +25,8 @@ jobs:
       MYSQL_DATABASE: courtvision
       MYSQL_USER: ci
       MYSQL_PASSWORD: ci
+      # Ryuk cleans up containers after tests; a fresh runner is thrown away anyway
+      TESTCONTAINERS_RYUK_DISABLED: true
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -32,6 +34,10 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
+      # Testcontainers' own pull gets a 401 from Docker Hub on GitHub's runners;
+      # pulled here first, the image is already local when the tests start
+      - name: Pull the MySQL test image
+        run: docker pull mysql:8.4
       - name: Run the tests (the SQL drills are skipped)
         run: sh mvnw -B verify -Dsurefire.excludesFile=ci-test-excludes.txt
 
