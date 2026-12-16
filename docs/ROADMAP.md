@@ -31,7 +31,7 @@ The single source of truth for what's built, what's next and what's owed. Read i
 - ✅ T10C Team-context stats
 - ✅ T10D PER, BPM and VORP
 
-## Phase 3: The front end (Angular)
+## Phase 3: The front end (Angular) ✅
 
 Done out of order on purpose: the UI before live games, so there's something to show.
 
@@ -54,7 +54,7 @@ Done out of order on purpose: the UI before live games, so there's something to 
   - Per-page titles and descriptions, Open Graph and Twitter cards (link previews), canonical URLs
   - Structured data (JSON-LD: SportsEvent, Person, SportsTeam), a sitemap and robots.txt
   - Make the existing pages safe to run on a server (no browser-only code at load time); HTTP transfer cache so pages don't fetch twice
-- 🟡 **T9 Metrics with Prometheus and Grafana** 🔁 *added Dec 15* · guide ready Dec 15; dashboard JSON already in `infra/grafana/dashboards`
+- ✅ **T9 Metrics with Prometheus and Grafana** 🔁 *added Dec 15* · done Dec 15
   - Actuator moves to management port 8082 (never public)
   - Spring Boot Actuator + Micrometer (`/actuator/prometheus`); a Prometheus container in `compose.yaml` that scrapes it
   - Grafana data source and dashboards saved in the repo (provisioning files), so `docker compose up` brings them back
@@ -66,7 +66,7 @@ Done out of order on purpose: the UI before live games, so there's something to 
 - ✅ T1 Containerize the app (Docker images, compose profile `app`)
 - ✅ T2 A safe AWS account and ECR (Free plan, admin IAM user, budget, `aws login`, image push script)
 - ✅ T3 The database on RDS (data copied, locked down, committed Dec 15)
-- ⬜ T4 The API **and the SSR web server** on ECS Fargate behind a load balancer 🔁 *was the API only; with SSR the site is a Node server, not static files*
+- 🟡 T4 The API **and the SSR web server** on ECS Fargate behind a load balancer 🔁 *was the API only; with SSR the site is a Node server, not static files* · guide ready Dec 15; given files in `infra/aws`
   - Load balancer health checks use the management port 8082 (`/actuator/health`); only 8080 is routed publicly
 - ⬜ **T5 Daily ingestion and the current season** 🔁 *moved up Dec 15: the live site must never freeze on launch day*
   - Amazon EventBridge Scheduler starts the ingest container as an ECS task every morning: last night's games and box scores into RDS, then it stops (cents a month)
@@ -79,7 +79,7 @@ Done out of order on purpose: the UI before live games, so there's something to 
   - Add the domain to `security.allowedHosts` in `web/angular.json`; `app.set('trust proxy', true)` in `server.ts` so URLs say https behind the load balancer
   - Then check previews and structured data with public tools (Google Rich Results Test, a link-preview checker)
 - ⬜ T7 CI/CD with GitHub Actions: test, build, push, deploy on every push to `main`; AWS sign-in with OIDC, no stored keys
-- ⬜ T8 Monitoring and costs: CloudWatch alarms, a dashboard, one-command stop and teardown; local Grafana reads CloudWatch too (no Amazon Managed Grafana: about $9 a month per user, not worth it here)
+- ⬜ T8 Monitoring and costs (includes a teardown script that also deletes and recreates the load balancer): CloudWatch alarms, a dashboard, one-command stop and teardown; local Grafana reads CloudWatch too (no Amazon Managed Grafana: about $9 a month per user, not worth it here)
 - ⬜ Refresh RDS with the 2026-27 data before T4 (`scripts\copy-db-to-rds.ps1`); after T5 the daily job keeps it current
 
 ## Phase 2: Live games (Kafka, Node.js, DynamoDB) ⬜
@@ -121,7 +121,7 @@ Lives in `services/ai-service`.
 
 ## Guides owed
 
-Every guide comes in two editions: the workbook (`docs/guides`) and a reader edition (`docs/guides/reader`). Reader editions exist for Phase 3 T7 to T9 and Phase 4 T1 to T3 only.
+Every guide comes in two editions: the workbook (`docs/guides`) and a reader edition (`docs/guides/reader`). Reader editions exist for Phase 3 T7 to T9 and Phase 4 T1 to T4 only.
 
 - ⬜ Reader editions for Phase 0 (4 guides)
 - ⬜ Reader editions for Phase 1 (13 guides)

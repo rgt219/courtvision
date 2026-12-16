@@ -39,5 +39,5 @@ management:
 courtvision:
   balldontlie:
     base-url: https://api.balldontlie.io
-    api-key: ${BALLDONTLIE_API_KEY}
+    api-key: ${BALLDONTLIE_API_KEY:}
     requests-per-minute: ${BALLDONTLIE_REQUESTS_PER_MINUTE:4}

@@ -1,0 +1,38 @@
+{
+  "family": "courtvision-stats-api",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "512",
+  "memory": "1024",
+  "runtimePlatform": { "cpuArchitecture": "X86_64", "operatingSystemFamily": "LINUX" },
+  "executionRoleArn": "arn:aws:iam::{{ACCOUNT}}:role/courtvision-ecs-execution",
+  "containerDefinitions": [
+    {
+      "name": "stats-api",
+      "image": "{{ACCOUNT}}.dkr.ecr.{{REGION}}.amazonaws.com/courtvision/stats-api:{{TAG}}",
+      "essential": true,
+      "portMappings": [
+        { "containerPort": 8080 },
+        { "containerPort": 8082 }
+      ],
+      "environment": [
+        {
+          "name": "SPRING_DATASOURCE_URL",
+          "value": "jdbc:mysql://{{DB_HOST}}:3306/{{DB_NAME}}?sslMode=REQUIRED"
+        }
+      ],
+      "secrets": [
+        { "name": "MYSQL_USER", "valueFrom": "{{DB_SECRET_ARN}}:username::" },
+        { "name": "MYSQL_PASSWORD", "valueFrom": "{{DB_SECRET_ARN}}:password::" }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/courtvision",
+          "awslogs-region": "{{REGION}}",
+          "awslogs-stream-prefix": "stats-api"
+        }
+      }
+    }
+  ]
+}
