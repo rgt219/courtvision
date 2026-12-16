@@ -104,3 +104,14 @@ team b {
   font-weight: 700;
   white-space: nowrap;
 }
+
+/* Phones: tabs and the scoreboard link share the first row; the games get a full-width row */
+@media (max-width: 48rem) {
+  .games {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .all {
+    margin-left: auto;
+  }
+}

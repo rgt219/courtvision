@@ -100,7 +100,7 @@
   animation: var(--animate-rise);
   animation-delay: calc(200ms + var(--i) * 90ms);
 }
-big {
+.big {
   font: 800 clamp(3.5rem, 6vw, 5.25rem) / 0.9 var(--font-broadcast);
   font-variant-numeric: tabular-nums;
 }

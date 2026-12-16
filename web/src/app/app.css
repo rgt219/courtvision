@@ -106,3 +106,23 @@
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
+
+/* Phones: a smaller wordmark, tighter links, and the link row scrolls if it still doesn't fit */
+@media (max-width: 40rem) {
+  .wordmark {
+    font-size: 1.3rem;
+  }
+  .nav-links {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .nav-link {
+    padding: 0.5rem 0.55rem;
+    font-size: 0.85rem;
+    letter-spacing: 0.06em;
+  }
+  .nav-link::after {
+    left: 0.55rem;
+    right: 0.55rem;
+  }
+}
