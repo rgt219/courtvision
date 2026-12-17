@@ -44,26 +44,26 @@ Done out of order on purpose: the UI before live games, so there's something to 
 - ✅ T4 Scoreboard and box scores
 - ✅ T5 Leaderboards
 - ✅ T6 Polish (no guide)
-- ✅ **T7 The home page** 🔁 *added Dec 15* · built Dec 15 (B2 races board and broadcast header added after the first pass)
+- ✅ **T7 The home page** 🔁 _added Dec 15_ · built Dec 15 (B2 races board and broadcast header added after the first pass)
   - Also switches the app to the 2026-27 season: `Seasons.CURRENT` / `DEFAULT_SEASON` = 2026, one place each
   - Direction chosen (Dec 15): **B2 · Broadcast, refined** on the design canvas "CourtVision home page directions": game strip with Last night / Tonight / Tomorrow tabs, rotating spotlight (3 slides, progress bars, pause), four quick links, races with stat tabs, "Did you know" facts, "Behind the broadcast" footer
   - Real data only: last night's top performance, the night's finals, leader races, one plain-English insight, a "How it's built" section for engineers
   - No NBA or team logos, player photos or league branding
-- ✅ **T8 Server-side rendering and SEO** 🔁 *added Dec 15* · done Dec 15
+- ✅ **T8 Server-side rendering and SEO** 🔁 _added Dec 15_ · done Dec 15
   - Angular SSR with hybrid rendering: prerender pages that rarely change, render the rest per request
   - Per-page titles and descriptions, Open Graph and Twitter cards (link previews), canonical URLs
   - Structured data (JSON-LD: SportsEvent, Person, SportsTeam), a sitemap and robots.txt
   - Make the existing pages safe to run on a server (no browser-only code at load time); HTTP transfer cache so pages don't fetch twice
-- ✅ **T9 Metrics with Prometheus and Grafana** 🔁 *added Dec 15* · done Dec 15
+- ✅ **T9 Metrics with Prometheus and Grafana** 🔁 _added Dec 15_ · done Dec 15
   - Actuator moves to management port 8082 (never public)
   - Spring Boot Actuator + Micrometer (`/actuator/prometheus`); a Prometheus container in `compose.yaml` that scrapes it
   - Grafana data source and dashboards saved in the repo (provisioning files), so `docker compose up` brings them back
   - Panels: requests per second, response time (p50/p95/p99) and errors per endpoint; JVM memory; HikariCP connection pool; ingestion pages, lines saved and lines skipped
   - Later: Kafka consumer lag and live-update latency (Phase 2); CloudWatch as a second data source (Phase 4 T8)
-- ✅ **Early-season minimums** 🔁 *added Dec 16* · done Dec 16 (no guide)
+- ✅ **Early-season minimums** 🔁 _added Dec 16_ · done Dec 16 (no guide)
   - Leaderboard and spotlight minimums grow with the season: 20 games and 500 minutes once teams have played about 29 games, scaled down before that (`Qualifiers`, `SeasonQualifiers`), so the hero and races aren't empty in October and November
   - Every leaders endpoint still accepts an explicit `minGames` / `minMinutes`
-- ⬜ **T10 Storylines** 🔁 *added Dec 16*: the home page tells today's stories, like nba.com, from our own data
+- ⬜ **T10 Storylines** 🔁 _added Dec 16_: the home page tells today's stories, like nba.com, from our own data
   - "Last night" headline cards written from box scores (top performance, biggest comeback, closest finish), in our own words
   - "Did you know" draws from a bigger pool of fact types (streaks, milestones, last night's best, close-game records), a few picked each day instead of the same four season records
   - The spotlight can rotate in storylines (a hot streak, last night's best game) beside the scorer, all-rounder and rim protector
@@ -72,7 +72,7 @@ Done out of order on purpose: the UI before live games, so there's something to 
   - **Game preview** for games that haven't started: records, last-10 form, team ratings side by side, each team's top players, earlier meetings; then every game strip card links to its own game page
   - Outside news headlines (headline plus link to the source, from a publisher's RSS feed whose terms allow it) last, if at all
 
-## Phase 3B: Deeper stats, StatMuse-style ⬜ 🔁 *added Dec 16, from a fan's feedback*
+## Phase 3B: Deeper stats, StatMuse-style ⬜ 🔁 _added Dec 16, from a fan's feedback_
 
 StatMuse-level depth from our own database. Starts after Phase 4 T7; T1 and T2 first, because head-to-head needs history and was the first thing a real fan asked for. Everything stays on balldontlie's GOAT plan, which already covers history back to 1946, play-by-play, shot charts and win probabilities.
 
@@ -81,6 +81,11 @@ StatMuse-level depth from our own database. Starts after Phase 4 T7; T1 and T2 f
   - Retries for balldontlie 5xx and timeouts (429s already); upserts make re-runs safe
   - 1979-80 to 2024-25: 46 seasons, about 1.2 million box-score lines; pilot 1979 locally, snapshot RDS first, check Larry Bird's 1979-80 line and before/after timings
   - 🔁 Season pickers and career totals moved to T3
+- ✅ **T1b Fast first visit: warm and refresh the impact cache** 🔁 _added Dec 17_ · guide written Dec 17 (`ImpactSeasons.refresh` with `@CachePut`, `ImpactCacheWarmer` replaces `ImpactCacheRefresh`)
+  - Today the first visitor after a deploy, and after each hourly cache clear, waits while the API works out the whole season's PER, BPM and VORP (the home spotlight needs VORP); SSR holds the page until it's done
+  - Calculate the current season's impact stats at start-up, before the load balancer sends traffic (`ApplicationReadyEvent`; the health check reports ready only after)
+  - Every hour, recalculate in the background and swap the result into the cache (`cache.put`) instead of clearing it, so visitors always get the last numbers instantly
+  - Measure before and after: `/api/v1/home` right after a deploy and right after the hourly refresh
 - ⬜ **T2 Head-to-head: a player against a team** ("Jokić vs Knicks")
   - `GET /api/v1/players/{id}/vs/{teamId}`: career averages against that team (games, PTS, REB, AST, shooting, W-L), a row per season, and every game's box-score line, newest first
   - Page `/players/:id/vs/:teamId`, with an opponent picker on the player page and a link from each game-log row; the team page links "how players have done against us"
@@ -100,6 +105,11 @@ StatMuse-level depth from our own database. Starts after Phase 4 T7; T1 and T2 f
   - Standings beside the game, with both teams highlighted
 - ⬜ **T6 Team and league rankings**: offensive, defensive and net rating, 3P%, assists per game, the top 3 with the rest of the league behind them; a "trending players" list (biggest jump over their season average in the last week)
 - ⬜ **T7 Compare**: two players or two teams side by side, any seasons, with the better number highlighted in each row (the game preview's season leaders and team stats use the same component)
+- ⬜ **T8 The early years, 1946-47 to 1978-79** 🔁 _added Dec 17_: Wilt, Russell, Oscar and Kareem's first seasons
+  - First, "not recorded" isn't zero: pages show "—" for stats the NBA didn't keep (no threes before 1979-80; no steals, blocks, turnovers or offensive/defensive rebounds before 1973-74; minutes missing in some early seasons)
+  - Skip what can't be calculated for those seasons: PER, BPM and VORP, 3P% before threes, team ratings (possessions need turnovers); true shooting still works (points, shots and free throws were always kept); leaderboards only rank stats that season recorded
+  - Then one run: `run-ingest.ps1 -FromSeason 1946 -ToSeason 1978` (about 15 to 20 minutes on GOAT); check a few known lines (Wilt's 1961-62: 50.4 points a game)
+  - Similar players (T4) keep comparing from 1979-80 only
 - Not planned: betting odds, player props and predictions (balldontlie GOAT has them, but they'd turn a stats site into a gambling one, and some employers screen for it); cartoon player portraits (likenesses of real people; see the no-photos decision)
 - Ties in with: T10's game preview (last 5, injuries, season leaders, team stats, arena) and Phase 5's plain-English stat questions, where T2's endpoint becomes one of the model's tools ("how has Jokić done against the Knicks?")
 
@@ -108,9 +118,9 @@ StatMuse-level depth from our own database. Starts after Phase 4 T7; T1 and T2 f
 - ✅ T1 Containerize the app (Docker images, compose profile `app`)
 - ✅ T2 A safe AWS account and ECR (Free plan, admin IAM user, budget, `aws login`, image push script)
 - ✅ T3 The database on RDS (data copied, locked down, committed Dec 15)
-- ✅ T4 The API **and the SSR web server** on ECS Fargate behind a load balancer 🔁 *was the API only; with SSR the site is a Node server, not static files* · live Dec 16
+- ✅ T4 The API **and the SSR web server** on ECS Fargate behind a load balancer 🔁 _was the API only; with SSR the site is a Node server, not static files_ · live Dec 16
   - Load balancer health checks use the management port 8082 (`/actuator/health`); only 8080 is routed publicly
-- ✅ **T5 Daily ingestion and the current season** 🔁 *moved up Dec 15: the live site must never freeze on launch day* · done Dec 16
+- ✅ **T5 Daily ingestion and the current season** 🔁 _moved up Dec 15: the live site must never freeze on launch day_ · done Dec 16
   - EventBridge Scheduler runs the `courtvision-ingest` ECS task at 6:30 AM New York time (`infra\aws\schedule.ps1`); `run-ingest.ps1` runs it by hand (`-DaysBack 0` for a full season)
   - Daily runs load the last 3 days of games and box scores plus the next 7 days' schedule (`courtvision.ingestion.days-back`), written with upserts
   - The ingest profile exits: no web server (`application-ingest.yaml`), and the runner calls `SpringApplication.exit`
@@ -118,7 +128,7 @@ StatMuse-level depth from our own database. Starts after Phase 4 T7; T1 and T2 f
   - Season from the data: ingestion uses `Seasons.forDate` (new season from August 1); the site shows the season of the newest game on or before today (`CurrentSeason`, `GET /api/v1/season`), read by Angular at start-up
   - The impact cache is emptied hourly so new games show up
   - 🔁 The job's metrics and a failure alarm moved to T8
-- 🟡 T6 CloudFront, HTTPS and a domain name (guide written Dec 16: `cdn.ps1`, `alb-host-rules.ps1`, prefix-list lockdown, proto fix in `server.ts`) 🔁 *was "site on S3 and CloudFront"*
+- 🟡 T6 CloudFront, HTTPS and a domain name (guide written Dec 16: `cdn.ps1`, `alb-host-rules.ps1`, prefix-list lockdown, proto fix in `server.ts`) 🔁 _was "site on S3 and CloudFront"_
   - Domain: **`courtvision.live`** (Dec 16; `courtvision.app` was taken), bought at **Cloudflare Registrar** (Route 53 can't register domains on the AWS Free plan)
   - Cloudflare Registrar domains must use Cloudflare's DNS, so DNS records live in Cloudflare, not Route 53: the certificate's validation record and `courtvision.live` → CloudFront are added there, with Cloudflare's proxy **off** (DNS only) so CloudFront serves HTTPS
   - Load balancer answers requests whose Host isn't the site with a 404 (stops bot scans of the raw IP reaching the containers and logs)
@@ -126,7 +136,7 @@ StatMuse-level depth from our own database. Starts after Phase 4 T7; T1 and T2 f
   - Then check previews and structured data with public tools (Google Rich Results Test, a link-preview checker)
   - Then add the live URL to the README
   - After T7: Pass 3's ship is a `git push`; after Pass 4 (DNS), run the workflow once (Actions → CI → Run workflow) before Pass 5 locks the load balancer, so `SITE_URL` switches to https://courtvision.live
-- ⬜ **T6b Install it on a phone (PWA)** 🔁 *added Dec 16; needs T6's HTTPS*
+- ⬜ **T6b Install it on a phone (PWA)** 🔁 _added Dec 16; needs T6's HTTPS_
   - A web app manifest (name, icons 192 and 512 px, theme color, opens full screen without browser bars), so Android offers "Install app" and iPhone opens it full screen from the home screen
   - `ng add @angular/pwa`: a service worker that caches the app shell so it opens instantly and shows the last-loaded page offline; check it works with SSR and never caches `/api` answers for long
   - Test on a real phone; a note in the README ("open it on your phone and install it")
@@ -146,11 +156,11 @@ After Phase 4, so the new services join an existing pipeline.
 
 Each service has its own folder under `services/` (created in Phase 0 T2, still empty):
 
-| Folder | Job |
-| --- | --- |
-| `services/ingestion` | Node.js. Polls balldontlie for live scores during games and publishes each update to Kafka |
-| `services/game-simulator` | Replays a finished game as live Kafka events (same message format), so live updates can be shown any time, not only on game nights |
-| `services/live-gateway` | Node.js. Consumes Kafka, keeps each game's live state in DynamoDB (one key per game, TTL after the final), pushes scores to browsers over WebSockets |
+| Folder                    | Job                                                                                                                                                  |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `services/ingestion`      | Node.js. Polls balldontlie for live scores during games and publishes each update to Kafka                                                           |
+| `services/game-simulator` | Replays a finished game as live Kafka events (same message format), so live updates can be shown any time, not only on game nights                   |
+| `services/live-gateway`   | Node.js. Consumes Kafka, keeps each game's live state in DynamoDB (one key per game, TTL after the final), pushes scores to browsers over WebSockets |
 
 - ⬜ T1 The event format: one Kafka topic for game updates, a versioned JSON message, a decision record (ADR)
 - ⬜ T2 `game-simulator`: replay a box score as events
@@ -220,28 +230,29 @@ Every guide comes in two editions: the workbook (`docs/guides`) and a reader edi
 
 ## Decisions log
 
-| Date | Decision |
-| --- | --- |
-| Nov 2026 | Ingest vendor data instead of proxying it (ADR-001) |
-| Dec 2026 | Phase 3 (UI) before Phase 2 (live games); Phase 4 (AWS) before Phase 2 |
-| Dec 2026 | Angular guides in workbook format from Phase 3 T3C |
-| Dec 14 | AWS: Free plan, admin IAM user + `aws login`, no Organizations (it would end the credits) |
-| Dec 14 | RDS MySQL in the default VPC, not DynamoDB, for the stats (relational, flexible queries); DynamoDB for live games |
-| Dec 15 | Add a home page (Phase 3 T7) and SSR + SEO (Phase 3 T8) before deploying |
-| Dec 15 | Move to the 2026-27 season now; the season year lives in one constant (`Seasons.CURRENT`, `DEFAULT_SEASON`) |
-| Dec 15 | Grafana gets a task: Prometheus + Grafana locally (Phase 3 T9), CloudWatch on AWS (Phase 4 T8) |
-| Dec 15 | Service folders: `ingestion`, `game-simulator`, `live-gateway` in Phase 2; `ai-service` in Phase 5 |
-| Dec 15 | Daily ingestion and season-from-data become Phase 4 T5, required before the link is shared |
-| Dec 15 | Home page gets its own endpoint (`GET /api/v1/home`); the races reuse `/leaders` |
-| Dec 15 | Home page direction: B2 (broadcast style, built around attention research: few choices, time cues, progress, user-controlled motion, no dark patterns) |
-| Dec 16 | Daily ingestion is a scheduled ECS task from the API's image (ingest profile), not `@Scheduled` in the API or a Lambda |
-| Dec 16 | Daily runs load a rolling 3-day window with upserts instead of tracking the last run |
-| Dec 16 | The site's season is the newest game's season (switches on opening night); ingestion's season switches August 1 |
-| Dec 16 | Leaderboard minimums scale with games played (full 20 games / 500 minutes from about 29 team games) |
-| Dec 16 | No NBA photos or logos: licensed sources are business-priced; storylines and recaps come from our own data |
-| Dec 16 | Favicon: the header's orange ball (SVG, ICO and Apple touch icon) |
-| Dec 16 | Phones get an installable web app (PWA, Phase 4 T6b) instead of app-store apps |
-| Dec 16 | Domain: `courtvision.live` (`courtvision.app` was taken; `.live` fits tonight's games and Phase 2's live scores) |
-| Dec 16 | Domain bought at Cloudflare Registrar and its DNS kept in Cloudflare (stays on the AWS Free plan); CloudFront and the certificate stay on AWS |
-| Dec 16 | Phase 3B added: StatMuse-style depth (history, head-to-head, splits, similar players, play-by-play, shot charts); head-to-head first, after a fan asked for it |
-| Dec 16 | No betting odds, props or predictions, even though balldontlie GOAT includes them: CourtVision stays a stats site |
+| Date     | Decision                                                                                                                                                        |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nov 2026 | Ingest vendor data instead of proxying it (ADR-001)                                                                                                             |
+| Dec 2026 | Phase 3 (UI) before Phase 2 (live games); Phase 4 (AWS) before Phase 2                                                                                          |
+| Dec 2026 | Angular guides in workbook format from Phase 3 T3C                                                                                                              |
+| Dec 14   | AWS: Free plan, admin IAM user + `aws login`, no Organizations (it would end the credits)                                                                       |
+| Dec 14   | RDS MySQL in the default VPC, not DynamoDB, for the stats (relational, flexible queries); DynamoDB for live games                                               |
+| Dec 15   | Add a home page (Phase 3 T7) and SSR + SEO (Phase 3 T8) before deploying                                                                                        |
+| Dec 15   | Move to the 2026-27 season now; the season year lives in one constant (`Seasons.CURRENT`, `DEFAULT_SEASON`)                                                     |
+| Dec 15   | Grafana gets a task: Prometheus + Grafana locally (Phase 3 T9), CloudWatch on AWS (Phase 4 T8)                                                                  |
+| Dec 15   | Service folders: `ingestion`, `game-simulator`, `live-gateway` in Phase 2; `ai-service` in Phase 5                                                              |
+| Dec 15   | Daily ingestion and season-from-data become Phase 4 T5, required before the link is shared                                                                      |
+| Dec 15   | Home page gets its own endpoint (`GET /api/v1/home`); the races reuse `/leaders`                                                                                |
+| Dec 15   | Home page direction: B2 (broadcast style, built around attention research: few choices, time cues, progress, user-controlled motion, no dark patterns)          |
+| Dec 16   | Daily ingestion is a scheduled ECS task from the API's image (ingest profile), not `@Scheduled` in the API or a Lambda                                          |
+| Dec 16   | Daily runs load a rolling 3-day window with upserts instead of tracking the last run                                                                            |
+| Dec 16   | The site's season is the newest game's season (switches on opening night); ingestion's season switches August 1                                                 |
+| Dec 16   | Leaderboard minimums scale with games played (full 20 games / 500 minutes from about 29 team games)                                                             |
+| Dec 16   | No NBA photos or logos: licensed sources are business-priced; storylines and recaps come from our own data                                                      |
+| Dec 16   | Favicon: the header's orange ball (SVG, ICO and Apple touch icon)                                                                                               |
+| Dec 16   | Phones get an installable web app (PWA, Phase 4 T6b) instead of app-store apps                                                                                  |
+| Dec 16   | Domain: `courtvision.live` (`courtvision.app` was taken; `.live` fits tonight's games and Phase 2's live scores)                                                |
+| Dec 16   | Domain bought at Cloudflare Registrar and its DNS kept in Cloudflare (stays on the AWS Free plan); CloudFront and the certificate stay on AWS                   |
+| Dec 16   | Phase 3B added: StatMuse-style depth (history, head-to-head, splits, similar players, play-by-play, shot charts); head-to-head first, after a fan asked for it  |
+| Dec 16   | No betting odds, props or predictions, even though balldontlie GOAT includes them: CourtVision stays a stats site                                               |
+| Dec 17   | History starts at 1979-80 (every stat the site uses exists from then); 1946-1978 come later as Phase 3B T8, once pages show "—" for stats that weren't recorded |
