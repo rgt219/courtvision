@@ -86,9 +86,9 @@ StatMuse-level depth from our own database. Starts after Phase 4 T7; T1 and T2 f
   - Calculate the current season's impact stats at start-up, before the load balancer sends traffic (`ApplicationReadyEvent`; the health check reports ready only after)
   - Every hour, recalculate in the background and swap the result into the cache (`cache.put`) instead of clearing it, so visitors always get the last numbers instantly
   - Measure before and after: `/api/v1/home` right after a deploy and right after the hourly refresh
-- ⬜ **T2 Head-to-head: a player against a team** ("Jokić vs Knicks")
+- ✅ **T2 Head-to-head: a player against a team** ("Jokić vs Knicks") · guide written Dec 17
   - `GET /api/v1/players/{id}/vs/{teamId}`: career averages against that team (games, PTS, REB, AST, shooting, W-L), a row per season, and every game's box-score line, newest first
-  - Page `/players/:id/vs/:teamId`, with an opponent picker on the player page and a link from each game-log row; the team page links "how players have done against us"
+  - Page `/players/:id/vs/:teamId`, with an opponent picker on the player page and a link from each game-log row; 🔁 the team page's "how players have done against us" list moved to T3 (it needs a list endpoint per team)
   - On the player page's game list: "Next: at TOR · career vs TOR 5 GP, 23.4 PTS, 11.4 REB"
   - Later: team vs team all time, and player vs player in games both played
 - ⬜ **T3 Player page, deeper**

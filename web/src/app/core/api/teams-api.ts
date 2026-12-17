@@ -21,12 +21,13 @@ export class TeamsApi {
       params: { season: season() },
     }));
   }
-
-  games(id: Signal<number>, season: Signal<number>) {
-    return httpResource<Game[]>(() => ({
-      url: `${this.base}/${id()}/games`,
-      params: { season: season() },
-    }));
+  games(id: Signal<number | null>, season: Signal<number>) {
+    return httpResource<Game[]>(() => {
+      const team = id();
+      return team === null
+        ? undefined
+        : { url: `${this.base}/${team}/games`, params: { season: season() } };
+    });
   }
 
   ratings(season: Signal<number> = signal(DEFAULT_SEASON)) {

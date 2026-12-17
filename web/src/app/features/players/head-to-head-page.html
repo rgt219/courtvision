@@ -1,0 +1,195 @@
+<section
+  class="space-y-8"
+  [style.--team]="colors().primary"
+  [style.--team-2]="colors().secondary"
+>
+  <a [routerLink]="['/players', id()]" class="back">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+    {{ fullName() || 'Player' }}
+  </a>
+  @if (notFound()) {
+    <div
+      class="rounded-2xl bg-ink-800 p-10 text-center"
+      role="alert"
+      animate.enter="rise"
+    >
+      <p class="font-display text-2xl font-bold">No player or team with that ID</p>
+      <p class="mt-2 text-mist">
+        The link may have been typed by hand. Find the player instead.
+      </p>
+      <a
+        routerLink="/players"
+        class="mt-6 inline-block rounded-full bg-ball-500 px-5 py-2
+          font-semibold text-ink-950"
+        >Search players</a
+      >
+    </div>
+  } @else if (failed()) {
+    <div class="rounded-2xl bg-ink-800 p-10 text-center" role="alert">
+      <p class="font-display text-xl font-bold">Couldn't reach the stats API</p>
+      <button
+        type="button"
+        class="mt-6 rounded-full bg-ball-500 px-5 py-2 font-semibold text-ink-950"
+        (click)="reload()"
+      >
+        Try again
+      </button>
+    </div>
+  } @else if (ready()) {
+    <!-- 1. Who against whom -->
+    <header class="vs-hero" animate.enter="rise">
+      <p class="eyebrow">Head-to-head · regular season</p>
+      <h1 class="mt-2 font-display text-3xl font-bold tracking-tight sm:text-4xl">
+        {{ fullName() }} <span class="vs">vs</span> {{ opponent()!.fullName }}
+      </h1>
+      <cv-opponent-picker
+        class="mt-5"
+        [playerId]="id()"
+        [selected]="teamId()"
+        label="Another team"
+      />
+    </header>
+    @if (career()!.gamesPlayed === 0) {
+      <div class="panel text-center" animate.enter="rise">
+        <p class="font-display text-xl font-bold">
+          No games against the {{ opponent()!.name }}
+        </p>
+        <p class="mt-2 text-mist">
+          He hasn't played them in a regular-season game since 1979-80.
+        </p>
+      </div>
+    } @else {
+      <!-- 2. Career averages against them -->
+      <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <cv-stat-tile
+          label="Games"
+          [value]="career()!.gamesPlayed"
+          [decimals]="0"
+          [hint]="record()"
+        />
+        <cv-stat-tile
+          label="Points"
+          [value]="career()!.pointsPerGame"
+          [hint]="minutesHint()"
+        />
+        <cv-stat-tile label="Rebounds" [value]="career()!.reboundsPerGame" />
+        <cv-stat-tile label="Assists" [value]="career()!.assistsPerGame" />
+      </div>
+      <div class="panel">
+        <h2 class="font-display text-lg font-bold">Shooting against them</h2>
+        <div class="mt-5 grid gap-4 sm:grid-cols-2">
+          @for (stat of shooting(); track stat.label) {
+            <cv-percent-bar [label]="stat.label" [value]="stat.value" [max]="stat.max" />
+          }
+        </div>
+      </div>
+      <!-- 3. Season by season, newest first -->
+      <div class="panel">
+        <h2 class="mb-3 font-display text-lg font-bold">Season by season</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm tabular-nums">
+            <caption class="sr-only">
+              His averages against them in each season, newest first
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col" class="text-left">Season</th>
+                <th scope="col">GP</th>
+                <th scope="col">W-L</th>
+                <th scope="col">Min</th>
+                <th scope="col">Pts</th>
+                <th scope="col">Reb</th>
+                <th scope="col">Ast</th>
+                <th scope="col">FG%</th>
+                <th scope="col">3P%</th>
+                <th scope="col">FT%</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (line of seasons(); track line.season) {
+                <tr>
+                  <td class="text-left">{{ seasonLabel(line.season!) }}</td>
+                  <td>{{ line.gamesPlayed }}</td>
+                  <td>{{ recordText(line) }}</td>
+                  <td>{{ line.minutesPerGame?.toFixed(1) ?? '–' }}</td>
+                  <td class="font-semibold">
+                    {{ line.pointsPerGame?.toFixed(1) ?? '–' }}
+                  </td>
+                  <td>{{ line.reboundsPerGame?.toFixed(1) ?? '–' }}</td>
+                  <td>{{ line.assistsPerGame?.toFixed(1) ?? '–' }}</td>
+                  <td>{{ line.fieldGoalPct?.toFixed(1) ?? '–' }}</td>
+                  <td>{{ line.threePointPct?.toFixed(1) ?? '–' }}</td>
+                  <td>{{ line.freeThrowPct?.toFixed(1) ?? '–' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <!-- 4. Every game, newest first -->
+      <div class="panel">
+        <h2 class="mb-3 font-display text-lg font-bold">Every game</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm tabular-nums">
+            <caption class="sr-only">
+              Every game against them, newest first
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col" class="text-left">Date</th>
+                <th scope="col" class="text-left">Result</th>
+                <th scope="col">Min</th>
+                <th scope="col">Pts</th>
+                <th scope="col">Reb</th>
+                <th scope="col">Ast</th>
+                <th scope="col">Stl</th>
+                <th scope="col">Blk</th>
+                <th scope="col">TO</th>
+                <th scope="col">FG</th>
+                <th scope="col">3P</th>
+                <th scope="col">FT</th>
+                <th scope="col" title="Hollinger's Game Score">GmSc</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (game of games(); track game.gameId; let i = $index) {
+                <tr [class.best]="i === best()">
+                  <td class="text-left">
+                    <a class="box" [routerLink]="['/games', game.gameId]">
+                      {{ game.gameDate | date: 'MMM d, y' }}
+                    </a>
+                  </td>
+                  <td
+                    class="text-left"
+                    [class.text-court-400]="game.result === 'W'"
+                    [class.text-ball-400]="game.result === 'L'"
+                  >
+                    {{ game.home ? 'vs' : '@' }} {{ resultText(game) }}
+                  </td>
+                  <td>{{ minutesLabel(game.minutes) }}</td>
+                  <td class="font-semibold">{{ game.pts ?? '–' }}</td>
+                  <td>{{ game.reb ?? '–' }}</td>
+                  <td>{{ game.ast ?? '–' }}</td>
+                  <td>{{ game.stl ?? '–' }}</td>
+                  <td>{{ game.blk ?? '–' }}</td>
+                  <td>{{ game.turnover ?? '–' }}</td>
+                  <td>{{ game.fgm ?? 0 }}-{{ game.fga ?? 0 }}</td>
+                  <td>{{ game.fg3m ?? 0 }}-{{ game.fg3a ?? 0 }}</td>
+                  <td>{{ game.ftm ?? 0 }}-{{ game.fta ?? 0 }}</td>
+                  <td>
+                    {{ game.gameScore?.toFixed(1) ?? '–' }}
+                    @if (i === best()) {
+                      <span class="star" title="His best game against them">★</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+  } @else {
+    <div class="skeleton h-44" aria-busy="true" aria-label="Loading head-to-head"></div>
+  }
+</section>

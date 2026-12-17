@@ -1,0 +1,54 @@
+/* The banner: his team's colour on the left, fading into the page */
+.vs-hero {
+  padding: 2rem;
+  border-radius: 1.75rem;
+  background:
+    radial-gradient(
+      600px 300px at 0% 0%,
+      color-mix(in oklab, var(--team) 32%, transparent),
+      transparent 70%
+    ),
+    var(--color-ink-900);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--team) 30%, transparent);
+}
+.eyebrow {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-mist);
+}
+.vs {
+  color: var(--team);
+  font-style: italic;
+}
+th {
+  padding: 0.5rem 0.6rem;
+  text-align: right;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-mist);
+  white-space: nowrap;
+}
+td {
+  padding: 0.55rem 0.6rem;
+  text-align: right;
+  white-space: nowrap;
+  border-top: 1px solid rgb(255 255 255 / 0.05);
+}
+tr.best {
+  background: color-mix(in oklab, var(--team) 12%, transparent);
+}
+.box {
+  text-decoration: underline dotted rgb(255 255 255 / 0.3);
+  text-underline-offset: 3px;
+}
+.box:hover {
+  color: var(--team);
+}
+.star {
+  margin-left: 0.25rem;
+  color: var(--team);
+}

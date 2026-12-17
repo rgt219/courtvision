@@ -4,12 +4,16 @@ import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import {
+  Game,
   GameLogLine,
+  HeadToHead,
   Player,
   PlayerAdvanced,
   PlayerImpact,
   SeasonAverages,
 } from '../../core/api/models';
+import { localIsoDate } from '../../core/games/next-game';
+import { addDays } from '../../core/games/scoreboard';
 import { PlayerPage } from './player-page';
 import { DEFAULT_SEASON, seasonLabel } from '../../core/season';
 const JOKIC: Player = {
@@ -72,6 +76,7 @@ const LOG: GameLogLine[] = [
     gameNumber: 1,
     gameDate: '2025-10-22',
     opponent: 'LAL',
+    opponentId: 14,
     home: true,
     minutes: '34:10',
     pts: 27,
@@ -89,6 +94,7 @@ const LOG: GameLogLine[] = [
     gameNumber: 2,
     gameDate: '2025-10-24',
     opponent: 'GSW',
+    opponentId: 10,
     home: false,
     minutes: '36:02',
     pts: 35,
@@ -106,6 +112,7 @@ const LOG: GameLogLine[] = [
     gameNumber: 3,
     gameDate: '2025-10-26',
     opponent: 'PHX',
+    opponentId: 24,
     home: true,
     minutes: '35:30',
     pts: 26,
@@ -120,6 +127,53 @@ const LOG: GameLogLine[] = [
     ptsLast5: null,
   },
 ];
+const DEN = { id: 8, abbreviation: 'DEN', fullName: 'Denver Nuggets' };
+const LAL = { id: 14, abbreviation: 'LAL', fullName: 'Los Angeles Lakers' };
+/** Denver's schedule: one game played, the next one at the Lakers in two days. */
+const SCHEDULE: Game[] = [
+  {
+    id: 501,
+    date: '2025-10-22',
+    season: DEFAULT_SEASON,
+    postseason: false,
+    status: 'Final',
+    homeTeam: DEN,
+    homeTeamScore: 120,
+    visitorTeam: LAL,
+    visitorTeamScore: 110,
+  },
+  {
+    id: 502,
+    date: addDays(localIsoDate(), 2),
+    season: DEFAULT_SEASON,
+    postseason: false,
+    status: '7:30 pm ET',
+    homeTeam: LAL,
+    homeTeamScore: null,
+    visitorTeam: DEN,
+    visitorTeamScore: null,
+  },
+];
+const VS_LAL: HeadToHead = {
+  playerId: 246,
+  teamId: 14,
+  career: {
+    season: null,
+    gamesPlayed: 12,
+    wins: 8,
+    losses: 4,
+    minutesPerGame: 34.1,
+    pointsPerGame: 23.4,
+    reboundsPerGame: 11.4,
+    assistsPerGame: 7.0,
+    fieldGoalPct: 55.2,
+    threePointPct: 35.0,
+    freeThrowPct: 81.3,
+    trueShootingPct: 62.4,
+  },
+  seasons: [],
+  games: [],
+};
 const NOT_FOUND = { status: 404, statusText: 'Not Found' };
 describe('PlayerPage', () => {
   let http: HttpTestingController;
@@ -131,6 +185,14 @@ describe('PlayerPage', () => {
     http = TestBed.inject(HttpTestingController);
   });
   afterEach(() => http.verify());
+  /**
+   * Lets the answers flushed so far reach the page, which may start new requests.
+   * (whenStable() would wait for those requests too, and they're never answered.)
+   */
+  async function settle() {
+    await new Promise((resolve) => setTimeout(resolve));
+    TestBed.tick();
+  }
   function create(id: number) {
     const fixture = TestBed.createComponent(PlayerPage);
     fixture.componentRef.setInput('id', id);
@@ -138,18 +200,33 @@ describe('PlayerPage', () => {
     return fixture;
   }
 
-  const seasonRequest =
-    (id: number, path: string) =>
-    (r: { url: string; params: { get(name: string): string | null } }) =>
-      r.url === `/api/v1/players/${id}/${path}` &&
-      r.params.get('season') === String(DEFAULT_SEASON);
+  const seasonRequestFor =
+    (url: string) => (r: { url: string; params: { get(name: string): string | null } }) =>
+      r.url === url && r.params.get('season') === String(DEFAULT_SEASON);
+  const seasonRequest = (id: number, path: string) =>
+    seasonRequestFor(`/api/v1/players/${id}/${path}`);
+  const scheduleRequest = seasonRequestFor('/api/v1/teams/8/games');
+  /**
+   * Once the player is in, the head-to-head panel asks for his team's schedule and the
+   * team list (the picker); once the next game is known, his career against that team.
+   */
+  async function respondToHeadToHead(fixture: ReturnType<typeof create>, schedule: Game[]) {
+    await settle();
+    http.expectOne(scheduleRequest).flush(schedule);
+    http.expectOne('/api/v1/teams').flush([]);
+    await settle();
+    if (schedule.length > 0) {
+      http.expectOne('/api/v1/players/246/vs/14').flush(VS_LAL);
+    }
+    await fixture.whenStable();
+  }
   async function respondWithEverything(fixture: ReturnType<typeof create>) {
     http.expectOne('/api/v1/players/246').flush(JOKIC);
     http.expectOne(seasonRequest(246, 'season-averages')).flush(AVERAGES);
     http.expectOne(seasonRequest(246, 'advanced')).flush(ADVANCED);
     http.expectOne(seasonRequest(246, 'impact')).flush(IMPACT);
     http.expectOne(seasonRequest(246, 'game-log')).flush(LOG);
-    await fixture.whenStable();
+    await respondToHeadToHead(fixture, SCHEDULE);
   }
   it('shows the hero, impact tiers and the game log', async () => {
     const fixture = create(246);
@@ -160,6 +237,20 @@ describe('PlayerPage', () => {
     expect(el.querySelector('cv-impact-card')?.textContent).toContain('Runaway MVP candidate');
     expect(el.querySelectorAll('cv-game-log-table tbody tr')).toHaveLength(3);
     expect(el.querySelector('cv-game-log-table tr.best')?.textContent).toContain('GSW');
+  });
+  it('links each game-log opponent to his career against them', async () => {
+    const fixture = create(246);
+    await respondWithEverything(fixture);
+    const link = fixture.nativeElement.querySelector('cv-game-log-table a.opp');
+    expect(link?.getAttribute('href')).toBe('/players/246/vs/24'); // newest game: PHX
+  });
+  it('shows the next game and his career against that team', async () => {
+    const fixture = create(246);
+    await respondWithEverything(fixture);
+    const next: HTMLElement = fixture.nativeElement.querySelector('a.next-game');
+    expect(next.getAttribute('href')).toBe('/players/246/vs/14');
+    expect(next.textContent).toContain('Next: at LAL');
+    expect(next.textContent).toContain('Career vs LAL: 12 GP · 23.4 PTS · 11.4 REB');
   });
   it('puts the player name in the browser tab', async () => {
     const fixture = create(246);
@@ -184,7 +275,7 @@ describe('PlayerPage', () => {
     http.expectOne(seasonRequest(246, 'advanced')).flush(null, NOT_FOUND);
     http.expectOne(seasonRequest(246, 'impact')).flush(null, NOT_FOUND);
     http.expectOne(seasonRequest(246, 'game-log')).flush([]);
-    await fixture.whenStable();
+    await respondToHeadToHead(fixture, []);
     const el: HTMLElement = fixture.nativeElement;
     expect(el.textContent).toContain(`No games in ${seasonLabel(DEFAULT_SEASON)}`);
     expect(el.querySelector('cv-section-error')).toBeNull();
@@ -199,7 +290,7 @@ describe('PlayerPage', () => {
     http
       .expectOne(seasonRequest(246, 'game-log'))
       .flush(null, { status: 500, statusText: 'ServerError' });
-    await fixture.whenStable();
+    await respondToHeadToHead(fixture, []);
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelector('cv-section-error')?.textContent).toContain(
       "Couldn't load the game log",

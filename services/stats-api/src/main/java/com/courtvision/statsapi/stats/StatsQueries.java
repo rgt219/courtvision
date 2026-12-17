@@ -36,6 +36,7 @@ public class StatsQueries {
       SELECT ROW_NUMBER() OVER (ORDER BY g.game_date) AS gameNumber,
              g.game_date        AS gameDate,
              opp.abbreviation   AS opponent,
+             opp.id AS opponentId,
              g.home_team_id = s.team_id AS home,
              CONCAT(s.seconds_played DIV 60, ':', LPAD(s.seconds_played MOD 60, 2, '0')) AS minutes,
              s.pts, s.reb, s.ast, s.stl, s.blk, s.turnover, s.fgm, s.fga,
@@ -145,6 +146,76 @@ public class StatsQueries {
       HAVING COUNT(*) >= :minGames
       """;
 
+  /**
+   * Every regular-season game a player played against a team. "Against" means the
+   * team was
+   * on the other side: games he played for that team (before or after a trade)
+   * don't count.
+   */
+  private static final String VS_TEAM = """
+      WITH vs AS (
+      SELECT g.id AS gameId,
+      g.game_date AS gameDate,
+      g.season AS season,
+      g.home_team_id = s.team_id AS home,
+      CASE WHEN g.home_team_id = s.team_id THEN g.home_team_score
+      ELSE g.visitor_team_score END AS teamScore,
+      CASE WHEN g.home_team_id = s.team_id THEN g.visitor_team_score
+      ELSE g.home_team_score END AS opponentScore,
+      s.seconds_played, s.pts, s.reb, s.oreb, s.dreb, s.ast, s.stl, s.blk,
+      s.turnover, s.pf, s.fgm, s.fga, s.fg3m, s.fg3a, s.ftm, s.fta
+      FROM player_game_stats s
+      JOIN game g ON g.id = s.game_id
+      WHERE s.player_id = :playerId
+      AND :teamId IN (g.home_team_id, g.visitor_team_id)
+      AND s.team_id <> :teamId
+      AND g.postseason = FALSE
+      AND s.seconds_played > 0
+      )
+      """;
+
+  /**
+   * Averages over the games in `vs`. The two %s: the season column, then the
+   * grouping.
+   */
+  private static final String VS_TEAM_LINE = """
+      SELECT %s AS season,
+      COUNT(*) AS gamesPlayed,
+      COALESCE(SUM(teamScore > opponentScore), 0) AS wins,
+      COALESCE(SUM(teamScore < opponentScore), 0) AS losses,
+      ROUND(SUM(seconds_played) / COUNT(*) / 60, 1) AS minutesPerGame,
+      ROUND(AVG(pts), 1) AS pointsPerGame,
+      ROUND(AVG(reb), 1) AS reboundsPerGame,
+      ROUND(AVG(ast), 1) AS assistsPerGame,
+      ROUND(100 * SUM(fgm) / NULLIF(SUM(fga), 0), 1) AS fieldGoalPct,
+      ROUND(100 * SUM(fg3m) / NULLIF(SUM(fg3a), 0), 1) AS threePointPct,
+      ROUND(100 * SUM(ftm) / NULLIF(SUM(fta), 0), 1) AS freeThrowPct,
+      ROUND(100 * SUM(pts)
+      / NULLIF(2 * (SUM(fga) + 0.44 * SUM(fta)), 0), 1) AS trueShootingPct
+      FROM vs
+      %s
+      """;
+
+  /**
+   * No GROUP BY: one row, even when they never met (then 0 games and null
+   * averages).
+   */
+  private static final String VS_TEAM_CAREER = VS_TEAM + VS_TEAM_LINE.formatted("NULL", "");
+  private static final String VS_TEAM_SEASONS = VS_TEAM
+      + VS_TEAM_LINE.formatted("season", "GROUP BY season ORDER BY season DESC");
+  private static final String VS_TEAM_GAMES = VS_TEAM + """
+      SELECT gameId, gameDate, season, home,
+      CASE WHEN teamScore > opponentScore THEN 'W' ELSE 'L' END AS result,
+      teamScore, opponentScore,
+      CONCAT(seconds_played DIV 60, ':',
+      LPAD(seconds_played MOD 60, 2, '0')) AS minutes,
+      pts, reb, ast, stl, blk, turnover, fgm, fga, fg3m, fg3a, ftm, fta,
+      ROUND(pts + 0.4 * fgm - 0.7 * fga - 0.4 * (fta - ftm) + 0.7 * oreb + 0.3 * dreb
+      + stl + 0.7 * ast + 0.7 * blk - 0.4 * pf - turnover, 1) AS gameScore
+      FROM vs
+      ORDER BY gameDate DESC
+      """;
+
   private final JdbcClient jdbc;
 
   public StatsQueries(JdbcClient jdbc) {
@@ -191,4 +262,29 @@ public class StatsQueries {
         .query(SeasonLine.class)
         .list();
   }
+
+  public VsTeamLine vsTeamCareer(long playerId, long teamId) {
+    return jdbc.sql(VS_TEAM_CAREER)
+        .param("playerId", playerId)
+        .param("teamId", teamId)
+        .query(VsTeamLine.class)
+        .single();
+  }
+
+  public List<VsTeamLine> vsTeamSeasons(long playerId, long teamId) {
+    return jdbc.sql(VS_TEAM_SEASONS)
+        .param("playerId", playerId)
+        .param("teamId", teamId)
+        .query(VsTeamLine.class)
+        .list();
+  }
+
+  public List<VsTeamGame> vsTeamGames(long playerId, long teamId) {
+    return jdbc.sql(VS_TEAM_GAMES)
+        .param("playerId", playerId)
+        .param("teamId", teamId)
+        .query(VsTeamGame.class)
+        .list();
+  }
+
 }

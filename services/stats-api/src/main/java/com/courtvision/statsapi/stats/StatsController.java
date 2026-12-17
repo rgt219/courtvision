@@ -47,10 +47,18 @@ public class StatsController {
         return statsService.gameLog(id, season);
     }
 
-    @Operation(summary = "League leaders for a stat",
-            description = "Ranked by per-game average (or TS% for TS), among players with at least "
-                    + "minGames games. Without minGames, the minimum grows with the season "
-                    + "(20 once teams have played about 29 games).")
+    @Operation(summary = "A player against one team", description = "Regular-season career averages and W-L against the team, a line per "
+            + "season (newest first) and every game, newest first. Games he played "
+            + "for that team don't count. Never played them: 0 games, not a 404.")
+    @GetMapping("/players/{id}/vs/{teamId}")
+    public HeadToHead vsTeam(@PathVariable @Positive Long id,
+            @PathVariable @Positive Long teamId) {
+        return statsService.vsTeam(id, teamId);
+    }
+
+    @Operation(summary = "League leaders for a stat", description = "Ranked by per-game average (or TS% for TS), among players with at least "
+            + "minGames games. Without minGames, the minimum grows with the season "
+            + "(20 once teams have played about 29 games).")
     @GetMapping("/leaders")
     public List<LeaderRow> leaders(
             @RequestParam(defaultValue = "PTS") LeaderStat stat,

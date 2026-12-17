@@ -41,6 +41,13 @@ export const routes: Routes = [
     loadComponent: () => import('./features/players/player-page').then((m) => m.PlayerPage),
   },
   {
+    path: 'players/:id/vs/:teamId',
+    title: 'Head-to-head · CourtVision',
+    data: { description: "An NBA player's regular-season career against one team." },
+    loadComponent: () =>
+      import('./features/players/head-to-head-page').then((m) => m.HeadToHeadPage),
+  },
+  {
     path: 'games',
     title: 'Games · CourtVision',
     data: { description: 'Every NBA score by date, with box scores.' },

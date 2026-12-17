@@ -95,6 +95,7 @@ export interface GameLogLine {
   gameNumber: number;
   gameDate: string;
   opponent: string;
+  opponentId: number;
   home: boolean;
   minutes: string | null;
   pts: number | null;
@@ -254,4 +255,50 @@ export interface Home {
   next: GameNight | null;
   spotlights: Spotlight[];
   facts: string[];
+}
+
+export interface VsTeamLine {
+  season: number | null;
+  gamesPlayed: number;
+  wins: number;
+  losses: number;
+  minutesPerGame: number | null;
+  pointsPerGame: number | null;
+  reboundsPerGame: number | null;
+  assistsPerGame: number | null;
+  fieldGoalPct: number | null;
+  threePointPct: number | null;
+  freeThrowPct: number | null;
+  trueShootingPct: number | null;
+}
+/** One game against the team, from his side: his team's score first. */
+export interface VsTeamGame {
+  gameId: number;
+  gameDate: string;
+  season: number;
+  home: boolean;
+  result: 'W' | 'L';
+  teamScore: number | null;
+  opponentScore: number | null;
+  minutes: string | null;
+  pts: number | null;
+  reb: number | null;
+  ast: number | null;
+  stl: number | null;
+  blk: number | null;
+  turnover: number | null;
+  fgm: number | null;
+  fga: number | null;
+  fg3m: number | null;
+  fg3a: number | null;
+  ftm: number | null;
+  fta: number | null;
+  gameScore: number | null;
+}
+export interface HeadToHead {
+  playerId: number;
+  teamId: number;
+  career: VsTeamLine;
+  seasons: VsTeamLine[];
+  games: VsTeamGame[];
 }

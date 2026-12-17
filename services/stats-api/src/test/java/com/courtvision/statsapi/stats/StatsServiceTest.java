@@ -1,11 +1,14 @@
 package com.courtvision.statsapi.stats;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.courtvision.statsapi.common.ResourceNotFoundException;
 import com.courtvision.statsapi.player.PlayerRepository;
+import com.courtvision.statsapi.team.TeamRepository;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,6 +27,9 @@ class StatsServiceTest {
 
         @Mock
         TeamContextQueries context;
+
+        @Mock
+        TeamRepository teams;
 
         @InjectMocks
         StatsService service;
@@ -58,6 +64,34 @@ class StatsServiceTest {
                 assertThatThrownBy(() -> service.playerAdvanced(7L, 2025))
                                 .isInstanceOf(ResourceNotFoundException.class)
                                 .hasMessageContaining("advanced stats");
+        }
+
+        @Test
+        void vsTeam_unknownTeam_throwsNotFound() {
+                when(players.existsById(7L)).thenReturn(true);
+                when(teams.existsById(99L)).thenReturn(false);
+
+                assertThatThrownBy(() -> service.vsTeam(7L, 99L))
+                                .isInstanceOf(ResourceNotFoundException.class)
+                                .hasMessageContaining("Team 99 not found");
+
+                verifyNoInteractions(queries);
+        }
+
+        @Test
+        void vsTeam_neverPlayedThem_returnsZeroGames() {
+                VsTeamLine none = new VsTeamLine(null, 0, 0, 0,
+                                null, null, null, null, null, null, null, null);
+                when(players.existsById(7L)).thenReturn(true);
+                when(teams.existsById(3L)).thenReturn(true);
+                when(queries.vsTeamCareer(7L, 3L)).thenReturn(none);
+                when(queries.vsTeamSeasons(7L, 3L)).thenReturn(List.of());
+                when(queries.vsTeamGames(7L, 3L)).thenReturn(List.of());
+
+                HeadToHead result = service.vsTeam(7L, 3L);
+
+                assertThat(result.career().gamesPlayed()).isZero();
+                assertThat(result.games()).isEmpty();
         }
 
 }

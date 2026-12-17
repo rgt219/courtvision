@@ -2,6 +2,7 @@ package com.courtvision.statsapi.stats;
 
 import com.courtvision.statsapi.common.ResourceNotFoundException;
 import com.courtvision.statsapi.player.PlayerRepository;
+import com.courtvision.statsapi.team.TeamRepository;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,11 +14,14 @@ public class StatsService {
     private final StatsQueries queries;
     private final TeamContextQueries context;
     private final PlayerRepository players;
+    private final TeamRepository teams;
 
-    public StatsService(StatsQueries queries, TeamContextQueries context, PlayerRepository players) {
+    public StatsService(StatsQueries queries, TeamContextQueries context, PlayerRepository players,
+            TeamRepository teams) {
         this.queries = queries;
         this.context = context;
         this.players = players;
+        this.teams = teams;
     }
 
     public SeasonAverages seasonAverages(Long playerId, int season) {
@@ -54,6 +58,17 @@ public class StatsService {
 
     public List<TeamPlayerStats> teamPlayerStats(Long teamId, int season) {
         return queries.teamPlayerStats(teamId, season);
+    }
+
+    public HeadToHead vsTeam(Long playerId, Long teamId) {
+        requirePlayer(playerId);
+        if (!teams.existsById(teamId)) {
+            throw new ResourceNotFoundException("Team", teamId);
+        }
+        return new HeadToHead(playerId, teamId,
+                queries.vsTeamCareer(playerId, teamId),
+                queries.vsTeamSeasons(playerId, teamId),
+                queries.vsTeamGames(playerId, teamId));
     }
 
     private void requirePlayer(Long playerId) {

@@ -2,7 +2,15 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { Injectable, Signal, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { DEFAULT_SEASON } from '../season';
-import { GameLogLine, Page, Player, PlayerAdvanced, PlayerImpact, SeasonAverages } from './models';
+import {
+  GameLogLine,
+  HeadToHead,
+  Page,
+  Player,
+  PlayerAdvanced,
+  PlayerImpact,
+  SeasonAverages,
+} from './models';
 
 @Injectable({ providedIn: 'root' })
 export class PlayersApi {
@@ -43,5 +51,11 @@ export class PlayersApi {
       url: `${this.base}/${id()}/game-log`,
       params: { season: season() },
     }));
+  }
+  vsTeam(id: Signal<number>, teamId: Signal<number | null>) {
+    return httpResource<HeadToHead>(() => {
+      const team = teamId();
+      return team === null ? undefined : `${this.base}/${id()}/vs/${team}`;
+    });
   }
 }

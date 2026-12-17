@@ -1,13 +1,14 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, input, signal } from '@angular/core';
 import { GameLogLine } from '../../core/api/models';
+import { RouterLink } from '@angular/router';
 import { minutesLabel } from '../../core/games/box-score';
 import { bestGameIndex } from './game-log-geometry';
 const COLLAPSED = 10;
 /** The game log, newest game first: the last 10 by default, with a button to show the rest. */
 @Component({
   selector: 'cv-game-log-table',
-  imports: [DatePipe],
+  imports: [DatePipe, RouterLink],
   host: { class: 'block' },
   template: `
     <div class="overflow-x-auto">
@@ -40,6 +41,15 @@ line"
           @for (row of visible(); track row.line.gameNumber) {
             <tr [class.best]="row.best" animate.enter="rise">
               <td class="text-left">{{ row.line.gameDate | date: 'MMM d' }}</td>
+              <td class="text-left">
+                {{ row.line.home ? 'vs' : '@' }}
+                <a
+                  class="opp"
+                  [routerLink]="['/players', playerId(), 'vs', row.line.opponentId]"
+                  [title]="'Career against ' + row.line.opponent"
+                  >{{ row.line.opponent }}</a
+                >
+              </td>
               <td class="text-left">{{ row.line.home ? 'vs' : '@' }} {{ row.line.opponent }}</td>
               <td>{{ minutesLabel(row.line.minutes) }}</td>
               <td class="font-semibold">{{ row.line.pts ?? '–' }}</td>
@@ -97,6 +107,15 @@ line"
     tr.best {
       background: color-mix(in oklab, var(--team, var(--color-ball-500)) 12%, transparent);
     }
+    .opp {
+      font-weight: 600;
+      text-decoration: underline dotted rgb(255 255 255 / 0.3);
+      text-underline-offset: 3px;
+      transition: color 150ms;
+    }
+    .opp:hover {
+      color: var(--team, var(--color-ball-400));
+    }
     .star {
       margin-left: 0.25rem;
       color: var(--team, var(--color-ball-400));
@@ -123,6 +142,7 @@ line"
 export class GameLogTable {
   /** Oldest game first, as the API sends them. */
   readonly lines = input.required<GameLogLine[]>();
+  readonly playerId = input.required<number>();
   protected readonly collapsed = COLLAPSED;
   protected readonly showAll = signal(false);
   protected readonly minutesLabel = minutesLabel;

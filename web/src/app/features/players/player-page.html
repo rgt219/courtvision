@@ -144,13 +144,41 @@
         </div>
         <div class="panel">
           <h2 class="mb-3 font-display text-lg font-bold">Game log</h2>
-          <cv-game-log-table [lines]="gameLog.value()" />
+          <cv-game-log-table [lines]="gameLog.value()" [playerId]="id()" />
         </div>
       } @else if (gameLog.error()) {
         <cv-section-error message="Couldn't load the game log" (retry)="gameLog.reload()" />
       } @else {
         <div class="skeleton h-64" aria-busy="true" aria-label="Loading game log"></div>
       }
+    }
+    <!-- 5. Head-to-head: his career against any team -->
+    @if (profile()) {
+      <div class="panel">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 class="font-display text-lg font-bold">Head-to-head</h2>
+            <p class="mt-1 text-sm text-mist">
+              His regular-season career against any team, back to 1979-80
+            </p>
+          </div>
+          <cv-opponent-picker [playerId]="id()" />
+        </div>
+        @if (upcoming(); as next) {
+          <a class="next-game" [routerLink]="['/players', id(), 'vs', next.opponent.id]">
+            <span class="font-semibold">
+              Next: {{ next.home ? 'vs' : 'at' }} {{ next.opponent.abbreviation }} ·
+              {{ next.date | date: 'EEE, MMM d' }}
+            </span>
+            @if (nextVs.hasValue()) {
+              <span class="text-mist">
+                Career vs {{ next.opponent.abbreviation }}:
+                {{ careerLine(nextVs.value().career) }}
+              </span>
+            }
+          </a>
+        }
+      </div>
     }
   }
 </section>

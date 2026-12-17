@@ -76,6 +76,7 @@ class StatsQueriesTest {
         assertThat(log).extracting(GameLogLine::gameDate)
                 .containsExactly(LocalDate.of(2025, 10, 22), LocalDate.of(2025, 10, 24));
         assertThat(log).extracting(GameLogLine::opponent).containsExactly("LAL", "BOS");
+        assertThat(log).extracting(GameLogLine::opponentId).containsExactly(LAL, BOS);
         assertThat(log).extracting(GameLogLine::home).containsExactly(true, false);
         assertThat(log).extracting(GameLogLine::gameScore).containsExactly(29.9, 19.7);
         assertThat(log).extracting(GameLogLine::ptsLast5).containsExactly(30.0, 25.0);
@@ -137,6 +138,99 @@ class StatsQueriesTest {
                 .update();
     }
 
+    /** Sets a seeded game's final score. */
+    private void score(long game, int home, int visitor) {
+        jdbc.sql("UPDATE game SET home_team_score = ?, visitor_team_score = ? WHERE id = ?")
+                .params(home, visitor, game)
+                .update();
+    }
+
+    /** A finished regular-season game in any season. */
+    private void finalGame(long id, String date, int season, long home, long visitor,
+            int homeScore, int visitorScore) {
+        jdbc.sql("""
+                INSERT INTO game (id, external_id, game_date, season, postseason, status,
+                    home_team_id, visitor_team_id, home_team_score, visitor_team_score)
+                VALUES (?, ?, ?, ?, FALSE, 'Final', ?, ?, ?, ?)
+                """)
+                .params(id, (int) id, LocalDate.parse(date), season, home, visitor,
+                        homeScore, visitorScore)
+                .update();
+    }
+
+    @Test
+    void vsTeam_careerAndSeasons_regularSeasonOnly_newestSeasonFirst() {
+        score(100, 120, 110); // DEN beat LAL at home
+        finalGame(200, "2025-03-01", 2024, LAL, DEN, 115, 105); // a season earlier: LAL won
+        line(JOKIC, 200, DEN, 2100, 24, 10, 2, 8, 8, 1, 1, 2, 3, 9, 18, 1, 4, 6, 6);
+
+        VsTeamLine career = queries.vsTeamCareer(JOKIC, LAL);
+
+        // games 100 and 200; game 103 is a playoff game, so it doesn't count
+        assertThat(career.season()).isNull();
+        assertThat(career.gamesPlayed()).isEqualTo(2);
+        assertThat(career.wins()).isEqualTo(1);
+        assertThat(career.losses()).isEqualTo(1);
+        assertThat(career.minutesPerGame()).isEqualTo(34.6);
+        assertThat(career.pointsPerGame()).isEqualTo(27.0);
+        assertThat(career.reboundsPerGame()).isEqualTo(11.0);
+        assertThat(career.assistsPerGame()).isEqualTo(9.0);
+        assertThat(career.fieldGoalPct()).isEqualTo(50.0);
+        assertThat(career.threePointPct()).isEqualTo(30.0);
+        assertThat(career.freeThrowPct()).isEqualTo(87.5);
+
+        List<VsTeamLine> seasons = queries.vsTeamSeasons(JOKIC, LAL);
+
+        assertThat(seasons).extracting(VsTeamLine::season).containsExactly(2025, 2024);
+        assertThat(seasons).extracting(VsTeamLine::wins).containsExactly(1L, 0L);
+        assertThat(seasons).extracting(VsTeamLine::pointsPerGame)
+                .containsExactly(30.0, 24.0);
+    }
+
+    @Test
+    void vsTeam_games_newestFirst_fromHisSide() {
+        score(100, 120, 110);
+        finalGame(200, "2025-03-01", 2024, LAL, DEN, 115, 105);
+        line(JOKIC, 200, DEN, 2100, 24, 10, 2, 8, 8, 1, 1, 2, 3, 9, 18, 1, 4, 6, 6);
+
+        List<VsTeamGame> games = queries.vsTeamGames(JOKIC, LAL);
+
+        assertThat(games).extracting(VsTeamGame::gameId).containsExactly(100L, 200L);
+        assertThat(games).extracting(VsTeamGame::result).containsExactly("W", "L");
+        assertThat(games).extracting(VsTeamGame::home).containsExactly(true, false);
+        // his team's score first: DEN scored 105 in the loss
+        assertThat(games).extracting(VsTeamGame::teamScore)
+                .containsExactly((short) 120, (short) 105);
+        assertThat(games).extracting(VsTeamGame::minutes).containsExactly("34:12", "35:00");
+        assertThat(games.getFirst().gameScore()).isEqualTo(29.9);
+    }
+
+    @Test
+    void vsTeam_gamesHePlayedForThatTeam_dontCount() {
+        // Murray is traded to the Lakers and plays against Denver
+        finalGame(300, "2026-01-10", 2025, LAL, DEN, 100, 90);
+        line(MURRAY, 300, LAL, 1900, 18, 3, 0, 3, 5, 1, 0, 2, 2, 7, 16, 2, 6, 2, 2);
+
+        assertThat(queries.vsTeamGames(MURRAY, DEN)).extracting(VsTeamGame::gameId)
+                .containsExactly(300L);
+        assertThat(queries.vsTeamCareer(MURRAY, DEN).wins()).isEqualTo(1);
+        // against the Lakers: only game 100, when he still played for Denver
+        assertThat(queries.vsTeamGames(MURRAY, LAL)).extracting(VsTeamGame::gameId)
+                .containsExactly(100L);
+    }
+
+    @Test
+    void vsTeam_neverPlayedThem_isZeroGamesNotAnError() {
+        VsTeamLine career = queries.vsTeamCareer(JOKIC, DEN);
+
+        assertThat(career.gamesPlayed()).isZero();
+        assertThat(career.wins()).isZero();
+        assertThat(career.losses()).isZero();
+        assertThat(career.pointsPerGame()).isNull();
+        assertThat(queries.vsTeamSeasons(JOKIC, DEN)).isEmpty();
+        assertThat(queries.vsTeamGames(JOKIC, DEN)).isEmpty();
+    }
+
     @Test
     void teamPlayerStats_onlyThisTeamsRegularSeasonGames_bestScorerFirst() {
         List<TeamPlayerStats> rows = queries.teamPlayerStats(DEN, 2025);
@@ -164,4 +258,4 @@ class StatsQueriesTest {
         assertThat(jokic.team()).isEqualTo("DEN");
     }
 
-}
+}

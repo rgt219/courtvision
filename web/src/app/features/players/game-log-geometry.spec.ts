@@ -5,6 +5,7 @@ function line(pts: number | null, gameScore: number | null, ptsLast5: number | n
     gameNumber: 1,
     gameDate: '2025-10-22',
     opponent: 'LAL',
+    opponentId: 14,
     home: true,
     minutes: '34:12',
     pts,
