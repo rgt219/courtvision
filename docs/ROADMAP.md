@@ -72,6 +72,37 @@ Done out of order on purpose: the UI before live games, so there's something to 
   - **Game preview** for games that haven't started: records, last-10 form, team ratings side by side, each team's top players, earlier meetings; then every game strip card links to its own game page
   - Outside news headlines (headline plus link to the source, from a publisher's RSS feed whose terms allow it) last, if at all
 
+## Phase 3B: Deeper stats, StatMuse-style ⬜ 🔁 *added Dec 16, from a fan's feedback*
+
+StatMuse-level depth from our own database. Starts after Phase 4 T7; T1 and T2 first, because head-to-head needs history and was the first thing a real fan asked for. Everything stays on balldontlie's GOAT plan, which already covers history back to 1946, play-by-play, shot charts and win probabilities.
+
+- 🟡 **T1 History backfill**: box scores for past seasons, not just 2025-26 and 2026-27 · guide written Dec 16
+  - The ingestion runner gets a season-range mode (`from-season`, `to-season`; `SeasonRange`, newest first), run once as an ECS task: `run-ingest.ps1 -FromSeason 1979 -ToSeason 2024 -RequestsPerMinute 500`, about an hour
+  - Retries for balldontlie 5xx and timeouts (429s already); upserts make re-runs safe
+  - 1979-80 to 2024-25: 46 seasons, about 1.2 million box-score lines; pilot 1979 locally, snapshot RDS first, check Larry Bird's 1979-80 line and before/after timings
+  - 🔁 Season pickers and career totals moved to T3
+- ⬜ **T2 Head-to-head: a player against a team** ("Jokić vs Knicks")
+  - `GET /api/v1/players/{id}/vs/{teamId}`: career averages against that team (games, PTS, REB, AST, shooting, W-L), a row per season, and every game's box-score line, newest first
+  - Page `/players/:id/vs/:teamId`, with an opponent picker on the player page and a link from each game-log row; the team page links "how players have done against us"
+  - On the player page's game list: "Next: at TOR · career vs TOR 5 GP, 23.4 PTS, 11.4 REB"
+  - Later: team vs team all time, and player vs player in games both played
+- ⬜ **T3 Player page, deeper**
+  - Bio card (position, number, age, height, weight, experience), this season vs career cards, latest performance's full line
+  - Season pickers on the player, team and leaders pages; career totals and averages (from T1)
+  - Splits tab: home/away, wins/losses, by month, by opponent, by days of rest, vs East/West
+  - A plain-English summary paragraph written from the numbers (later replaced by Phase 5's AI writing)
+- ⬜ **T4 Similar players ("Orbit")**: the five most similar player-seasons since 1979-80, era-adjusted (each stat as a z-score within its season, then a distance), with a radial chart and a "% similar" score; needs T1
+- ⬜ **T5 Game page, deeper**
+  - Play-by-play with quarter filters and a scoring-plays view (balldontlie Plays)
+  - Shot chart on a half court, by quarter (balldontlie Shot Charts)
+  - Win probability chart for the game (balldontlie Win Probabilities, from 2018-19)
+  - Top performers (points, rebounds, assists, threes) and a full team comparison: points off turnovers, fast break, paint, second chance, biggest lead, longest run, lead changes, ties
+  - Standings beside the game, with both teams highlighted
+- ⬜ **T6 Team and league rankings**: offensive, defensive and net rating, 3P%, assists per game, the top 3 with the rest of the league behind them; a "trending players" list (biggest jump over their season average in the last week)
+- ⬜ **T7 Compare**: two players or two teams side by side, any seasons, with the better number highlighted in each row (the game preview's season leaders and team stats use the same component)
+- Not planned: betting odds, player props and predictions (balldontlie GOAT has them, but they'd turn a stats site into a gambling one, and some employers screen for it); cartoon player portraits (likenesses of real people; see the no-photos decision)
+- Ties in with: T10's game preview (last 5, injuries, season leaders, team stats, arena) and Phase 5's plain-English stat questions, where T2's endpoint becomes one of the model's tools ("how has Jokić done against the Knicks?")
+
 ## Phase 4: AWS 🟡
 
 - ✅ T1 Containerize the app (Docker images, compose profile `app`)
@@ -79,7 +110,7 @@ Done out of order on purpose: the UI before live games, so there's something to 
 - ✅ T3 The database on RDS (data copied, locked down, committed Dec 15)
 - ✅ T4 The API **and the SSR web server** on ECS Fargate behind a load balancer 🔁 *was the API only; with SSR the site is a Node server, not static files* · live Dec 16
   - Load balancer health checks use the management port 8082 (`/actuator/health`); only 8080 is routed publicly
-- 🟡 **T5 Daily ingestion and the current season** 🔁 *moved up Dec 15: the live site must never freeze on launch day* · guide written Dec 16
+- ✅ **T5 Daily ingestion and the current season** 🔁 *moved up Dec 15: the live site must never freeze on launch day* · done Dec 16
   - EventBridge Scheduler runs the `courtvision-ingest` ECS task at 6:30 AM New York time (`infra\aws\schedule.ps1`); `run-ingest.ps1` runs it by hand (`-DaysBack 0` for a full season)
   - Daily runs load the last 3 days of games and box scores plus the next 7 days' schedule (`courtvision.ingestion.days-back`), written with upserts
   - The ingest profile exits: no web server (`application-ingest.yaml`), and the runner calls `SpringApplication.exit`
@@ -94,12 +125,18 @@ Done out of order on purpose: the UI before live games, so there's something to 
   - Add the domain to `security.allowedHosts` in `web/angular.json`; `app.set('trust proxy', true)` in `server.ts` so URLs say https behind the load balancer
   - Then check previews and structured data with public tools (Google Rich Results Test, a link-preview checker)
   - Then add the live URL to the README
+  - After T7: Pass 3's ship is a `git push`; after Pass 4 (DNS), run the workflow once (Actions → CI → Run workflow) before Pass 5 locks the load balancer, so `SITE_URL` switches to https://courtvision.live
 - ⬜ **T6b Install it on a phone (PWA)** 🔁 *added Dec 16; needs T6's HTTPS*
   - A web app manifest (name, icons 192 and 512 px, theme color, opens full screen without browser bars), so Android offers "Install app" and iPhone opens it full screen from the home screen
   - `ng add @angular/pwa`: a service worker that caches the app shell so it opens instantly and shows the last-loaded page offline; check it works with SSR and never caches `/api` answers for long
   - Test on a real phone; a note in the README ("open it on your phone and install it")
   - Later, with Phase 2: push notifications for close games
-- ⬜ T7 CI/CD with GitHub Actions: test, build, push, deploy on every push to `main`; AWS sign-in with OIDC, no stored keys
+- ✅ T7 CI/CD with GitHub Actions: test, build, push, deploy on every push to `main`; AWS sign-in with OIDC, no stored keys · done Dec 16
+  - `.github/workflows/ci.yml`: API tests (Testcontainers) and web tests + build in parallel; deploy job for `main` only, one at a time; `docs/**` pushes skipped
+  - Role `courtvision-github-deploy` (`github-oidc.ps1`): trust only `repo:rgt219/courtvision:ref:refs/heads/main`, least-privilege policy (describes secrets, never reads them); repo variable `AWS_ROLE_ARN`, no secrets
+  - `deploy.ps1`: circuit breaker with rollback, polls `rolloutState` up to 20 min and fails on a rollback; `SITE_URL` = the domain once it resolves, else the load balancer; temp files via `GetTempPath()` (Linux runners)
+  - Drills skipped in CI only: `ci-test-excludes.txt`, `--exclude "src/app/drills/**"`
+  - Later: a ruleset requiring the checks on `main` once the repo is public (not enforced on private repos with GitHub Free)
 - ⬜ T8 Monitoring and costs (includes a teardown script that also deletes and recreates the load balancer): an alarm when the ingest task exits non-zero or doesn't run, the job's lines saved/skipped as CloudWatch metrics, CloudWatch alarms, a dashboard, one-command stop and teardown; local Grafana reads CloudWatch too (no Amazon Managed Grafana: about $9 a month per user, not worth it here)
 - 🔁 Refresh RDS with the 2026-27 data: replaced by T5's first full-season run (`run-ingest.ps1 -DaysBack 0`); the daily job keeps it current
 
@@ -134,8 +171,8 @@ Lives in `services/ai-service`.
 ## Before sharing the link with recruiters
 
 - 🟡 README: pitch, architecture diagram, stack, API, how to run and deploy done Dec 16; still needs a screenshot or short GIF at the top (`docs/images/home.png`) and the live URL (after T6)
-- ⬜ Daily ingestion running on AWS, and the season read from the data (Phase 4 T5)
-- ⬜ CI badge (Phase 4 T7)
+- ✅ Daily ingestion running on AWS, and the season read from the data (Phase 4 T5)
+- ✅ CI badge (Phase 4 T7); visible to everyone once the repo is public
 - ⬜ Live URL on the resume and LinkedIn (after Phase 4 T6)
 
 ---
@@ -158,7 +195,7 @@ Every guide comes in two editions: the workbook (`docs/guides`) and a reader edi
 - Nothing is used before the step that writes it
 - Long or indentation-sensitive given files go straight into the repo
 - Both editions (workbook and reader) are updated together, every time
-- Every task that changes code ends with the full ship sequence: `git push`, then `push-images.ps1`, then `deploy.ps1`, with what each one does
+- Every task that changes code ends with the full ship sequence: `git push`, then `push-images.ps1`, then `deploy.ps1`, with what each one does (from T7: `git push` and GitHub Actions runs the other two; the guide says so and shows how to watch the run)
 - Current framework APIs only (e.g. no `withFetch()` since Angular 22)
 - Scripts that wait on AWS poll the status themselves; AWS's own waiters give up after 10 minutes
 - Settings that depend on a paid plan say what to use on each plan (e.g. balldontlie requests per minute: 300 on GOAT, 50 on ALL-STAR, 4 on free)
@@ -167,6 +204,8 @@ Every guide comes in two editions: the workbook (`docs/guides`) and a reader edi
 
 - ⬜ CW2 Angular workbook: W7 clamp walk-through, then concepts 8 to 10
 - ⬜ Review sets for the 🔴 items: SQL 4.2, 5.1, W8; Angular 2.2, W5
+- 🟡 Page maps: every page, browser to database, call by call (`docs/page-maps`). Home game strip done Dec 16 (PDF + interactive); then the rest of home, scoreboard, box score, leaders, players, player page, teams, team page
+- ⬜ When the app is done: Angular guides graded against CourtVision. Inventory every Angular concept the app uses (with files and lines), grade each one beginner, intermediate or expert, write one guide per level (both editions, real CourtVision code as every example), plus a one-page skills matrix: concept, level, where it lives, which guide covers it
 
 ## Loose ends
 
@@ -204,3 +243,5 @@ Every guide comes in two editions: the workbook (`docs/guides`) and a reader edi
 | Dec 16 | Phones get an installable web app (PWA, Phase 4 T6b) instead of app-store apps |
 | Dec 16 | Domain: `courtvision.live` (`courtvision.app` was taken; `.live` fits tonight's games and Phase 2's live scores) |
 | Dec 16 | Domain bought at Cloudflare Registrar and its DNS kept in Cloudflare (stays on the AWS Free plan); CloudFront and the certificate stay on AWS |
+| Dec 16 | Phase 3B added: StatMuse-style depth (history, head-to-head, splits, similar players, play-by-play, shot charts); head-to-head first, after a fan asked for it |
+| Dec 16 | No betting odds, props or predictions, even though balldontlie GOAT includes them: CourtVision stays a stats site |
