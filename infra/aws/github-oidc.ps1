@@ -4,8 +4,14 @@
 #   2. Creates the role courtvision-github-deploy, which only your repo's main may assume
 #   3. Gives the role only what push-images.ps1 and deploy.ps1 need
 #   .\infra\aws\github-oidc.ps1
+# Repositories created after July 15, 2026 get tokens whose subject includes the owner's and
+# the repo's numeric ids (repo:rgt219@141282875/courtvision@1472110434:...). With the GitHub
+# CLI signed in, the script asks GitHub for the exact prefix; otherwise pass it as -Subject.
 param(
     [string]$Repo = "rgt219/courtvision",
+    # What follows "repo:" in the token's sub,
+    # e.g. rgt219@141282875/courtvision@1472110434
+    [string]$Subject = "",
     [string]$Region = "us-east-1"
 )
 $ErrorActionPreference = "Stop"
@@ -18,6 +24,17 @@ function Assert-Ok([string]$step) {
 
 $account = aws sts get-caller-identity --query Account --output text; Assert-Ok "sts"
 $roleName = "courtvision-github-deploy"
+
+# ── 0. The subject GitHub puts in this repo's tokens ──
+if (-not $Subject) {
+    if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
+        throw "Pass -Subject, or install and sign in to the GitHub CLI (gh auth login)."
+    }
+    $prefix = gh api "repos/$Repo/actions/oidc/customization/sub" --jq .sub_claim_prefix
+    Assert-Ok "gh api"
+    $Subject = $prefix -replace '^repo:', ''
+}
+Write-Host "Tokens from main will say: repo:${Subject}:ref:refs/heads/main"
 
 # ── 1. The identity provider: one per account, shared by every repo ──
 $issuer = "token.actions.githubusercontent.com"
@@ -38,7 +55,7 @@ if ($providers -match [regex]::Escape($providerArn)) {
 function Write-Filled([string]$template) {
     $json = Get-Content "$PSScriptRoot\$template" -Raw
     $json = $json.Replace("{{ACCOUNT}}", $account).Replace("{{REGION}}", $Region)
-    $json = $json.Replace("{{REPO}}", $Repo).Replace("{{PROVIDER_ARN}}", $providerArn)
+    $json = $json.Replace("{{REPO}}", $Subject).Replace("{{PROVIDER_ARN}}", $providerArn)
     # No secrets in here, only names. UTF-8 without a BOM, which the AWS CLI needs.
     $file = Join-Path ([IO.Path]::GetTempPath()) "filled-$template"
     [IO.File]::WriteAllText($file, $json)

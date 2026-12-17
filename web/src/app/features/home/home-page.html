@@ -17,7 +17,7 @@
 }
 <nav class="doors" aria-label="Explore">
   @for (door of doors(); track door.path; let i = $index) {
-    <a class="door rise" [style.--i]="i" [routerLink]="door.path">
+    <a class="door rise" [style.--i]="i" [routerLink]="door.path" [queryParams]="door.query ?? null">
       <span>
         <b>{{ door.title }}</b>
         <span>{{ door.sub }}</span>

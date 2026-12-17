@@ -18,6 +18,8 @@ interface Door {
   title: string;
   sub: string;
   path: string;
+  /** Query parameters for the link, e.g. today's date for tonight's games. */
+  query?: Record<string, string>;
 }
 /** The five box-score races; the impact ones live on the leaders page. */
 const RACE_KEYS = ['pts', 'reb', 'ast', 'stl', 'blk'];
@@ -76,7 +78,13 @@ export class HomePage {
   }
 
   protected readonly doors = computed<Door[]>(() => [
-    { title: "Tonight's games", sub: this.tonightSub(), path: '/games' },
+    {
+      title: "Tonight's games",
+      sub: this.tonightSub(),
+      path: '/games',
+      // Without a date, /games shows the latest finished day: last night, in the morning
+      query: this.data() ? { date: this.data()!.today } : undefined,
+    },
     { title: 'Leaders', sub: 'Nine races, every stat sortable', path: '/leaders' },
     { title: 'Find a player', sub: "By name, with this season's numbers", path: '/players' },
     { title: 'Teams', sub: 'All 30, ratings and schedules', path: '/teams' },
