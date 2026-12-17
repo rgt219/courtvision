@@ -11,6 +11,8 @@ import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
 
 @Component
 public class BalldontlieClient {
@@ -100,6 +102,14 @@ public class BalldontlieClient {
                 long waitSeconds = retryAfterSeconds(e, attempt);
                 log.warn("balldontlie returned 429 (retry {}/{}); waiting {} s", attempt, MAX_RETRIES, waitSeconds);
                 sleepSeconds(waitSeconds);
+            } catch (HttpServerErrorException | ResourceAccessException e) {
+                attempt++;
+                if (attempt > MAX_RETRIES) {
+                    throw e;
+                }
+                long waitSeconds = 30L * attempt;
+                log.warn("balldontlie failed: {} (retry {}/{}); waiting {} s",
+                        e.getMessage(), attempt, MAX_RETRIES, waitSeconds);
             }
         }
     }

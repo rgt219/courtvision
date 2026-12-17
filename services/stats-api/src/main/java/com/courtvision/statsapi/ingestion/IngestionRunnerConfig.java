@@ -1,5 +1,7 @@
 package com.courtvision.statsapi.ingestion;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.time.ZoneId;
@@ -30,18 +32,26 @@ class IngestionRunnerConfig {
             @Value("${courtvision.ingestion.steps:teams,players,games,stats}") String[] steps,
             @Value("${courtvision.ingestion.season:0}") int seasonSetting,
             @Value("${courtvision.ingestion.days-back:0}") int daysBack,
-            @Value("${courtvision.ingestion.max-pages:0}") int maxPages) {
+            @Value("${courtvision.ingestion.max-pages:0}") int maxPages,
+            @Value("${courtvision.ingestion.from-season:0}") int fromSeason,
+            @Value("${courtvision.ingestion.to-season:0}") int toSeason) {
 
         return args -> {
             LocalDate today = LocalDate.now(EASTERN);
-            int season = seasonSetting > 0 ? seasonSetting : Seasons.forDate(today);
-            DateRange games = daysBack > 0
+            // A backfill loads whole past seasons; otherwise it's one season, as before
+            boolean backfill = fromSeason > 0;
+            int lastSeason = toSeason > 0 ? toSeason : fromSeason;
+            List<Integer> seasons = backfill
+                    ? new SeasonRange(fromSeason, lastSeason).newestFirst()
+                    : List.of(seasonSetting > 0 ? seasonSetting : Seasons.forDate(today));
+            DateRange games = !backfill && daysBack > 0
                     ? new DateRange(today.minusDays(daysBack), today.plusDays(7))
                     : DateRange.ALL;
-            DateRange stats = daysBack > 0
+            DateRange stats = !backfill && daysBack > 0
                     ? new DateRange(today.minusDays(daysBack), today)
                     : DateRange.ALL;
-            log.info("Ingesting season {}: games {}, box scores {}", season, games, stats);
+            log.info("Ingesting seasons {}: games {}, box scores {}",
+                    seasons, games, stats);
 
             List<String> selected = List.of(steps);
             if (selected.contains("teams")) {
@@ -50,11 +60,17 @@ class IngestionRunnerConfig {
             if (selected.contains("players")) {
                 ingestion.ingestPlayers(maxPages);
             }
-            if (selected.contains("games")) {
-                ingestion.ingestGames(season, games, maxPages);
-            }
-            if (selected.contains("stats")) {
-                ingestion.ingestStats(season, stats, maxPages);
+            for (int season : seasons) {
+                Instant started = Instant.now();
+                if (selected.contains("games")) {
+                    ingestion.ingestGames(season, games, maxPages);
+                }
+                if (selected.contains("stats")) {
+                    ingestion.ingestStats(season, stats, maxPages);
+                }
+                long seconds = Duration.between(started, Instant.now()).toSeconds();
+                log.info("Season {} done in {} s", season, seconds);
+
             }
             log.info("Ingestion done");
             // A job must end when its work is done, or the next one starts

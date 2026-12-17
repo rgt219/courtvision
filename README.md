@@ -17,6 +17,7 @@ NBA stats with Basketball Reference depth and a broadcast-style UI: tonight's ga
 - **Leaders:** nine stat races and a sortable table for every stat, with minimums so small samples don't top the list.
 - **Players:** search, season averages, advanced stats, impact tiers and a game log.
 - **Teams:** all 30, with records, ratings, rosters and schedules.
+- **History:** every box score since 1979-80, the start of the three-point era, loaded once by a backfill.
 - **Always current:** a job loads last night's games every morning, and the season shown comes from the data, so it rolls over on opening night with no code change.
 - **Search-friendly:** pages are rendered on the server, with titles, descriptions, link previews, structured data, a sitemap and real 404s.
 
@@ -103,7 +104,7 @@ The scripts in `infra/aws` and `scripts` are PowerShell and use the AWS CLI, so 
 | `infra/aws/github-oidc.ps1` | Lets GitHub Actions deploy: trusts GitHub's identity provider and creates the deploy role (once) |
 | `scripts/push-images.ps1` | Builds both images and pushes them to ECR, tagged with the commit |
 | `infra/aws/deploy.ps1` | Registers the task definitions, creates or updates both services, points the daily schedule at the new revision |
-| `infra/aws/run-ingest.ps1` | Runs the ingestion job once now (`-DaysBack 0` for a full season) |
+| `infra/aws/run-ingest.ps1` | Runs the ingestion job once now (`-DaysBack 0` for a full season; `-FromSeason 1979 -ToSeason 2024` for past seasons) |
 | `infra/aws/schedule.ps1` | Creates or updates the daily 6:30 AM ingestion schedule |
 | `infra/aws/pause.ps1` / `resume.ps1` | Stops or restarts the services, the database and the schedule to save money |
 | `infra/aws/cdn.ps1` | Creates the CloudFront distribution for the domain (once) |
