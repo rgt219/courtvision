@@ -91,7 +91,7 @@ StatMuse-level depth from our own database. Starts after Phase 4 T7; T1 and T2 f
   - Page `/players/:id/vs/:teamId`, with an opponent picker on the player page and a link from each game-log row; 🔁 the team page's "how players have done against us" list moved to T3 (it needs a list endpoint per team)
   - On the player page's game list: "Next: at TOR · career vs TOR 5 GP, 23.4 PTS, 11.4 REB"
   - Later: team vs team all time, and player vs player in games both played
-- ⬜ **T3 Player page, deeper**
+- 🟡 **T3 Player page, deeper** · T3a (season pickers, career table) guide written Dec 17; T3b is the rest
   - Bio card (position, number, age, height, weight, experience), this season vs career cards, latest performance's full line
   - Season pickers on the player, team and leaders pages; career totals and averages (from T1)
   - Splits tab: home/away, wins/losses, by month, by opponent, by days of rest, vs East/West

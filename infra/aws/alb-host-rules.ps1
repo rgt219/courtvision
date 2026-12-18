@@ -33,6 +33,8 @@ function To-JsonFile([string]$name, $value) {
     [IO.File]::WriteAllText($file, (ConvertTo-Json -InputObject $value -Depth 6))
     return "file://$file"
 }
+# PowerShell unrolls a one-item array returned from a function, so callers wrap the
+# result in @( ) to keep it a list: the CLI needs a list of actions.
 function Forward-To([string]$groupArn) {
     return @(@{ Type = "forward"; TargetGroupArn = $groupArn })
 }
@@ -67,13 +69,13 @@ $apiIf = @(
 )
 aws elbv2 create-rule --listener-arn $listener --priority 10 `
     --conditions (To-JsonFile "api-if" $apiIf) `
-    --actions (To-JsonFile "api-then" (Forward-To $apiGroup)) | Out-Null
+    --actions (To-JsonFile "api-then" @(Forward-To $apiGroup)) | Out-Null
 Assert-Ok "api rule"
 
 # ── Priority 20: the web server ──
 aws elbv2 create-rule --listener-arn $listener --priority 20 `
     --conditions (To-JsonFile "web-if" @(Host-Is $Domain)) `
-    --actions (To-JsonFile "web-then" (Forward-To $webGroup)) | Out-Null
+    --actions (To-JsonFile "web-then" @(Forward-To $webGroup)) | Out-Null
 Assert-Ok "web rule"
 
 # ── Default: everything else gets a plain 404 ──
