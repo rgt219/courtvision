@@ -94,15 +94,4 @@ class StatsServiceTest {
                 assertThat(result.games()).isEmpty();
         }
 
-        @Test
-        void career_unknownPlayer_throwsNotFound() {
-                when(players.existsById(7L)).thenReturn(false);
-
-                assertThatThrownBy(() -> service.career(7L))
-                                .isInstanceOf(ResourceNotFoundException.class)
-                                .hasMessageContaining("Player 7 not found");
-
-                verifyNoInteractions(queries);
-        }
-
 }

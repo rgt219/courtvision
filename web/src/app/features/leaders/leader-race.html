@@ -6,7 +6,7 @@
   <a
     class="more"
     [routerLink]="['/leaders/table']"
-    [queryParams]="tableQuery()"
+    [queryParams]="{ sort: category().column.toLowerCase() }"
     [attr.aria-label]="'Full table, sorted by ' + category().label"
   >
     Full table
@@ -16,11 +16,7 @@
 @if (rows(); as list) {
   @if (list.length) {
     @let top = list[0];
-    <a
-      class="leader"
-      [routerLink]="['/players', top.playerId]"
-      [queryParams]="seasonQuery()"
-    >
+    <a class="leader" [routerLink]="['/players', top.playerId]">
       <span class="crown" aria-hidden="true">1</span>
       <span class="leader-text">
         <span class="leader-name font-display">{{ top.name }}</span>
@@ -51,7 +47,7 @@
     <ol class="race">
       @for (row of list; track row.playerId; let i = $index) {
         <li [style.--color]="colorOf(row.team)" [style.--share]="shares()[i]" [style.--i]="i">
-          <a [routerLink]="['/players', row.playerId]" [queryParams]="seasonQuery()">
+          <a [routerLink]="['/players', row.playerId]">
             <span class="place">{{ row.rank }}</span>
             <span class="name">{{ row.name }}</span>
             <span class="value">{{ format(row.value) }}</span>

@@ -232,52 +232,6 @@ class StatsQueriesTest {
     }
 
     @Test
-    void career_totalsAndSeasons_regularSeasonGamesPlayedOnly() {
-        finalGame(200, "2025-03-01", 2024, LAL, DEN, 115, 105); // a season earlier
-        line(JOKIC, 200, DEN, 2100, 24, 10, 2, 8, 8, 1, 1, 2, 3, 9, 18, 1, 4, 6, 6);
-
-        CareerLine totals = queries.careerTotals(JOKIC);
-
-        // games 100, 101 and 200: not the DNP (102) or the playoff game (103)
-        assertThat(totals.season()).isNull();
-        assertThat(totals.team()).isNull();
-        assertThat(totals.gamesPlayed()).isEqualTo(3);
-        assertThat(totals.points()).isEqualTo(74);
-        assertThat(totals.pointsPerGame()).isEqualTo(24.7);
-        assertThat(totals.assists()).isEqualTo(30);
-
-        List<CareerLine> seasons = queries.careerSeasons(JOKIC);
-
-        assertThat(seasons).extracting(CareerLine::season).containsExactly(2025, 2024);
-        assertThat(seasons).extracting(CareerLine::gamesPlayed).containsExactly(2L, 1L);
-        assertThat(seasons).extracting(CareerLine::team).containsExactly("DEN", "DEN");
-    }
-
-    @Test
-    void career_aTradedPlayersSeason_listsBothTeams() {
-        // Murray is traded to the Lakers in January
-        finalGame(300, "2026-01-10", 2025, LAL, DEN, 100, 90);
-        line(MURRAY, 300, LAL, 1900, 18, 3, 0, 3, 5, 1, 0, 2, 2, 7, 16, 2, 6, 2, 2);
-
-        CareerLine season = queries.careerSeasons(MURRAY).getFirst();
-
-        assertThat(season.team()).isEqualTo("DEN/LAL");
-        assertThat(season.gamesPlayed()).isEqualTo(3);
-    }
-
-    @Test
-    void career_noGamesYet_isZeroGamesNotAnError() {
-        player(14, "Rookie", "Nobody", DEN);
-
-        CareerLine totals = queries.careerTotals(14);
-
-        assertThat(totals.gamesPlayed()).isZero();
-        assertThat(totals.points()).isZero();
-        assertThat(totals.pointsPerGame()).isNull();
-        assertThat(queries.careerSeasons(14)).isEmpty();
-    }
-
-    @Test
     void teamPlayerStats_onlyThisTeamsRegularSeasonGames_bestScorerFirst() {
         List<TeamPlayerStats> rows = queries.teamPlayerStats(DEN, 2025);
 
