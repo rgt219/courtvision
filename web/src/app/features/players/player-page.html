@@ -23,6 +23,7 @@
           @if (draft()) {
             <p class="text-sm text-mist">{{ draft() }}</p>
           }
+          <cv-season-picker class="mt-4" [season]="season()" [seasons]="playedSeasons()" />
         </div>
       </div>
     </header>
@@ -55,8 +56,19 @@
       <div class="panel text-center" animate.enter="rise">
         <p class="font-display text-xl font-bold">No games in {{ seasonText() }}</p>
         <p class="mt-2 text-mist">
-          He hasn't played a regular-season game this season, so there are no stats to show yet.
+          He didn't play a regular-season game in {{ seasonText() }}, so there are no stats to
+          show for it.
         </p>
+        @if (lastSeason(); as last) {
+          @if (last !== season()) {
+            <a
+              class="mt-5 inline-block rounded-full bg-ball-500 px-5 py-2 font-semibold text-ink-950"
+              [routerLink]="[]"
+              [queryParams]="seasonQuery(last)"
+              >See his last season, {{ seasonLabel(last) }}</a
+            >
+          }
+        }
       </div>
     } @else {
       <!-- 1. The headline numbers -->
@@ -152,7 +164,16 @@
         <div class="skeleton h-64" aria-busy="true" aria-label="Loading game log"></div>
       }
     }
-    <!-- 5. Head-to-head: his career against any team -->
+    <!-- 5. Every season he played -->
+    @if (career.hasValue() && career.value().seasons.length > 0) {
+      <div class="panel">
+        <h2 class="mb-3 font-display text-lg font-bold">Career · regular season</h2>
+        <cv-career-table [career]="career.value()" [season]="season()" />
+      </div>
+    } @else if (career.error()) {
+      <cv-section-error message="Couldn't load his career" (retry)="career.reload()" />
+    }
+    <!-- 6. Head-to-head: his career against any team -->
     @if (profile()) {
       <div class="panel">
         <div class="flex flex-wrap items-end justify-between gap-4">

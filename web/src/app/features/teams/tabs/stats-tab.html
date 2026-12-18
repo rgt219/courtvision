@@ -37,7 +37,12 @@
         @for (row of rows(); track row.playerId) {
           <tr>
             <th scope="row" class="text-left">
-              <a class="player" [routerLink]="['/players', row.playerId]">{{ row.playerName }}</a>
+              <a
+                class="player"
+                [routerLink]="['/players', row.playerId]"
+                queryParamsHandling="preserve"
+                >{{ row.playerName }}</a
+              >
               <span class="ml-1.5 text-xs text-mist">{{ row.position ?? '' }}</span>
             </th>
             @for (column of columns; track column.key) {

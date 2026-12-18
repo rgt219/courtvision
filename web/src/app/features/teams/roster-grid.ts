@@ -9,7 +9,11 @@ import { Player } from '../../core/api/models';
     <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       @for (player of players(); track player.id; let i = $index) {
         <li animate.enter="rise" [style.--i]="i">
-          <a class="player" [routerLink]="['/players', player.id]">
+          <a
+            class="player"
+            [routerLink]="['/players', player.id]"
+            queryParamsHandling="preserve"
+          >
             <span class="jersey font-display" aria-hidden="true"
               >{{ player.jerseyNumber ?? '–' }}
             </span>

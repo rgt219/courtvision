@@ -50,7 +50,6 @@ line"
                   >{{ row.line.opponent }}</a
                 >
               </td>
-              <td class="text-left">{{ row.line.home ? 'vs' : '@' }} {{ row.line.opponent }}</td>
               <td>{{ minutesLabel(row.line.minutes) }}</td>
               <td class="font-semibold">{{ row.line.pts ?? '–' }}</td>
               <td>{{ row.line.reb ?? '–' }}</td>

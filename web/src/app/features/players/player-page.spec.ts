@@ -4,6 +4,8 @@ import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import {
+  Career,
+  CareerLine,
   Game,
   GameLogLine,
   HeadToHead,
@@ -174,6 +176,32 @@ const VS_LAL: HeadToHead = {
   seasons: [],
   games: [],
 };
+function careerLine(season: number | null, games: number, pts: number): CareerLine {
+  return {
+    season,
+    team: season === null ? null : 'DEN',
+    gamesPlayed: games,
+    points: Math.round(games * pts),
+    rebounds: games * 12,
+    assists: games * 9,
+    minutesPerGame: 34.6,
+    pointsPerGame: pts,
+    reboundsPerGame: 12.0,
+    assistsPerGame: 9.0,
+    stealsPerGame: 1.4,
+    blocksPerGame: 0.7,
+    fieldGoalPct: 57.9,
+    threePointPct: 35.4,
+    freeThrowPct: 82.1,
+    trueShootingPct: 65.0,
+  };
+}
+/** Two seasons: last season and this one. */
+const CAREER: Career = {
+  playerId: 246,
+  totals: careerLine(null, 73, 28.1),
+  seasons: [careerLine(DEFAULT_SEASON, 3, 29.3), careerLine(DEFAULT_SEASON - 1, 70, 28.0)],
+};
 const NOT_FOUND = { status: 404, statusText: 'Not Found' };
 describe('PlayerPage', () => {
   let http: HttpTestingController;
@@ -193,18 +221,23 @@ describe('PlayerPage', () => {
     await new Promise((resolve) => setTimeout(resolve));
     TestBed.tick();
   }
-  function create(id: number) {
+  /** `season` plays the part of ?season= in the URL. */
+  function create(id: number, season?: number) {
     const fixture = TestBed.createComponent(PlayerPage);
     fixture.componentRef.setInput('id', id);
+    if (season !== undefined) {
+      fixture.componentRef.setInput('season', season);
+    }
     TestBed.tick();
     return fixture;
   }
 
   const seasonRequestFor =
-    (url: string) => (r: { url: string; params: { get(name: string): string | null } }) =>
-      r.url === url && r.params.get('season') === String(DEFAULT_SEASON);
-  const seasonRequest = (id: number, path: string) =>
-    seasonRequestFor(`/api/v1/players/${id}/${path}`);
+    (url: string, season = DEFAULT_SEASON) =>
+    (r: { url: string; params: { get(name: string): string | null } }) =>
+      r.url === url && r.params.get('season') === String(season);
+  const seasonRequest = (id: number, path: string, season = DEFAULT_SEASON) =>
+    seasonRequestFor(`/api/v1/players/${id}/${path}`, season);
   const scheduleRequest = seasonRequestFor('/api/v1/teams/8/games');
   /**
    * Once the player is in, the head-to-head panel asks for his team's schedule and the
@@ -220,12 +253,16 @@ describe('PlayerPage', () => {
     }
     await fixture.whenStable();
   }
-  async function respondWithEverything(fixture: ReturnType<typeof create>) {
+  async function respondWithEverything(
+    fixture: ReturnType<typeof create>,
+    season = DEFAULT_SEASON,
+  ) {
     http.expectOne('/api/v1/players/246').flush(JOKIC);
-    http.expectOne(seasonRequest(246, 'season-averages')).flush(AVERAGES);
-    http.expectOne(seasonRequest(246, 'advanced')).flush(ADVANCED);
-    http.expectOne(seasonRequest(246, 'impact')).flush(IMPACT);
-    http.expectOne(seasonRequest(246, 'game-log')).flush(LOG);
+    http.expectOne('/api/v1/players/246/career').flush(CAREER);
+    http.expectOne(seasonRequest(246, 'season-averages', season)).flush(AVERAGES);
+    http.expectOne(seasonRequest(246, 'advanced', season)).flush(ADVANCED);
+    http.expectOne(seasonRequest(246, 'impact', season)).flush(IMPACT);
+    http.expectOne(seasonRequest(246, 'game-log', season)).flush(LOG);
     await respondToHeadToHead(fixture, SCHEDULE);
   }
   it('shows the hero, impact tiers and the game log', async () => {
@@ -252,6 +289,24 @@ describe('PlayerPage', () => {
     expect(next.textContent).toContain('Next: at LAL');
     expect(next.textContent).toContain('Career vs LAL: 12 GP · 23.4 PTS · 11.4 REB');
   });
+  it('shows every season he played, with the one shown highlighted', async () => {
+    const fixture = create(246);
+    await respondWithEverything(fixture);
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelectorAll('cv-career-table tbody tr')).toHaveLength(2);
+    expect(el.querySelector('cv-career-table tr.shown')?.textContent).toContain(
+      seasonLabel(DEFAULT_SEASON),
+    );
+    expect(el.querySelector('cv-career-table tfoot')?.textContent).toContain('28.1');
+  });
+  it('asks for the season in the URL, and says which one it shows', async () => {
+    const fixture = create(246, 2019);
+    await respondWithEverything(fixture, 2019);
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.textContent).toContain('Impact · 2019-20');
+    const picker = el.querySelector('cv-season-picker select') as HTMLSelectElement;
+    expect(picker.options[picker.selectedIndex].textContent?.trim()).toBe('2019-20');
+  });
   it('puts the player name in the browser tab', async () => {
     const fixture = create(246);
     await respondWithEverything(fixture);
@@ -260,6 +315,7 @@ describe('PlayerPage', () => {
   it('shows a friendly message for an unknown player', async () => {
     const fixture = create(999);
     http.expectOne('/api/v1/players/999').flush(null, NOT_FOUND);
+    http.expectOne('/api/v1/players/999/career').flush(null, NOT_FOUND);
     for (const path of ['season-averages', 'advanced', 'impact', 'game-log']) {
       http.expectOne(seasonRequest(999, path)).flush(null, NOT_FOUND);
     }
@@ -268,9 +324,13 @@ describe('PlayerPage', () => {
       'No player with that ID',
     );
   });
-  it('shows one calm "no games" card for a player who has not played this season', async () => {
+  it('shows one calm "no games" card, with a link to his last season', async () => {
     const fixture = create(246);
     http.expectOne('/api/v1/players/246').flush(JOKIC);
+    // He hasn't played this season; his last season was the one before
+    http
+      .expectOne('/api/v1/players/246/career')
+      .flush({ ...CAREER, seasons: [CAREER.seasons[1]] });
     http.expectOne(seasonRequest(246, 'season-averages')).flush(null, NOT_FOUND);
     http.expectOne(seasonRequest(246, 'advanced')).flush(null, NOT_FOUND);
     http.expectOne(seasonRequest(246, 'impact')).flush(null, NOT_FOUND);
@@ -280,10 +340,14 @@ describe('PlayerPage', () => {
     expect(el.textContent).toContain(`No games in ${seasonLabel(DEFAULT_SEASON)}`);
     expect(el.querySelector('cv-section-error')).toBeNull();
     expect(el.querySelector('cv-game-log-table')).toBeNull();
+    const links = [...el.querySelectorAll('a')];
+    const last = links.find((a) => a.textContent?.includes('last season'));
+    expect(last?.getAttribute('href')).toBe(`/?season=${DEFAULT_SEASON - 1}`);
   });
   it('keeps the rest of the page when only the game log fails', async () => {
     const fixture = create(246);
     http.expectOne('/api/v1/players/246').flush(JOKIC);
+    http.expectOne('/api/v1/players/246/career').flush(CAREER);
     http.expectOne(seasonRequest(246, 'season-averages')).flush(AVERAGES);
     http.expectOne(seasonRequest(246, 'advanced')).flush(ADVANCED);
     http.expectOne(seasonRequest(246, 'impact')).flush(IMPACT);

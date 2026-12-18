@@ -80,7 +80,11 @@
               <b class="font-display">{{ game.date | date: 'd' }}</b>
               <small>{{ game.date | date: 'EEE' }}</small>
             </span>
-            <a class="opponent" [routerLink]="['/teams', game.opponent.id]">
+            <a
+              class="opponent"
+              [routerLink]="['/teams', game.opponent.id]"
+              queryParamsHandling="preserve"
+            >
               <span
                 class="badge"
                 [style.background]="colorsOf(game.opponent.abbreviation).primary"

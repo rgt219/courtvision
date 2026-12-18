@@ -25,6 +25,7 @@
             {{ store.team.value().conference }} · {{ store.team.value().division }} ·
             {{ store.seasonText() }} season
           </p>
+          <cv-season-picker class="mt-4" [season]="store.season()" />
         </div>
       </div>
       <div class="record">
@@ -46,6 +47,7 @@
         <a
           class="tab"
           [routerLink]="tab.path"
+          queryParamsHandling="preserve"
           routerLinkActive="active"
           [routerLinkActiveOptions]="{ exact: true }"
           ariaCurrentWhenActive="page"
