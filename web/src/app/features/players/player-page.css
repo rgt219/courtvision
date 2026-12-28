@@ -85,6 +85,15 @@
 .team-chip:hover {
   background: color-mix(in oklab, var(--team) 35%, transparent);
 }
+/* The paragraph written from the numbers */
+.summary {
+  max-width: 48rem;
+  font-size: 1.05rem;
+  line-height: 1.7;
+  color: var(--color-chalk);
+  border-left: 3px solid var(--team, var(--color-ball-500));
+  padding-left: 1rem;
+}
 .panel {
   padding: 1.25rem;
   border-radius: 1.25rem;

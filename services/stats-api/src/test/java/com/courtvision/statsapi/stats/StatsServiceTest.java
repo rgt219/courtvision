@@ -118,4 +118,15 @@ class StatsServiceTest {
                 assertThat(service.career(7L).teams()).containsExactly(den);
         }
 
+        @Test
+        void splits_unknownPlayer_throwsNotFound() {
+                when(players.existsById(7L)).thenReturn(false);
+
+                assertThatThrownBy(() -> service.splits(7L, 2025))
+                                .isInstanceOf(ResourceNotFoundException.class)
+                                .hasMessageContaining("Player 7 not found");
+
+                verifyNoInteractions(queries);
+        }
+
 }

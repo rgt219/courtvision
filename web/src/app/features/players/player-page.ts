@@ -7,12 +7,15 @@ import { bioRows } from '../../core/players/bio';
 import { latestLine } from '../../core/players/latest-game';
 import { bannerTeams } from '../../core/players/season-team';
 import { compareToCareer } from '../../core/players/season-vs-career';
+import { SPLIT_TABS, SplitTab, linesFor } from '../../core/players/splits';
+import { summaryParagraph } from '../../core/players/summary';
 import { bioLine, draftLine } from '../../core/players/bio';
 import { DEFAULT_SEASON, seasonLabel, parseSeason, seasonQuery } from '../../core/season';
 import { readableTextOn, teamColors } from '../../core/teams/team-colors';
 import { PercentBar } from '../../shared/ui/percent-bar';
 import { SectionError } from '../../shared/ui/section-error';
 import { SeasonPicker } from '../../shared/ui/season-picker';
+import { SegmentedControl } from '../../shared/ui/segmented-control';
 import { StatTile } from '../../shared/ui/stat-tile';
 import { BioCard } from './bio-card';
 import { CareerTable } from './career-table';
@@ -22,6 +25,7 @@ import { ImpactCard } from './impact-card';
 import { LatestGameCard } from './latest-game-card';
 import { OpponentPicker } from './opponent-picker';
 import { SeasonVsCareerCard } from './season-vs-career-card';
+import { SplitsTable } from './splits-table';
 import { Seo } from '../../core/seo/seo';
 import { TeamsApi } from '../../core/api/teams-api';
 import { localIsoDate, nextGame } from '../../core/games/next-game';
@@ -45,6 +49,8 @@ import { careerLine } from '../../core/players/head-to-head';
     BioCard,
     SeasonVsCareerCard,
     LatestGameCard,
+    SegmentedControl,
+    SplitsTable,
   ],
   templateUrl: './player-page.html',
   styleUrl: './player-page.css',
@@ -62,6 +68,7 @@ export class PlayerPage {
   protected readonly impact = this.api.impact(this.id, this.season);
   protected readonly gameLog = this.api.gameLog(this.id, this.season);
   protected readonly career = this.api.career(this.id);
+  protected readonly splits = this.api.splits(this.id, this.season);
 
   protected readonly notFound = computed(() => isNotFound(this.player.error()));
 
@@ -137,6 +144,26 @@ export class PlayerPage {
   protected readonly latest = computed(() =>
     this.gameLog.hasValue() ? latestLine(this.gameLog.value()) : null,
   );
+  protected readonly splitTabs = SPLIT_TABS;
+  protected readonly splitTab = signal<SplitTab>('Venue');
+  protected readonly splitLines = computed(() =>
+    this.splits.hasValue() ? linesFor(this.splits.value(), this.splitTab()) : [],
+  );
+  /** The paragraph above the tiles; null until his averages load. */
+  protected readonly summary = computed(() => {
+    const averages = this.stats();
+    if (!averages) {
+      return null;
+    }
+    return summaryParagraph({
+      name: this.fullName(),
+      seasonText: this.seasonText(),
+      current: this.isCurrent(),
+      averages,
+      comparison: this.comparison(),
+      splits: this.splits.hasValue() ? this.splits.value() : [],
+    });
+  });
   protected readonly pointsHint = computed(() => {
     const per36 = this.stats()?.pointsPer36;
     return per36 == null ? null : `${per36.toFixed(1)} per 36 min`;

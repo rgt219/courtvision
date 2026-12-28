@@ -14,6 +14,7 @@ import {
   PlayerImpact,
   SeasonAverages,
   SeasonTeam,
+  SplitLine,
 } from '../../core/api/models';
 import { localIsoDate } from '../../core/games/next-game';
 import { addDays } from '../../core/games/scoreboard';
@@ -50,6 +51,31 @@ const AVERAGES: SeasonAverages = {
   effectiveFgPct: 62.3,
   pointsPer36: 30.0,
 };
+function split(splitGroup: SplitLine['splitGroup'], label: string, pts: number): SplitLine {
+  return {
+    splitGroup,
+    label,
+    sortOrder: 0,
+    gamesPlayed: 3,
+    wins: 2,
+    losses: 1,
+    minutesPerGame: 35.0,
+    pointsPerGame: pts,
+    reboundsPerGame: 12.0,
+    assistsPerGame: 10.0,
+    fieldGoalPct: 58.0,
+    threePointPct: 41.0,
+    freeThrowPct: 80.0,
+    trueShootingPct: 66.0,
+  };
+}
+/** Home and away, and two months. */
+const SPLITS: SplitLine[] = [
+  split('location', 'Home', 32.5),
+  split('location', 'Away', 26.1),
+  split('month', 'October', 27.0),
+  split('month', 'November', 31.6),
+];
 const ADVANCED: PlayerAdvanced = {
   gamesPlayed: 3,
   usagePct: 30.2,
@@ -298,6 +324,7 @@ describe('PlayerPage', () => {
     http.expectOne(seasonRequest(246, 'advanced', season)).flush(ADVANCED);
     http.expectOne(seasonRequest(246, 'impact', season)).flush(IMPACT);
     http.expectOne(seasonRequest(246, 'game-log', season)).flush(LOG);
+    http.expectOne(seasonRequest(246, 'splits', season)).flush(SPLITS);
     await respondToHeadToHead(fixture, SCHEDULE);
   }
   it('shows the hero, impact tiers and the game log', async () => {
@@ -394,6 +421,33 @@ describe('PlayerPage', () => {
     expect(el.querySelector('.jersey')?.textContent?.trim()).toBe('BKN');
     expect(el.querySelector('.watermark')?.textContent?.trim()).toBe('BKN');
   });
+  it('writes a summary paragraph from his numbers', async () => {
+    const fixture = create(246);
+    await respondWithEverything(fixture);
+    const text = fixture.nativeElement.querySelector('.summary')?.textContent;
+    expect(text).toContain(
+      'Nikola Jokic is averaging 29.3 points, 12.7 rebounds and 10.3 assists in 3 games',
+    );
+    expect(text).toContain("That's 1.2 points above his career average.");
+    expect(text).toContain('He scores 6.4 more at home (32.5 at home, 26.1 away).');
+    expect(text).toContain('His best month so far is November: 31.6 points in 3 games.');
+  });
+  it('shows his splits, one group at a time', async () => {
+    const fixture = create(246);
+    await respondWithEverything(fixture);
+    const el: HTMLElement = fixture.nativeElement;
+    const rows = () => [...el.querySelectorAll('cv-splits-table tbody th')];
+    const labels = () => rows().map((th) => th.textContent?.trim());
+    expect(labels()).toEqual(['Home', 'Away']);
+    // the best scoring line is marked
+    const best = el.querySelector('cv-splits-table tr.best th');
+    expect(best?.textContent?.trim()).toBe('Home');
+    const tabs = [...el.querySelectorAll<HTMLButtonElement>('cv-segmented-control button')];
+    const month = tabs.find((button) => button.textContent?.trim() === 'Month');
+    month!.click();
+    await fixture.whenStable();
+    expect(labels()).toEqual(['October', 'November']);
+  });
   it('puts the player name in the browser tab', async () => {
     const fixture = create(246);
     await respondWithEverything(fixture);
@@ -403,7 +457,7 @@ describe('PlayerPage', () => {
     const fixture = create(999);
     http.expectOne('/api/v1/players/999').flush(null, NOT_FOUND);
     http.expectOne('/api/v1/players/999/career').flush(null, NOT_FOUND);
-    for (const path of ['season-averages', 'advanced', 'impact', 'game-log']) {
+    for (const path of ['season-averages', 'advanced', 'impact', 'game-log', 'splits']) {
       http.expectOne(seasonRequest(999, path)).flush(null, NOT_FOUND);
     }
     await fixture.whenStable();
@@ -422,6 +476,7 @@ describe('PlayerPage', () => {
     http.expectOne(seasonRequest(246, 'advanced')).flush(null, NOT_FOUND);
     http.expectOne(seasonRequest(246, 'impact')).flush(null, NOT_FOUND);
     http.expectOne(seasonRequest(246, 'game-log')).flush([]);
+    http.expectOne(seasonRequest(246, 'splits')).flush([]);
     await respondToHeadToHead(fixture, []);
     const el: HTMLElement = fixture.nativeElement;
     expect(el.textContent).toContain(`No games in ${seasonLabel(DEFAULT_SEASON)}`);
@@ -441,6 +496,7 @@ describe('PlayerPage', () => {
     http
       .expectOne(seasonRequest(246, 'game-log'))
       .flush(null, { status: 500, statusText: 'ServerError' });
+    http.expectOne(seasonRequest(246, 'splits')).flush(SPLITS);
     await respondToHeadToHead(fixture, []);
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelector('cv-section-error')?.textContent).toContain(

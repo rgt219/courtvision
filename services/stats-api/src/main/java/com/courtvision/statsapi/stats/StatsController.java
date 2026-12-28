@@ -101,4 +101,14 @@ public class StatsController {
         return statsService.teamPlayerStats(id, season);
     }
 
+    @Operation(summary = "A player's splits for a season", description = "Regular-season averages split six ways: home/away, wins/losses, "
+            + "by month, by days of rest (since his previous game), by the "
+            + "opponent's conference and by opponent.")
+    @GetMapping("/players/{id}/splits")
+    public List<SplitLine> splits(
+            @PathVariable @Positive Long id,
+            @RequestParam(defaultValue = Seasons.CURRENT_TEXT) @Min(1946) @Max(2100) int season) {
+        return statsService.splits(id, season);
+    }
+
 }

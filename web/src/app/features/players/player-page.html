@@ -80,7 +80,11 @@
         }
       </div>
     } @else {
-      <!-- 1. The headline numbers -->
+      <!-- 1. The short version, written from the numbers -->
+      @if (summary(); as text) {
+        <p class="summary" animate.enter="rise">{{ text }}</p>
+      }
+      <!-- 2. The headline numbers -->
       @if (averages.error()) {
         <cv-section-error message="Couldn't load season averages" (retry)="averages.reload()" />
       } @else {
@@ -100,7 +104,7 @@
           />
         </div>
       }
-      <!-- 2. This season against his career, and his latest game -->
+      <!-- 3. This season against his career, and his latest game -->
       <div class="grid gap-4 lg:grid-cols-2">
         <div class="panel">
           <h2 class="mb-3 font-display text-lg font-bold">{{ seasonText() }} vs career</h2>
@@ -125,7 +129,7 @@
           }
         </div>
       </div>
-      <!-- 3. Impact -->
+      <!-- 4. Impact -->
       <div class="panel">
         <h2 class="font-display text-lg font-bold">Impact · {{ seasonText() }}</h2>
         <div class="mt-5">
@@ -140,7 +144,7 @@
           }
         </div>
       </div>
-      <!-- 4. Shooting and role, side by side -->
+      <!-- 5. Shooting and role, side by side -->
       <div class="grid gap-4 lg:grid-cols-2">
         <div class="panel">
           <h2 class="font-display text-lg font-bold">Shooting</h2>
@@ -177,7 +181,7 @@
           }
         </div>
       </div>
-      <!-- 5. Game by game -->
+      <!-- 6. Game by game -->
       @if (gameLog.hasValue()) {
         <div class="panel">
           <div class="flex flex-wrap items-baseline justify-between gap-4">
@@ -197,8 +201,36 @@
       } @else {
         <div class="skeleton h-64" aria-busy="true" aria-label="Loading game log"></div>
       }
+      <!-- 7. Splits: one group at a time -->
+      <div class="panel">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <h2 class="font-display text-lg font-bold">Splits · {{ seasonText() }}</h2>
+          <div class="max-w-full overflow-x-auto">
+            <cv-segmented-control
+              label="Split by"
+              [options]="splitTabs"
+              [(value)]="splitTab"
+            />
+          </div>
+        </div>
+        @if (splits.error()) {
+          <cv-section-error
+            class="mt-4"
+            message="Couldn't load his splits"
+            (retry)="splits.reload()"
+          />
+        } @else if (splits.hasValue()) {
+          <cv-splits-table
+            class="mt-4"
+            [lines]="splitLines()"
+            [caption]="'His ' + seasonText() + ' averages by ' + splitTab().toLowerCase()"
+          />
+        } @else {
+          <div class="skeleton mt-4 h-40" aria-busy="true" aria-label="Loading splits"></div>
+        }
+      </div>
     }
-    <!-- 6. Every season he played -->
+    <!-- 8. Every season he played -->
     @if (career.hasValue() && career.value().seasons.length > 0) {
       <div class="panel">
         <h2 class="mb-3 font-display text-lg font-bold">Career · regular season</h2>
@@ -207,7 +239,7 @@
     } @else if (career.error()) {
       <cv-section-error message="Couldn't load his career" (retry)="career.reload()" />
     }
-    <!-- 7. Head-to-head: his career against any team -->
+    <!-- 9. Head-to-head: his career against any team -->
     @if (profile()) {
       <div class="panel">
         <div class="flex flex-wrap items-end justify-between gap-4">

@@ -356,3 +356,22 @@ export interface SeasonTeam {
   fullName: string;
   gamesPlayed: number;
 }
+
+export type SplitGroup = 'location' | 'result' | 'month' | 'rest' | 'conference' | 'opponent';
+
+export interface SplitLine {
+  splitGroup: string;
+  label: string;
+  sortOrder: number;
+  gamesPlayed: number;
+  wins: number;
+  losses: number;
+  minutesPerGame: number | null;
+  pointsPerGame: number | null;
+  reboundsPerGame: number | null;
+  assistsPerGame: number | null;
+  fieldGoalPct: number | null;
+  threePointPct: number | null;
+  freeThrowPct: number | null;
+  trueShootingPct: number | null;
+}

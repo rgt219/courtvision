@@ -333,6 +333,69 @@ class StatsQueriesTest {
                 .containsExactly((short) 2, (short) 6, (short) 8, (short) 10);
     }
 
+    /** The lines of one split group, in the order the query returned them. */
+    private static List<SplitLine> group(List<SplitLine> lines, String group) {
+        return lines.stream().filter(line -> line.splitGroup().equals(group)).toList();
+    }
+
+    @Test
+    void splits_homeAndAway_winsAndLosses() {
+        score(100, 120, 110); // DEN beat LAL at home: 30 points
+        score(101, 112, 104); // lost at BOS: 20 points
+
+        List<SplitLine> splits = queries.splits(JOKIC, 2025);
+
+        List<SplitLine> location = group(splits, "location");
+        assertThat(location).extracting(SplitLine::label).containsExactly("Home", "Away");
+        assertThat(location).extracting(SplitLine::pointsPerGame).containsExactly(30.0, 20.0);
+        assertThat(location.getFirst().wins()).isEqualTo(1);
+        assertThat(location.getFirst().losses()).isZero();
+        List<SplitLine> result = group(splits, "result");
+        assertThat(result).extracting(SplitLine::label).containsExactly("Wins", "Losses");
+        assertThat(result).extracting(SplitLine::gamesPlayed).containsExactly(1L, 1L);
+    }
+
+    @Test
+    void splits_byMonth_inSeasonOrder_andByDaysOfRest() {
+        finalGame(104, "2025-11-03", 2025, DEN, BOS, 115, 100); // 9 days after Oct 24
+        line(JOKIC, 104, DEN, 2000, 25, 10, 2, 8, 9, 1, 1, 2, 2, 9, 17, 1, 3, 6, 7);
+        finalGame(105, "2025-11-04", 2025, LAL, DEN, 99, 101); // the next night
+        line(JOKIC, 105, DEN, 2100, 35, 11, 3, 8, 7, 2, 0, 3, 3, 13, 22, 2, 5, 7, 8);
+
+        List<SplitLine> splits = queries.splits(JOKIC, 2025);
+
+        List<SplitLine> month = group(splits, "month");
+        assertThat(month).extracting(SplitLine::label).containsExactly("October", "November");
+        assertThat(month).extracting(SplitLine::pointsPerGame).containsExactly(25.0, 30.0);
+        // Oct 22 has no game before it; Oct 24 is one day after; Nov 3 nine; Nov 4 none
+        List<SplitLine> rest = group(splits, "rest");
+        assertThat(rest).extracting(SplitLine::label)
+                .containsExactly("Back-to-back", "1 day", "3+ days");
+        assertThat(rest).extracting(SplitLine::pointsPerGame).containsExactly(35.0, 20.0, 25.0);
+    }
+
+    @Test
+    void splits_byConferenceAndOpponent_andNoResultWithoutAScore() {
+        jdbc.sql("UPDATE team SET conference = 'West' WHERE id IN (1, 2)").update();
+        jdbc.sql("UPDATE team SET conference = 'East' WHERE id = 3").update();
+
+        List<SplitLine> splits = queries.splits(JOKIC, 2025);
+
+        assertThat(group(splits, "conference")).extracting(SplitLine::label)
+                .containsExactly("vs East", "vs West");
+        assertThat(group(splits, "opponent")).extracting(SplitLine::label)
+                .containsExactly("BOS", "LAL");
+        // the seed games have no final score: neither a win nor a loss
+        assertThat(group(splits, "result")).isEmpty();
+        assertThat(splits).extracting(SplitLine::splitGroup).containsSubsequence(
+                "location", "month", "rest", "conference", "opponent");
+    }
+
+    @Test
+    void splits_anotherSeason_isEmpty() {
+        assertThat(queries.splits(JOKIC, 2019)).isEmpty();
+    }
+
     @Test
     void teamPlayerStats_onlyThisTeamsRegularSeasonGames_bestScorerFirst() {
         List<TeamPlayerStats> rows = queries.teamPlayerStats(DEN, 2025);

@@ -77,9 +77,15 @@ public class StatsService {
                 queries.careerSeasons(playerId), queries.careerTeams(playerId));
     }
 
+    public List<SplitLine> splits(Long playerId, int season) {
+        requirePlayer(playerId);
+        return queries.splits(playerId, season);
+    }
+
     private void requirePlayer(Long playerId) {
         if (!players.existsById(playerId)) {
             throw new ResourceNotFoundException("Player", playerId);
         }
     }
+
 }

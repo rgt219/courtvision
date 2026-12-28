@@ -278,6 +278,75 @@ public class StatsQueries {
       ORDER BY g.season DESC, gamesPlayed DESC, MAX(g.game_date) DESC
       """;
 
+  private static final String SPLITS = """
+      WITH games AS (
+      SELECT g.game_date,
+      g.home_team_id = s.team_id AS home,
+      (CASE WHEN g.home_team_id = s.team_id THEN g.home_team_score
+      ELSE g.visitor_team_score END)
+      > (CASE WHEN g.home_team_id = s.team_id THEN g.visitor_team_score
+      ELSE g.home_team_score END) AS won,
+      DATEDIFF(g.game_date, LAG(g.game_date) OVER (ORDER BY g.game_date)) - 1
+      AS rest,
+      opp.abbreviation AS opponent,
+      opp.conference AS conference,
+      s.seconds_played, s.pts, s.reb, s.ast,
+      s.fgm, s.fga, s.fg3m, s.fg3a, s.ftm, s.fta
+      FROM player_game_stats s
+      JOIN game g ON g.id = s.game_id
+      JOIN team opp ON opp.id = CASE WHEN g.home_team_id = s.team_id
+      THEN g.visitor_team_id ELSE g.home_team_id END
+      WHERE s.player_id = :playerId
+      AND g.season = :season
+      AND g.postseason = FALSE
+      AND s.seconds_played > 0
+      ),
+      tagged AS (
+      SELECT 'location' AS grp,
+      CASE WHEN home THEN 'Home' ELSE 'Away' END AS label,
+      CASE WHEN home THEN 1 ELSE 2 END AS sortOrder,
+      games.*
+      FROM games
+      UNION ALL
+      SELECT 'result', CASE WHEN won THEN 'Wins' ELSE 'Losses' END,
+      CASE WHEN won THEN 1 ELSE 2 END, games.*
+      FROM games WHERE won IS NOT NULL
+      UNION ALL
+      SELECT 'month', MONTHNAME(game_date), (MONTH(game_date) + 2) % 12, games.*
+      FROM games
+      UNION ALL
+      SELECT 'rest',
+      CASE WHEN rest = 0 THEN 'Back-to-back' WHEN rest = 1 THEN '1 day'
+      WHEN rest = 2 THEN '2 days' ELSE '3+ days' END,
+      LEAST(rest, 3), games.*
+      FROM games WHERE rest IS NOT NULL
+      UNION ALL
+      SELECT 'conference', CONCAT('vs ', conference),
+      CASE WHEN conference = 'East' THEN 1 ELSE 2 END, games.*
+      FROM games WHERE conference IS NOT NULL
+      UNION ALL
+      SELECT 'opponent', opponent, 0, games.*
+      FROM games
+      )
+      SELECT grp AS splitGroup, label, sortOrder,
+      COUNT(*) AS gamesPlayed,
+      COALESCE(SUM(won), 0) AS wins,
+      COALESCE(SUM(NOT won), 0) AS losses,
+      ROUND(SUM(seconds_played) / COUNT(*) / 60, 1) AS minutesPerGame,
+      ROUND(AVG(pts), 1) AS pointsPerGame,
+      ROUND(AVG(reb), 1) AS reboundsPerGame,
+      ROUND(AVG(ast), 1) AS assistsPerGame,
+      ROUND(100 * SUM(fgm) / NULLIF(SUM(fga), 0), 1) AS fieldGoalPct,
+      ROUND(100 * SUM(fg3m) / NULLIF(SUM(fg3a), 0), 1) AS threePointPct,
+      ROUND(100 * SUM(ftm) / NULLIF(SUM(fta), 0), 1) AS freeThrowPct,
+      ROUND(100 * SUM(pts)
+      / NULLIF(2 * (SUM(fga) + 0.44 * SUM(fta)), 0), 1) AS trueShootingPct
+      FROM tagged
+      GROUP BY grp, label, sortOrder
+      ORDER BY FIELD(grp, 'location', 'result', 'month', 'rest', 'conference', 'opponent'),
+      sortOrder, label
+      """;
+
   private final JdbcClient jdbc;
 
   public StatsQueries(JdbcClient jdbc) {
@@ -367,6 +436,14 @@ public class StatsQueries {
     return jdbc.sql(CAREER_TEAMS)
         .param("playerId", playerId)
         .query(SeasonTeam.class)
+        .list();
+  }
+
+  public List<SplitLine> splits(long playerId, int season) {
+    return jdbc.sql(SPLITS)
+        .param("playerId", playerId)
+        .param("season", season)
+        .query(SplitLine.class)
         .list();
   }
 

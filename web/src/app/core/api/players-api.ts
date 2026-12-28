@@ -12,6 +12,7 @@ import {
   PlayerImpact,
   SeasonAverages,
   PlayerMatch,
+  SplitLine,
 } from './models';
 
 @Injectable({ providedIn: 'root' })
@@ -66,5 +67,12 @@ export class PlayersApi {
   }
   career(id: Signal<number>) {
     return httpResource<Career>(() => `${this.base}/${id()}/career`);
+  }
+
+  splits(id: Signal<number>, season: Signal<number> = signal(DEFAULT_SEASON)) {
+    return httpResource<SplitLine[]>(() => ({
+      url: `${this.base}/${id()}/splits`,
+      params: { season: season() },
+    }));
   }
 }
