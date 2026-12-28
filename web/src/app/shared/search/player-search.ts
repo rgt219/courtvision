@@ -1,3 +1,4 @@
+import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
@@ -12,14 +13,15 @@ import {
   switchMap,
 } from 'rxjs';
 
-import { Player } from '../../core/api/models';
+import { PlayerMatch, Team } from '../../core/api/models';
 import { PlayersApi } from '../../core/api/players-api';
 import { highlight } from '../../core/players/highlight';
 import { readableTextOn, teamColors } from '../../core/teams/team-colors';
+import { matchTeam, parseVsQuery, yearsActive } from '../../core/players/search-text';
 
 interface SearchState {
   status: 'idle' | 'loading' | 'done' | 'error';
-  players: Player[];
+  players: PlayerMatch[];
 }
 
 const IDLE: SearchState = { status: 'idle', players: [] };
@@ -39,10 +41,31 @@ export class PlayerSearch {
   private readonly api = inject(PlayersApi);
   private readonly router = inject(Router);
 
+  protected readonly highlight = highlight;
+  protected readonly yearsActive = yearsActive;
+
   protected readonly query = signal('');
   protected readonly focused = signal(false);
 
-  private readonly state$: Observable<SearchState> = toObservable(this.query).pipe(
+  protected readonly vs = computed(() => parseVsQuery(this.query()));
+  /** What to look up: the name half of "bird vs lakers", or all of it. */
+  protected readonly name = computed(() => this.vs()?.player ?? this.query().trim());
+  /** The teams, loaded the first time someone types "vs" (a boolean, so once). */
+  private readonly wantsTeams = computed(() => this.vs() !== null);
+  private readonly teams = httpResource<Team[]>(() =>
+    this.wantsTeams() ? '/api/v1/teams' : undefined,
+  );
+  /** The team after "vs", once it matches one. */
+  protected readonly vsTeam = computed(() => {
+    const vs = this.vs();
+    return vs && this.teams.hasValue() ? matchTeam(this.teams.value(), vs.team) : null;
+  });
+  /** "vs sonics": a team was typed, but none matches it. */
+  protected readonly unknownTeam = computed(
+    () => !!this.vs()?.team && this.teams.hasValue() && this.vsTeam() === null,
+  );
+
+  private readonly state$: Observable<SearchState> = toObservable(this.name).pipe(
     map((q) => q.trim()),
     debounceTime(DEBOUNCE_MS),
 
@@ -50,8 +73,8 @@ export class PlayerSearch {
     switchMap((q) =>
       q.length < MIN_QUERY_LENGTH
         ? of(IDLE)
-        : this.api.search(q).pipe(
-            map((page) => ({ status: 'done', players: page.content })),
+        : this.api.find(q).pipe(
+            map((players) => ({ status: 'done', players })),
             startWith<SearchState>({ status: 'loading', players: [] }),
             catchError(() => of<SearchState>({ status: 'error', players: [] })),
           ),
@@ -62,20 +85,18 @@ export class PlayerSearch {
 
   protected readonly showPanel = computed(
     () =>
-      this.focused() &&
-      this.query().trim().length >= MIN_QUERY_LENGTH &&
-      this.state().status !== 'idle',
+      this.focused() && this.name().length >= MIN_QUERY_LENGTH && this.state().status !== 'idle',
   );
   protected readonly activeOptionId = computed(() => {
     const player = this.state().players[this.activeIndex()];
     return this.showPanel() && player ? `player-option-${player.id}` : null;
   });
-  protected readonly highlight = highlight;
+
   protected onKeydown(event: KeyboardEvent): void {
     const players = this.state().players;
     switch (event.key) {
       case 'ArrowDown':
-        event.preventDefault(); // don't move the text cursor
+        event.preventDefault(); 
         this.activeIndex.update((i) => Math.min(players.length - 1, i + 1));
         break;
       case 'ArrowUp':
@@ -95,15 +116,17 @@ export class PlayerSearch {
     }
   }
 
-  protected choose(player: Player): void {
+  protected choose(player: PlayerMatch): void {
+    const team = this.vsTeam();
     this.query.set('');
-    this.router.navigate(['/players', player.id]);
+    this.router.navigate(team ? ['/players', player.id, 'vs', team.id] : ['/players', player.id]);
   }
-  protected fullName(player: Player): string {
+
+  protected fullName(player: PlayerMatch): string {
     return `${player.firstName} ${player.lastName}`;
   }
-  protected badgeStyle(player: Player): Record<string, string> {
-    const colors = teamColors(player.team?.abbreviation ?? '');
+  protected badgeStyle(player: PlayerMatch): Record<string, string> {
+    const colors = teamColors(player.team ?? '');
     return { background: colors.primary, color: readableTextOn(colors.primary) };
   }
 }

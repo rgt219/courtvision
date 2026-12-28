@@ -4,10 +4,11 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TEAM_TAB_LINKS } from './team.routes';
 import { TeamStore } from './team-store';
 import { Seo } from '../../core/seo/seo';
+import { SeasonPicker } from '../../shared/ui/season-picker';
 @Component({
   providers: [TeamStore],
   selector: 'cv-team-page',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, SeasonPicker],
   templateUrl: './team-page.html',
   styleUrl: './team-page.css',
 })

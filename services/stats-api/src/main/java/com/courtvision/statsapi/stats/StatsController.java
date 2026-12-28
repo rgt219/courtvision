@@ -56,6 +56,13 @@ public class StatsController {
         return statsService.vsTeam(id, teamId);
     }
 
+    @Operation(summary = "A player's regular-season career", description = "Career totals and averages, then a line per season, newest first. "
+            + "A traded player's season lists every team he played for (BKN/HOU).")
+    @GetMapping("/players/{id}/career")
+    public Career career(@PathVariable @Positive Long id) {
+        return statsService.career(id);
+    }
+
     @Operation(summary = "League leaders for a stat", description = "Ranked by per-game average (or TS% for TS), among players with at least "
             + "minGames games. Without minGames, the minimum grows with the season "
             + "(20 once teams have played about 29 games).")

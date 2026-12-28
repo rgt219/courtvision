@@ -302,3 +302,41 @@ export interface HeadToHead {
   seasons: VsTeamLine[];
   games: VsTeamGame[];
 }
+
+export interface CareerLine {
+  season: number | null;
+  team: string | null;
+  gamesPlayed: number;
+  points: number;
+  rebounds: number;
+  assists: number;
+  minutesPerGame: number | null;
+  pointsPerGame: number | null;
+  reboundsPerGame: number | null;
+  assistsPerGame: number | null;
+  stealsPerGame: number | null;
+  blocksPerGame: number | null;
+  fieldGoalPct: number | null;
+  threePointPct: number | null;
+  freeThrowPct: number | null;
+  trueShootingPct: number | null;
+}
+
+export interface Career {
+  playerId: number;
+  totals: CareerLine;
+  seasons: CareerLine[];
+}
+
+export interface PlayerMatch {
+  id: number;
+  firstName: string;
+  lastName: string;
+  position: string | null;
+  jerseyNumber: string | null;
+  teamId: number | null;
+  team: string | null;
+  firstSeason: number | null;
+  lastSeason: number | null;
+  gamesPlayed: number;
+}

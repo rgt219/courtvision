@@ -3,6 +3,7 @@ import { Injectable, Signal, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { DEFAULT_SEASON } from '../season';
 import {
+  Career,
   GameLogLine,
   HeadToHead,
   Page,
@@ -10,12 +11,17 @@ import {
   PlayerAdvanced,
   PlayerImpact,
   SeasonAverages,
+  PlayerMatch,
 } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class PlayersApi {
   private readonly http = inject(HttpClient);
   private readonly base = '/api/v1/players';
+
+  find(text: string, limit = 8): Observable<PlayerMatch[]> {
+    return this.http.get<PlayerMatch[]>(`${this.base}/find`, { params: { q: text, limit } });
+  }
 
   search(query: string, limit = 8): Observable<Page<Player>> {
     return this.http.get<Page<Player>>(this.base, {
@@ -57,5 +63,8 @@ export class PlayersApi {
       const team = teamId();
       return team === null ? undefined : `${this.base}/${id()}/vs/${team}`;
     });
+  }
+  career(id: Signal<number>) {
+    return httpResource<Career>(() => `${this.base}/${id()}/career`);
   }
 }

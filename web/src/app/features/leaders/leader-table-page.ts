@@ -24,13 +24,15 @@ import {
   parsePosition,
 } from '../../core/leaders/leaders';
 import { readableTextOn, teamColors } from '../../core/teams/team-colors';
+import { DEFAULT_SEASON, parseSeason, seasonLabel, seasonQuery } from '../../core/season';
+import { SeasonPicker } from '../../shared/ui/season-picker';
 import { Pager } from '../../shared/ui/pager';
 import { SectionError } from '../../shared/ui/section-error';
 import { Seo } from '../../core/seo/seo';
 const PAGE_SIZE = 25;
 @Component({
   selector: 'cv-leader-table-page',
-  imports: [RouterLink, Pager, SectionError],
+  imports: [RouterLink, Pager, SectionError, SeasonPicker],
   templateUrl: './leader-table-page.html',
   styleUrl: './leader-table-page.css',
 })
@@ -40,6 +42,7 @@ export class LeaderTablePage {
   readonly dir = input('desc', { transform: parseDir });
   readonly pos = input(null, { transform: parsePosition });
   readonly page = input(1, { transform: parsePage });
+  readonly season = input(DEFAULT_SEASON, { transform: parseSeason });
   private readonly stats = inject(StatsApi);
   private readonly seo = inject(Seo);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -50,9 +53,9 @@ export class LeaderTablePage {
     page: this.page(),
     size: PAGE_SIZE,
   }));
-  protected readonly table = this.stats.leaderTable(this.query);
-  /** The last page that arrived. Kept on screen (dimmed) while the next one loads, so the
-table never blinks. */
+  protected readonly table = this.stats.leaderTable(this.query, this.season);
+  protected readonly seasonQuery = seasonQuery;
+
   protected readonly shown = linkedSignal<
     Page<LeaderBoardRow> | undefined,
     Page<LeaderBoardRow> | undefined
@@ -85,7 +88,7 @@ table never blinks. */
       const stat = this.sortedColumn().title.toLowerCase();
       this.seo.update({
         title: `Leaders by ${stat} · CourtVision`,
-        description: `Every qualified player this season, ranked by ${stat}.`,
+        description: `Every qualified player in ${seasonLabel(this.season())}, ranked by ${stat}.`,
       });
     });
 

@@ -2,7 +2,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
-import { DEFAULT_SEASON, seasonLabel } from '../../core/season';
+import { DEFAULT_SEASON, parseSeason, seasonLabel } from '../../core/season';
 import { TeamsApi } from '../../core/api/teams-api';
 import { Title } from '@angular/platform-browser';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -25,7 +25,11 @@ export class TeamStore {
 
   readonly api = inject(TeamsApi);
   readonly title = inject(Title);
-  readonly season = signal(DEFAULT_SEASON);
+  readonly season = toSignal(
+    this.route.queryParamMap.pipe(map((params) => parseSeason(params.get('season')))),
+    { requireSync: true },
+  );
+
   readonly seasonText = computed(() => seasonLabel(this.season()));
 
   readonly team = this.api.get(this.id);

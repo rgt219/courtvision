@@ -33,6 +33,9 @@
     aria-label="Matching players"
     animate.enter="drop"
   >
+    @if (unknownTeam()) {
+      <li class="note">No team matches "{{ vs()!.team }}". Try "lakers" or "LAL".</li>
+    }
     @switch (state().status) {
       @case ('loading') {
         @if (state().players.length === 0) {
@@ -55,24 +58,27 @@
             (click)="choose(player)"
           >
             <span class="badge" [style]="badgeStyle(player)">{{
-              player.team?.abbreviation ?? 'FA'
+              player.team ?? '–'
             }}</span>
             <span class="name">
-              @for (part of highlight(fullName(player), query()); track $index) {
+              @for (part of highlight(fullName(player), name()); track $index) {
                 @if (part.match) {
                   <mark>{{ part.text }}</mark>
                 } @else {
                   {{ part.text }}
                 }
               }
+              @if (vsTeam(); as team) {
+                <span class="vs">vs {{ team.fullName }}</span>
+              }
             </span>
             <span class="meta"
-              >{{ player.position
-              }}{{ player.jerseyNumber ? ' · #' + player.jerseyNumber : '' }}</span
+              >{{ yearsActive(player)
+              }}{{ player.position ? ' · ' + player.position : '' }}</span
             >
           </li>
         } @empty {
-          <li class="note">No 2025-26 players match "{{ query().trim() }}".</li>
+          <li class="note">No players match "{{ name() }}".</li>
         }
       }
     }

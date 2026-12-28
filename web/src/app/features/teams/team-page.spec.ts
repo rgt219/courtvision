@@ -122,12 +122,12 @@ describe('TeamPage with its tabs', () => {
   });
   afterEach(() => http.verify());
   /** Opens a URL the way a user would, then answers the store's five requests. */
-  async function open(url: string, id = 8) {
+  async function open(url: string, id = 8, forSeason = DEFAULT_SEASON) {
     await harness.navigateByUrl(url);
     TestBed.tick(); // the store's resources send their requests
     const season =
       (path: string) => (r: { url: string; params: { get(n: string): string | null } }) =>
-        r.url === `/api/v1/teams/${path}` && r.params.get('season') === String(DEFAULT_SEASON);
+        r.url === `/api/v1/teams/${path}` && r.params.get('season') === String(forSeason);
     return {
       everything: async () => {
         http.expectOne(`/api/v1/teams/${id}`).flush(TEAM);
@@ -187,6 +187,17 @@ describe('TeamPage with its tabs', () => {
     chips[0].click();
     await harness.fixture.whenStable();
     expect(monthsShown()).toEqual(['February 2026']);
+  });
+  it('shows the season in the URL, and every tab and player link keeps it', async () => {
+    await (await open('/teams/8/stats?season=1995', 8, 1995)).everything();
+    expect(page().querySelector('.hero')?.textContent).toContain('1995-96 season');
+    const select = page().querySelector('cv-season-picker select') as HTMLSelectElement;
+    expect(select.options[select.selectedIndex].textContent?.trim()).toBe('1995-96');
+    const links = [...page().querySelectorAll('nav.tabs a')];
+    const tabs = links.map((a) => a.getAttribute('href'));
+    expect(tabs).toContain('/teams/8/schedule?season=1995');
+    const player = page().querySelector('tbody th a') as HTMLAnchorElement;
+    expect(player.getAttribute('href')).toBe('/players/246?season=1995');
   });
   it('shows one friendly message and no tabs for an unknown team', async () => {
     const { season } = await open('/teams/999', 999);

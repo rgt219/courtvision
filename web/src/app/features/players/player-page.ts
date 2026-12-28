@@ -5,11 +5,13 @@ import { RouterLink } from '@angular/router';
 import { isNotFound } from '../../core/api/errors';
 import { PlayersApi } from '../../core/api/players-api';
 import { bioLine, draftLine } from '../../core/players/bio';
-import { DEFAULT_SEASON, seasonLabel } from '../../core/season';
+import { DEFAULT_SEASON, seasonLabel, parseSeason, seasonQuery } from '../../core/season';
 import { readableTextOn, teamColors } from '../../core/teams/team-colors';
 import { PercentBar } from '../../shared/ui/percent-bar';
 import { SectionError } from '../../shared/ui/section-error';
+import { SeasonPicker } from '../../shared/ui/season-picker';
 import { StatTile } from '../../shared/ui/stat-tile';
+import { CareerTable } from './career-table';
 import { GameLogChart } from './game-log-chart';
 import { GameLogTable } from './game-log-table';
 import { ImpactCard } from './impact-card';
@@ -32,6 +34,8 @@ import { careerLine } from '../../core/players/head-to-head';
     GameLogChart,
     GameLogTable,
     OpponentPicker,
+    SeasonPicker,
+    CareerTable,
   ],
   templateUrl: './player-page.html',
   styleUrl: './player-page.css',
@@ -40,7 +44,7 @@ export class PlayerPage {
   readonly id = input.required({ transform: numberAttribute });
   private readonly api = inject(PlayersApi);
   private readonly seo = inject(Seo);
-  protected readonly season = signal(DEFAULT_SEASON);
+  readonly season = input(DEFAULT_SEASON, { transform: parseSeason });
   protected readonly seasonText = computed(() => seasonLabel(this.season()));
   private readonly teams = inject(TeamsApi);
   protected readonly player = this.api.get(this.id);
@@ -48,6 +52,8 @@ export class PlayerPage {
   protected readonly advanced = this.api.advanced(this.id, this.season);
   protected readonly impact = this.api.impact(this.id, this.season);
   protected readonly gameLog = this.api.gameLog(this.id, this.season);
+  protected readonly career = this.api.career(this.id);
+
   protected readonly notFound = computed(() => isNotFound(this.player.error()));
 
   protected readonly didNotPlay = computed(() => isNotFound(this.averages.error()));
@@ -70,7 +76,8 @@ export class PlayerPage {
   protected readonly colors = computed(() => teamColors(this.profile()?.team?.abbreviation ?? ''));
   protected readonly jerseyText = computed(() => readableTextOn(this.colors().primary));
   private readonly teamId = computed(() => this.profile()?.team?.id ?? null);
-  private readonly schedule = this.teams.games(this.teamId, this.season);
+  private readonly schedule = this.teams.games(this.teamId, signal(DEFAULT_SEASON));
+
   protected readonly upcoming = computed(() => {
     const teamId = this.teamId();
     if (teamId === null || !this.schedule.hasValue()) {
@@ -84,6 +91,14 @@ export class PlayerPage {
     computed(() => this.upcoming()?.opponent.id ?? null),
   );
   protected readonly careerLine = careerLine;
+
+  protected readonly playedSeasons = computed(() =>
+    this.career.hasValue() ? this.career.value().seasons.map((line) => line.season!) : null,
+  );
+  /** His most recent season, offered when the season shown has no games. */
+  protected readonly lastSeason = computed(() => this.playedSeasons()?.[0] ?? null);
+  protected readonly seasonQuery = seasonQuery;
+  protected readonly seasonLabel = seasonLabel;
 
   protected readonly bio = computed(() => {
     const p = this.profile();

@@ -91,11 +91,13 @@ StatMuse-level depth from our own database. Starts after Phase 4 T7; T1 and T2 f
   - Page `/players/:id/vs/:teamId`, with an opponent picker on the player page and a link from each game-log row; 🔁 the team page's "how players have done against us" list moved to T3 (it needs a list endpoint per team)
   - On the player page's game list: "Next: at TOR · career vs TOR 5 GP, 23.4 PTS, 11.4 REB"
   - Later: team vs team all time, and player vs player in games both played
-- 🟡 **T3 Player page, deeper** · T3a (season pickers, career table) guide written Dec 17; T3b is the rest
-  - Bio card (position, number, age, height, weight, experience), this season vs career cards, latest performance's full line
-  - Season pickers on the player, team and leaders pages; career totals and averages (from T1)
-  - Splits tab: home/away, wins/losses, by month, by opponent, by days of rest, vs East/West
-  - A plain-English summary paragraph written from the numbers (later replaced by Phase 5's AI writing)
+- 🟡 **T3 Player page, deeper** · T3a guide written Dec 17, search added Dec 18
+  - 🟡 **T3a Every season**: season pickers on the player, team and leaders pages (`?season=`), career totals and a row per season; the search box finds every player since 1979-80 and understands "bird vs lakers"
+  - ⬜ **T3b The rest of the player page**
+    - Bio card (position, number, age, height, weight, experience), this season vs career cards, latest performance's full line
+    - The season's team in the banner 🔁 _added Dec 18_: for a past season, the chip, its link (to that team, that season) and the colors follow the team he played for then; a traded season shows both teams and takes the colors of the one he played the most games for (each career line gets that team's id); the jersey number is hidden for past seasons, because balldontlie only has today's number (the watermark shows the team instead)
+    - Splits tab: home/away, wins/losses, by month, by opponent, by days of rest, vs East/West
+    - A plain-English summary paragraph written from the numbers (later replaced by Phase 5's AI writing)
 - ⬜ **T4 Similar players ("Orbit")**: the five most similar player-seasons since 1979-80, era-adjusted (each stat as a z-score within its season, then a distance), with a radial chart and a "% similar" score; needs T1
 - ⬜ **T5 Game page, deeper**
   - Play-by-play with quarter filters and a scoring-plays view (balldontlie Plays)

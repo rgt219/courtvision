@@ -11,6 +11,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import java.util.List;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -30,6 +31,15 @@ public class PlayerController {
 
     public PlayerController(PlayerService playerService) {
         this.playerService = playerService;
+    }
+
+    @Operation(summary = "Find players by name, in every season", description = "For the search box: retired players included, the most recent "
+            + "first, each with the first and last regular season he played.")
+    @GetMapping("/find")
+    public List<PlayerMatch> find(
+            @RequestParam @Size(min = 2, max = 50) String q,
+            @RequestParam(defaultValue = "8") @Min(1) @Max(20) int limit) {
+        return playerService.find(q, limit);
     }
 
     @Operation(summary = "Search players by name (paged)", description = "With season, only players who played at least one game that season (e.g. ?search=jok&season=2025). "

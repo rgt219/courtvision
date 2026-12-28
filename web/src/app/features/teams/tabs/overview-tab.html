@@ -90,13 +90,21 @@
   <div class="panel">
     <div class="flex items-baseline justify-between gap-4">
       <h2 class="font-display text-lg font-bold">Top scorers</h2>
-      <a class="more" [routerLink]="['/teams', store.id(), 'stats']">All player stats →</a>
+      <a
+        class="more"
+        [routerLink]="['/teams', store.id(), 'stats']"
+        queryParamsHandling="preserve"
+      >All player stats →</a>
     </div>
     @if (store.playerStats.hasValue()) {
       <ol class="scorers">
         @for (player of topScorers(); track player.playerId; let i = $index) {
           <li animate.enter="rise" [style.--i]="i">
-            <a class="scorer" [routerLink]="['/players', player.playerId]">
+            <a
+              class="scorer"
+              [routerLink]="['/players', player.playerId]"
+              queryParamsHandling="preserve"
+            >
               <span class="rank font-display">{{ i + 1 }}</span>
               <span class="min-w-0">
                 <span class="block truncate font-semibold">{{ player.playerName }}</span>

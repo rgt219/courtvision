@@ -1,4 +1,4 @@
-<a class="back" routerLink="/leaders">
+<a class="back" routerLink="/leaders" [queryParams]="seasonQuery(season())">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
   <span>Leaders</span>
 </a>
@@ -9,6 +9,7 @@
       Sorted by <b>{{ sortedColumn().title.toLowerCase() }}</b>,
       {{ dir() === 'desc' ? 'highest' : 'lowest' }} first. Click any column to re-sort.
     </p>
+    <cv-season-picker class="mt-3" [season]="season()" />
   </div>
   <nav class="positions" aria-label="Position">
     @for (p of positions; track p.label) {
@@ -70,7 +71,10 @@
             <tr [class.top3]="row.rank <= 3" [attr.data-rank]="row.rank">
               <td class="rank font-display">{{ row.rank }}</td>
               <th scope="row" class="player">
-                <a [routerLink]="['/players', row.playerId]">
+                <a
+                  [routerLink]="['/players', row.playerId]"
+                  [queryParams]="seasonQuery(season())"
+                >
                   <span class="badge" [style]="badge(row.team)">{{ row.team ?? 'FA' }}</span>
                   <span class="name">{{ row.playerName }}</span>
                   @if (row.position) {

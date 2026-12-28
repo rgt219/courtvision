@@ -71,6 +71,12 @@ public class StatsService {
                 queries.vsTeamGames(playerId, teamId));
     }
 
+    public Career career(Long playerId) {
+        requirePlayer(playerId);
+        return new Career(playerId, queries.careerTotals(playerId),
+                queries.careerSeasons(playerId));
+    }
+
     private void requirePlayer(Long playerId) {
         if (!players.existsById(playerId)) {
             throw new ResourceNotFoundException("Player", playerId);

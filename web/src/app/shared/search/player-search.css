@@ -133,3 +133,9 @@ mark {
   color: var(--color-mist);
   font-size: 0.9rem;
 }
+/* "Larry Bird vs Los Angeles Lakers": the team half, quieter than the name */
+.vs {
+  margin-left: 0.35rem;
+  color: var(--color-mist);
+  font-weight: 500;
+}

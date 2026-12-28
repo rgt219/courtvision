@@ -216,6 +216,40 @@ public class StatsQueries {
       ORDER BY gameDate DESC
       """;
 
+  private static final String CAREER_LINE = """
+      SELECT %s AS season,
+      %s AS team,
+      COUNT(*) AS gamesPlayed,
+      COALESCE(SUM(s.pts), 0) AS points,
+      COALESCE(SUM(s.reb), 0) AS rebounds,
+      COALESCE(SUM(s.ast), 0) AS assists,
+      ROUND(SUM(s.seconds_played) / COUNT(*) / 60, 1) AS minutesPerGame,
+      ROUND(AVG(s.pts), 1) AS pointsPerGame,
+      ROUND(AVG(s.reb), 1) AS reboundsPerGame,
+      ROUND(AVG(s.ast), 1) AS assistsPerGame,
+      ROUND(AVG(s.stl), 1) AS stealsPerGame,
+      ROUND(AVG(s.blk), 1) AS blocksPerGame,
+      ROUND(100 * SUM(s.fgm) / NULLIF(SUM(s.fga), 0), 1) AS fieldGoalPct,
+      ROUND(100 * SUM(s.fg3m) / NULLIF(SUM(s.fg3a), 0), 1) AS threePointPct,
+      ROUND(100 * SUM(s.ftm) / NULLIF(SUM(s.fta), 0), 1) AS freeThrowPct,
+      ROUND(100 * SUM(s.pts)
+      / NULLIF(2 * (SUM(s.fga) + 0.44 * SUM(s.fta)), 0), 1) AS trueShootingPct
+      FROM player_game_stats s
+      JOIN game g ON g.id = s.game_id
+      JOIN team t ON t.id = s.team_id
+      WHERE s.player_id = :playerId
+      AND g.postseason = FALSE
+      AND s.seconds_played > 0
+      %s
+      """;
+
+  private static final String CAREER_TOTALS = CAREER_LINE.formatted("NULL", "NULL", "");
+
+  private static final String CAREER_SEASONS = CAREER_LINE.formatted(
+      "g.season",
+      "GROUP_CONCAT(DISTINCT t.abbreviation ORDER BY t.abbreviation SEPARATOR '/')",
+      "GROUP BY g.season ORDER BY g.season DESC");
+
   private final JdbcClient jdbc;
 
   public StatsQueries(JdbcClient jdbc) {
@@ -284,6 +318,20 @@ public class StatsQueries {
         .param("playerId", playerId)
         .param("teamId", teamId)
         .query(VsTeamGame.class)
+        .list();
+  }
+
+  public CareerLine careerTotals(long playerId) {
+    return jdbc.sql(CAREER_TOTALS)
+        .param("playerId", playerId)
+        .query(CareerLine.class)
+        .single();
+  }
+
+  public List<CareerLine> careerSeasons(long playerId) {
+    return jdbc.sql(CAREER_SEASONS)
+        .param("playerId", playerId)
+        .query(CareerLine.class)
         .list();
   }
 
