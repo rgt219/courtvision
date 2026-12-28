@@ -74,7 +74,7 @@ public class StatsService {
     public Career career(Long playerId) {
         requirePlayer(playerId);
         return new Career(playerId, queries.careerTotals(playerId),
-                queries.careerSeasons(playerId));
+                queries.careerSeasons(playerId), queries.careerTeams(playerId));
     }
 
     private void requirePlayer(Long playerId) {

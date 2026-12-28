@@ -1,9 +1,12 @@
 import { Component, computed, effect, inject, input, numberAttribute, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { isNotFound } from '../../core/api/errors';
 import { PlayersApi } from '../../core/api/players-api';
+import { bioRows } from '../../core/players/bio';
+import { latestLine } from '../../core/players/latest-game';
+import { bannerTeams } from '../../core/players/season-team';
+import { compareToCareer } from '../../core/players/season-vs-career';
 import { bioLine, draftLine } from '../../core/players/bio';
 import { DEFAULT_SEASON, seasonLabel, parseSeason, seasonQuery } from '../../core/season';
 import { readableTextOn, teamColors } from '../../core/teams/team-colors';
@@ -11,11 +14,14 @@ import { PercentBar } from '../../shared/ui/percent-bar';
 import { SectionError } from '../../shared/ui/section-error';
 import { SeasonPicker } from '../../shared/ui/season-picker';
 import { StatTile } from '../../shared/ui/stat-tile';
+import { BioCard } from './bio-card';
 import { CareerTable } from './career-table';
 import { GameLogChart } from './game-log-chart';
 import { GameLogTable } from './game-log-table';
 import { ImpactCard } from './impact-card';
+import { LatestGameCard } from './latest-game-card';
 import { OpponentPicker } from './opponent-picker';
+import { SeasonVsCareerCard } from './season-vs-career-card';
 import { Seo } from '../../core/seo/seo';
 import { TeamsApi } from '../../core/api/teams-api';
 import { localIsoDate, nextGame } from '../../core/games/next-game';
@@ -36,6 +42,9 @@ import { careerLine } from '../../core/players/head-to-head';
     OpponentPicker,
     SeasonPicker,
     CareerTable,
+    BioCard,
+    SeasonVsCareerCard,
+    LatestGameCard,
   ],
   templateUrl: './player-page.html',
   styleUrl: './player-page.css',
@@ -73,8 +82,22 @@ export class PlayerPage {
     const p = this.profile();
     return p ? `${p.firstName} ${p.lastName}` : '';
   });
-  protected readonly colors = computed(() => teamColors(this.profile()?.team?.abbreviation ?? ''));
+  protected readonly isCurrent = computed(() => this.season() === DEFAULT_SEASON);
+  protected readonly seasonTeams = computed(() =>
+    bannerTeams(
+      this.career.hasValue() ? this.career.value().teams : [],
+      this.season(),
+      this.profile()?.team ?? null,
+      DEFAULT_SEASON,
+    ),
+  );
+  protected readonly colors = computed(() => teamColors(this.seasonTeams()[0]?.abbreviation ?? ''));
   protected readonly jerseyText = computed(() => readableTextOn(this.colors().primary));
+  private readonly badge = computed(() =>
+    this.isCurrent()
+      ? (this.profile()?.jerseyNumber ?? '–')
+      : (this.seasonTeams()[0]?.abbreviation ?? '–'),
+  );
   private readonly teamId = computed(() => this.profile()?.team?.id ?? null);
   private readonly schedule = this.teams.games(this.teamId, signal(DEFAULT_SEASON));
 
@@ -102,12 +125,18 @@ export class PlayerPage {
 
   protected readonly bio = computed(() => {
     const p = this.profile();
-    return p ? bioLine(p) : '';
+    return p ? bioRows(p, this.playedSeasons() ?? []) : [];
   });
-  protected readonly draft = computed(() => {
-    const p = this.profile();
-    return p ? draftLine(p) : null;
+  protected readonly comparison = computed(() => {
+    const season = this.stats();
+    if (!season || !this.career.hasValue() || this.career.value().seasons.length < 2) {
+      return null;
+    }
+    return compareToCareer(season, this.career.value().totals);
   });
+  protected readonly latest = computed(() =>
+    this.gameLog.hasValue() ? latestLine(this.gameLog.value()) : null,
+  );
   protected readonly pointsHint = computed(() => {
     const per36 = this.stats()?.pointsPer36;
     return per36 == null ? null : `${per36.toFixed(1)} per 36 min`;

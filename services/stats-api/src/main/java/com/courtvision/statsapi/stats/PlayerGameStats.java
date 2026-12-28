@@ -23,7 +23,7 @@ public class PlayerGameStats {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "team_id")
-    private Team team; // team at the time of this game
+    private Team team;
 
     private Integer secondsPlayed;
     private Short pts, reb, oreb, dreb, ast, stl, blk, turnover, pf;
@@ -190,5 +190,4 @@ public class PlayerGameStats {
         this.fta = fta;
     }
 
-    
 }

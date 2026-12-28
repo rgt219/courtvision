@@ -28,6 +28,7 @@ const CAREER: Career = {
   playerId: 3013,
   totals: line(null, null, 897, 24.3),
   seasons: [line(1980, 'BOS', 82, 21.2), line(1979, 'BOS', 82, 21.3)],
+  teams: [],
 };
 
 describe('CareerTable', () => {

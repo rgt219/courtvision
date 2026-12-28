@@ -13,6 +13,7 @@ import {
   PlayerAdvanced,
   PlayerImpact,
   SeasonAverages,
+  SeasonTeam,
 } from '../../core/api/models';
 import { localIsoDate } from '../../core/games/next-game';
 import { addDays } from '../../core/games/scoreboard';
@@ -91,6 +92,13 @@ const LOG: GameLogLine[] = [
     fga: 19,
     gameScore: 26.1,
     ptsLast5: null,
+    gameId: 501,
+    teamScore: 120,
+    opponentScore: 110,
+    fg3m: 2,
+    fg3a: 5,
+    ftm: 3,
+    fta: 4,
   },
   {
     gameNumber: 2,
@@ -109,6 +117,13 @@ const LOG: GameLogLine[] = [
     fga: 21,
     gameScore: 31.4,
     ptsLast5: null,
+    gameId: 502,
+    teamScore: 118,
+    opponentScore: 121,
+    fg3m: 3,
+    fg3a: 6,
+    ftm: 6,
+    fta: 7,
   },
   {
     gameNumber: 3,
@@ -127,6 +142,13 @@ const LOG: GameLogLine[] = [
     fga: 22,
     gameScore: 22.0,
     ptsLast5: null,
+    gameId: 503,
+    teamScore: 124,
+    opponentScore: 101,
+    fg3m: 1,
+    fg3a: 4,
+    ftm: 5,
+    fta: 6,
   },
 ];
 const DEN = { id: 8, abbreviation: 'DEN', fullName: 'Denver Nuggets' };
@@ -196,11 +218,23 @@ function careerLine(season: number | null, games: number, pts: number): CareerLi
     trueShootingPct: 65.0,
   };
 }
-/** Two seasons: last season and this one. */
+function seasonTeam(season: number, team: typeof DEN, games: number): SeasonTeam {
+  return { season, ...team, gamesPlayed: games };
+}
+/** Two seasons: last season and this one, both for Denver. */
 const CAREER: Career = {
   playerId: 246,
   totals: careerLine(null, 73, 28.1),
   seasons: [careerLine(DEFAULT_SEASON, 3, 29.3), careerLine(DEFAULT_SEASON - 1, 70, 28.0)],
+  teams: [seasonTeam(DEFAULT_SEASON, DEN, 3), seasonTeam(DEFAULT_SEASON - 1, DEN, 70)],
+};
+const BKN = { id: 3, abbreviation: 'BKN', fullName: 'Brooklyn Nets' };
+const HOU = { id: 11, abbreviation: 'HOU', fullName: 'Houston Rockets' };
+/** A traded season in 2019-20: more games for Brooklyn than for Houston. */
+const TRADED: Career = {
+  ...CAREER,
+  seasons: [...CAREER.seasons, careerLine(2019, 44, 24.6)],
+  teams: [...CAREER.teams, seasonTeam(2019, BKN, 36), seasonTeam(2019, HOU, 8)],
 };
 const NOT_FOUND = { status: 404, statusText: 'Not Found' };
 describe('PlayerPage', () => {
@@ -256,9 +290,10 @@ describe('PlayerPage', () => {
   async function respondWithEverything(
     fixture: ReturnType<typeof create>,
     season = DEFAULT_SEASON,
+    career = CAREER,
   ) {
     http.expectOne('/api/v1/players/246').flush(JOKIC);
-    http.expectOne('/api/v1/players/246/career').flush(CAREER);
+    http.expectOne('/api/v1/players/246/career').flush(career);
     http.expectOne(seasonRequest(246, 'season-averages', season)).flush(AVERAGES);
     http.expectOne(seasonRequest(246, 'advanced', season)).flush(ADVANCED);
     http.expectOne(seasonRequest(246, 'impact', season)).flush(IMPACT);
@@ -306,6 +341,58 @@ describe('PlayerPage', () => {
     expect(el.textContent).toContain('Impact · 2019-20');
     const picker = el.querySelector('cv-season-picker select') as HTMLSelectElement;
     expect(picker.options[picker.selectedIndex].textContent?.trim()).toBe('2019-20');
+  });
+  it('shows his bio, including how many seasons he has played', async () => {
+    const fixture = create(246);
+    await respondWithEverything(fixture);
+    const bio: HTMLElement = fixture.nativeElement.querySelector('cv-bio-card');
+    expect(bio.textContent).toContain('2014 draft · Round 2, Pick 41');
+    expect(bio.textContent).toContain(
+      `2 seasons · ${seasonLabel(DEFAULT_SEASON - 1)} to ${seasonLabel(DEFAULT_SEASON)}`,
+    );
+  });
+  it('shows this season against his career', async () => {
+    const fixture = create(246);
+    await respondWithEverything(fixture);
+    const rows = fixture.nativeElement.querySelectorAll('cv-season-vs-career tbody tr');
+    expect(rows).toHaveLength(6);
+    // 29.3 points this season against 28.1 for his career
+    expect(rows[0].textContent).toContain('29.3');
+    expect(rows[0].textContent).toContain('28.1');
+    expect(rows[0].querySelector('.change.up')?.textContent).toBe('+1.2');
+  });
+  it('shows his latest game, with links to its box score and head-to-head', async () => {
+    const fixture = create(246);
+    await respondWithEverything(fixture);
+    const card: HTMLElement = fixture.nativeElement.querySelector('cv-latest-game');
+    expect(card.textContent).toContain('vs PHX');
+    expect(card.textContent).toContain('W 124-101');
+    const line = '26 PTS · 13 REB · 11 AST · 2 STL · 1 BLK · 4 TO';
+    expect(card.textContent).toContain(line);
+    expect(card.textContent).toContain('10-22 FG · 1-4 3P · 5-6 FT');
+    const links = [...card.querySelectorAll('a')].map((a) => a.getAttribute('href'));
+    expect(links).toEqual(['/games/503', '/players/246/vs/24']);
+  });
+  it("this season: his number, and his team's chip", async () => {
+    const fixture = create(246);
+    await respondWithEverything(fixture);
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('.jersey')?.textContent?.trim()).toBe('15');
+    const chips = [...el.querySelectorAll('.team-chip')];
+    expect(chips.map((chip) => chip.getAttribute('href'))).toEqual(['/teams/8']);
+  });
+  it('a past traded season: both teams, linked to that season, and no number', async () => {
+    const fixture = create(246, 2019);
+    await respondWithEverything(fixture, 2019, TRADED);
+    const el: HTMLElement = fixture.nativeElement;
+    const chips = [...el.querySelectorAll('.team-chip')];
+    expect(chips.map((chip) => chip.textContent?.trim())).toEqual([
+      'Brooklyn Nets',
+      'Houston Rockets',
+    ]);
+    expect(chips[0].getAttribute('href')).toBe('/teams/3?season=2019');
+    expect(el.querySelector('.jersey')?.textContent?.trim()).toBe('BKN');
+    expect(el.querySelector('.watermark')?.textContent?.trim()).toBe('BKN');
   });
   it('puts the player name in the browser tab', async () => {
     const fixture = create(246);

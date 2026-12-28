@@ -30,7 +30,7 @@ public class Player {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "team_id")
-    private Team team; // current team; null for free agents
+    private Team team;
 
     protected Player() {
     }

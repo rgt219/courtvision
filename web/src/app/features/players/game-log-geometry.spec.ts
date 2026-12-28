@@ -18,6 +18,13 @@ function line(pts: number | null, gameScore: number | null, ptsLast5: number | n
     fga: 18,
     gameScore,
     ptsLast5,
+    gameId: 501,
+    teamScore: 120,
+    opponentScore: 110,
+    fg3m: 2,
+    fg3a: 5,
+    ftm: 4,
+    fta: 5,
   };
 }
 describe('chartTop', () => {

@@ -1,5 +1,5 @@
 import { Player } from '../api/models';
-import { bioLine, draftLine } from './bio';
+import { bioLine, bioRows, draftLine, experienceLine } from './bio';
 const JOKIC: Player = {
   id: 246,
   firstName: 'Nikola',
@@ -34,5 +34,39 @@ describe('draftLine', () => {
   });
   it('is null when the draft year is unknown', () => {
     expect(draftLine({ ...JOKIC, draftYear: null })).toBeNull();
+  });
+});
+describe('experienceLine', () => {
+  it('counts the seasons and gives the first and last, whatever their order', () => {
+    expect(experienceLine([2017, 2015, 2016])).toBe('3 seasons · 2015-16 to 2017-18');
+  });
+  it('has a shorter form for one season', () => {
+    expect(experienceLine([2026])).toBe('1 season · 2026-27');
+  });
+  it('says when a career reaches back to the start of our records', () => {
+    expect(experienceLine([1981, 1980, 1979])).toBe(
+      '3 seasons · 1979-80 to 1981-82 (records start in 1979-80)',
+    );
+  });
+  it('is null when he has no games', () => {
+    expect(experienceLine([])).toBeNull();
+  });
+});
+describe('bioRows', () => {
+  it('lists what we know in a fixed order, skipping the unknown', () => {
+    expect(bioRows(JOKIC, [2016, 2015]).map((row) => row.label)).toEqual([
+      'Position',
+      'Height',
+      'Weight',
+      'Country',
+      'Draft',
+      'Experience',
+    ]);
+  });
+  it('formats the values', () => {
+    const rows = bioRows({ ...JOKIC, college: 'Mega Basket' }, [2015]);
+    expect(rows).toContainEqual({ label: 'Weight', value: '284 lb' });
+    expect(rows).toContainEqual({ label: 'College', value: 'Mega Basket' });
+    expect(rows).toContainEqual({ label: 'Experience', value: '1 season · 2015-16' });
   });
 });

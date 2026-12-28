@@ -108,6 +108,13 @@ export interface GameLogLine {
   fga: number | null;
   gameScore: number | null;
   ptsLast5: number | null;
+  gameId: number;
+  teamScore: number | null;
+  opponentScore: number | null;
+  fg3m: number | null;
+  fg3a: number | null;
+  ftm: number | null;
+  fta: number | null;
 }
 
 export interface PlayerAdvanced {
@@ -326,6 +333,7 @@ export interface Career {
   playerId: number;
   totals: CareerLine;
   seasons: CareerLine[];
+  teams: SeasonTeam[];
 }
 
 export interface PlayerMatch {
@@ -338,5 +346,13 @@ export interface PlayerMatch {
   team: string | null;
   firstSeason: number | null;
   lastSeason: number | null;
+  gamesPlayed: number;
+}
+
+export interface SeasonTeam {
+  season: number;
+  id: number;
+  abbreviation: string;
+  fullName: string;
   gamesPlayed: number;
 }

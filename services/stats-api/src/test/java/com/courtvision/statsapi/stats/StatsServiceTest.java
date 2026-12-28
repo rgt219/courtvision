@@ -105,4 +105,17 @@ class StatsServiceTest {
                 verifyNoInteractions(queries);
         }
 
+        @Test
+        void career_includesEveryTeamHePlayedFor() {
+                CareerLine none = new CareerLine(null, null, 0, 0, 0, 0,
+                                null, null, null, null, null, null, null, null, null, null);
+                SeasonTeam den = new SeasonTeam(2025, 1L, "DEN", "Denver Nuggets", 2);
+                when(players.existsById(7L)).thenReturn(true);
+                when(queries.careerTotals(7L)).thenReturn(none);
+                when(queries.careerSeasons(7L)).thenReturn(List.of());
+                when(queries.careerTeams(7L)).thenReturn(List.of(den));
+
+                assertThat(service.career(7L).teams()).containsExactly(den);
+        }
+
 }

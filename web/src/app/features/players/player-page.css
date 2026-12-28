@@ -67,6 +67,11 @@
   font-weight: 700;
   box-shadow: 0 12px 30px -12px var(--team);
 }
+/* A past season: the team's abbreviation instead of a number */
+.jersey.abbr {
+  font-size: 1.35rem;
+  letter-spacing: 0.04em;
+}
 .team-chip {
   display: inline-block;
   border-radius: 9999px;

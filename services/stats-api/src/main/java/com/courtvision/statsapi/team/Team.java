@@ -23,7 +23,7 @@ public class Team {
     private String division;
 
     protected Team() {
-    } // JPA needs a no-argument constructor
+    } 
 
     public Team(Integer externalId) {
         this.externalId = externalId;

@@ -278,6 +278,62 @@ class StatsQueriesTest {
     }
 
     @Test
+    void careerTeams_aTradedSeason_mostGamesFirst() {
+        // Murray is traded to the Lakers in January and plays one game for them
+        finalGame(300, "2026-01-10", 2025, LAL, DEN, 100, 90);
+        line(MURRAY, 300, LAL, 1900, 18, 3, 0, 3, 5, 1, 0, 2, 2, 7, 16, 2, 6, 2, 2);
+
+        List<SeasonTeam> teams = queries.careerTeams(MURRAY);
+
+        assertThat(teams).extracting(SeasonTeam::abbreviation).containsExactly("DEN", "LAL");
+        assertThat(teams).extracting(SeasonTeam::gamesPlayed).containsExactly(2L, 1L);
+        assertThat(teams).extracting(SeasonTeam::season).containsOnly(2025);
+        assertThat(teams.getFirst().id()).isEqualTo(DEN);
+    }
+
+    @Test
+    void careerTeams_aTie_goesToTheTeamHePlayedForLast() {
+        // one game for Denver in October, one for Boston in January
+        player(15, "Journey", "Man", BOS);
+        line(15, 100, DEN, 1200, 8, 2, 0, 2, 1, 0, 0, 1, 1, 3, 7, 1, 3, 1, 2);
+        finalGame(301, "2026-01-12", 2025, BOS, LAL, 101, 99);
+        line(15, 301, BOS, 1300, 10, 3, 1, 2, 2, 1, 0, 0, 2, 4, 8, 2, 4, 0, 0);
+
+        assertThat(queries.careerTeams(15)).extracting(SeasonTeam::abbreviation)
+                .containsExactly("BOS", "DEN");
+    }
+
+    @Test
+    void careerTeams_newestSeasonFirst_regularSeasonGamesPlayedOnly() {
+        finalGame(200, "2025-03-01", 2024, LAL, DEN, 115, 105); // a season earlier
+        line(JOKIC, 200, DEN, 2100, 24, 10, 2, 8, 8, 1, 1, 2, 3, 9, 18, 1, 4, 6, 6);
+
+        List<SeasonTeam> teams = queries.careerTeams(JOKIC);
+
+        assertThat(teams).extracting(SeasonTeam::season).containsExactly(2025, 2024);
+        // 2025: games 100 and 101, not the DNP (102) or the playoff game (103)
+        assertThat(teams).extracting(SeasonTeam::gamesPlayed).containsExactly(2L, 1L);
+    }
+
+    @Test
+    void gameLog_hasTheScoreAndTheWholeShootingLine() {
+        score(100, 120, 110); // DEN beat LAL at home
+        score(101, 112, 104); // BOS beat DEN at home
+
+        List<GameLogLine> log = queries.gameLog(JOKIC, 2025);
+
+        assertThat(log).extracting(GameLogLine::gameId).containsExactly(100L, 101L);
+        // his team's score first
+        assertThat(log).extracting(GameLogLine::teamScore)
+                .containsExactly((short) 120, (short) 104);
+        assertThat(log).extracting(GameLogLine::opponentScore)
+                .containsExactly((short) 110, (short) 112);
+        GameLogLine first = log.getFirst();
+        assertThat(List.of(first.fg3m(), first.fg3a(), first.ftm(), first.fta()))
+                .containsExactly((short) 2, (short) 6, (short) 8, (short) 10);
+    }
+
+    @Test
     void teamPlayerStats_onlyThisTeamsRegularSeasonGames_bestScorerFirst() {
         List<TeamPlayerStats> rows = queries.teamPlayerStats(DEN, 2025);
 

@@ -6,26 +6,35 @@
   @if (player.hasValue()) {
     <header class="hero" animate.enter="rise">
       <span class="watermark font-display" aria-hidden="true">{{
-        player.value().jerseyNumber ?? ''
+        isCurrent() ? (player.value().jerseyNumber ?? '') : badge()
       }}</span>
       <div class="flex items-center gap-5">
-        <span class="jersey font-display" [style.color]="jerseyText()" aria-hidden="true">
-          {{ player.value().jerseyNumber ?? '–' }}
+        <span
+          class="jersey font-display"
+          [class.abbr]="!isCurrent()"
+          [style.color]="jerseyText()"
+          aria-hidden="true"
+        >
+          {{ badge() }}
         </span>
         <div class="min-w-0">
-          @if (player.value().team; as team) {
-            <a class="team-chip" [routerLink]="['/teams', team.id]">{{ team.fullName }}</a>
-          }
+          <div class="flex flex-wrap gap-2">
+            @for (team of seasonTeams(); track team.id) {
+              <a
+                class="team-chip"
+                [routerLink]="['/teams', team.id]"
+                [queryParams]="seasonQuery(season())"
+                >{{ team.fullName }}</a
+              >
+            }
+          </div>
           <h1 class="mt-2 font-display text-3xl font-bold tracking-tight break-words sm:text-4xl md:text-5xl">
             {{ fullName() }}
           </h1>
-          <p class="mt-2 text-sm text-mist">{{ bio() }}</p>
-          @if (draft()) {
-            <p class="text-sm text-mist">{{ draft() }}</p>
-          }
           <cv-season-picker class="mt-4" [season]="season()" [seasons]="playedSeasons()" />
         </div>
       </div>
+      <cv-bio-card class="mt-6" [rows]="bio()" />
     </header>
   } @else if (notFound()) {
     <div class="rounded-2xl bg-ink-800 p-10 text-center" role="alert" animate.enter="rise">
@@ -91,7 +100,32 @@
           />
         </div>
       }
-      <!-- 2. Impact -->
+      <!-- 2. This season against his career, and his latest game -->
+      <div class="grid gap-4 lg:grid-cols-2">
+        <div class="panel">
+          <h2 class="mb-3 font-display text-lg font-bold">{{ seasonText() }} vs career</h2>
+          @if (comparison(); as rows) {
+            <cv-season-vs-career [rows]="rows" [seasonText]="seasonText()" />
+          } @else if (career.hasValue() && stats()) {
+            <p class="text-mist">His first season: nothing to compare yet.</p>
+          } @else {
+            <div class="skeleton h-40" aria-busy="true" aria-label="Loading career"></div>
+          }
+        </div>
+        <div class="panel">
+          <h2 class="mb-3 font-display text-lg font-bold">Latest game</h2>
+          @if (latest(); as game) {
+            <cv-latest-game [line]="game" [playerId]="id()" />
+          } @else if (gameLog.hasValue()) {
+            <p class="text-mist">No games yet in {{ seasonText() }}.</p>
+          } @else if (gameLog.error()) {
+            <p class="text-mist">Couldn't load his games.</p>
+          } @else {
+            <div class="skeleton h-40" aria-busy="true" aria-label="Loading his latest game"></div>
+          }
+        </div>
+      </div>
+      <!-- 3. Impact -->
       <div class="panel">
         <h2 class="font-display text-lg font-bold">Impact · {{ seasonText() }}</h2>
         <div class="mt-5">
@@ -106,7 +140,7 @@
           }
         </div>
       </div>
-      <!-- 3. Shooting and role, side by side -->
+      <!-- 4. Shooting and role, side by side -->
       <div class="grid gap-4 lg:grid-cols-2">
         <div class="panel">
           <h2 class="font-display text-lg font-bold">Shooting</h2>
@@ -143,7 +177,7 @@
           }
         </div>
       </div>
-      <!-- 4. Game by game -->
+      <!-- 5. Game by game -->
       @if (gameLog.hasValue()) {
         <div class="panel">
           <div class="flex flex-wrap items-baseline justify-between gap-4">
@@ -164,7 +198,7 @@
         <div class="skeleton h-64" aria-busy="true" aria-label="Loading game log"></div>
       }
     }
-    <!-- 5. Every season he played -->
+    <!-- 6. Every season he played -->
     @if (career.hasValue() && career.value().seasons.length > 0) {
       <div class="panel">
         <h2 class="mb-3 font-display text-lg font-bold">Career · regular season</h2>
@@ -173,7 +207,7 @@
     } @else if (career.error()) {
       <cv-section-error message="Couldn't load his career" (retry)="career.reload()" />
     }
-    <!-- 6. Head-to-head: his career against any team -->
+    <!-- 7. Head-to-head: his career against any team -->
     @if (profile()) {
       <div class="panel">
         <div class="flex flex-wrap items-end justify-between gap-4">

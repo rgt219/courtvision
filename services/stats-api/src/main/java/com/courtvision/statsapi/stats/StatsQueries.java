@@ -38,8 +38,13 @@ public class StatsQueries {
              opp.abbreviation   AS opponent,
              opp.id AS opponentId,
              g.home_team_id = s.team_id AS home,
+             g.id AS gameId,
+            CASE WHEN g.home_team_id = s.team_id THEN g.home_team_score
+            ELSE g.visitor_team_score END AS teamScore,
+            CASE WHEN g.home_team_id = s.team_id THEN g.visitor_team_score
+            ELSE g.home_team_score END AS opponentScore,
              CONCAT(s.seconds_played DIV 60, ':', LPAD(s.seconds_played MOD 60, 2, '0')) AS minutes,
-             s.pts, s.reb, s.ast, s.stl, s.blk, s.turnover, s.fgm, s.fga,
+             s.pts, s.reb, s.ast, s.stl, s.blk, s.turnover, s.fgm, s.fga, s.fg3m, s.fg3a, s.ftm, s.fta,
              ROUND(s.pts + 0.4 * s.fgm - 0.7 * s.fga - 0.4 * (s.fta - s.ftm)
                    + 0.7 * s.oreb + 0.3 * s.dreb + s.stl + 0.7 * s.ast + 0.7 * s.blk
                    - 0.4 * s.pf - s.turnover, 1) AS gameScore,
@@ -250,6 +255,29 @@ public class StatsQueries {
       "GROUP_CONCAT(DISTINCT t.abbreviation ORDER BY t.abbreviation SEPARATOR '/')",
       "GROUP BY g.season ORDER BY g.season DESC");
 
+  /**
+   * Every team he played for, a row per season and team, newest season first.
+   * Within a
+   * season, the team he played the most games for comes first; a tie goes to the
+   * team he
+   * played for last.
+   */
+  private static final String CAREER_TEAMS = """
+      SELECT g.season AS season,
+      t.id AS id,
+      t.abbreviation AS abbreviation,
+      t.full_name AS fullName,
+      COUNT(*) AS gamesPlayed
+      FROM player_game_stats s
+      JOIN game g ON g.id = s.game_id
+      JOIN team t ON t.id = s.team_id
+      WHERE s.player_id = :playerId
+      AND g.postseason = FALSE
+      AND s.seconds_played > 0
+      GROUP BY g.season, t.id, t.abbreviation, t.full_name
+      ORDER BY g.season DESC, gamesPlayed DESC, MAX(g.game_date) DESC
+      """;
+
   private final JdbcClient jdbc;
 
   public StatsQueries(JdbcClient jdbc) {
@@ -332,6 +360,13 @@ public class StatsQueries {
     return jdbc.sql(CAREER_SEASONS)
         .param("playerId", playerId)
         .query(CareerLine.class)
+        .list();
+  }
+
+  public List<SeasonTeam> careerTeams(long playerId) {
+    return jdbc.sql(CAREER_TEAMS)
+        .param("playerId", playerId)
+        .query(SeasonTeam.class)
         .list();
   }
 
