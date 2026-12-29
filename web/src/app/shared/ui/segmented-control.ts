@@ -28,10 +28,22 @@ import { Component, computed, input, model } from '@angular/core';
     </div>
   `,
   styles: `
+    /* Too wide for the screen (six tabs on a phone)? It scrolls sideways itself */
+    :host {
+      display: block;
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    :host::-webkit-scrollbar {
+      display: none;
+    }
     .track {
       position: relative;
       display: grid;
-      grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+      /* As wide as its options need, never squeezed: equal columns, sized to the widest */
+      width: max-content;
+      grid-template-columns: repeat(var(--count), 1fr);
       padding: 4px;
       border-radius: 9999px;
       background: var(--color-ink-800);
@@ -57,6 +69,7 @@ import { Component, computed, input, model } from '@angular/core';
       color: var(--color-mist);
       font-size: 0.875rem;
       font-weight: 600;
+      white-space: nowrap;
       cursor: pointer;
       transition: color 250ms;
     }

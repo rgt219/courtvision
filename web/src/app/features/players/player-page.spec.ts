@@ -14,6 +14,8 @@ import {
   PlayerImpact,
   SeasonAverages,
   SeasonTeam,
+  SimilarSeason,
+  Similarity,
   SplitLine,
 } from '../../core/api/models';
 import { localIsoDate } from '../../core/games/next-game';
@@ -76,6 +78,53 @@ const SPLITS: SplitLine[] = [
   split('month', 'October', 27.0),
   split('month', 'November', 31.6),
 ];
+function similarSeason(
+  playerId: number,
+  player: string,
+  season: number,
+  team: string,
+  similarity: number,
+  zScores: number[],
+): SimilarSeason {
+  return {
+    profile: {
+      playerId,
+      player,
+      season,
+      team,
+      gamesPlayed: 70,
+      minutes: 34,
+      points: 26.4,
+      rebounds: 12.4,
+      assists: 9,
+      steals: 1.4,
+      blocks: 0.7,
+      threesAttempted: 3.1,
+      trueShootingPct: 63.5,
+    },
+    zScores,
+    distance: 4 * (1 - similarity / 100),
+    similarity,
+  };
+}
+/** His season and two matches: Sabonis is closest in rebounding, furthest in scoring. */
+const SIMILARITY: Similarity = {
+  stats: ['Minutes', 'Points', 'Rebounds', 'Assists', 'Steals', 'Blocks', '3PA', 'TS%'],
+  minGames: 10,
+  minMinutes: 12,
+  player: similarSeason(246, 'Nikola Jokic', 2026, 'DEN', 100, [
+    1.6, 2.9, 2.8, 3.9, 1.7, 0.6, 0.9, 1.7,
+  ]),
+  matches: [
+    similarSeason(9, 'Domantas Sabonis', 2023, 'SAC', 72, [
+      1.5, 1.2, 2.75, 3.0, 1.0, 0.2, 0.4, 1.3,
+    ]),
+    similarSeason(7, 'Larry Bird', 1986, 'BOS', 58, [
+      2.0, 2.6, 1.9, 1.5, 1.6, 1.0, 1.4, 1.1,
+    ]),
+  ],
+};
+const NO_ORBIT: Similarity = { ...SIMILARITY, player: null, matches: [] };
 const ADVANCED: PlayerAdvanced = {
   gamesPlayed: 3,
   usagePct: 30.2,
@@ -325,6 +374,7 @@ describe('PlayerPage', () => {
     http.expectOne(seasonRequest(246, 'impact', season)).flush(IMPACT);
     http.expectOne(seasonRequest(246, 'game-log', season)).flush(LOG);
     http.expectOne(seasonRequest(246, 'splits', season)).flush(SPLITS);
+    http.expectOne(seasonRequest(246, 'similar', season)).flush(SIMILARITY);
     await respondToHeadToHead(fixture, SCHEDULE);
   }
   it('shows the hero, impact tiers and the game log', async () => {
@@ -448,6 +498,53 @@ describe('PlayerPage', () => {
     await fixture.whenStable();
     expect(labels()).toEqual(['October', 'November']);
   });
+  it('shows the seasons most like his, closest first', async () => {
+    const fixture = create(246);
+    await respondWithEverything(fixture);
+    const el: HTMLElement = fixture.nativeElement;
+    const card = el.querySelector('cv-orbit-card')!;
+    const rows = [...card.querySelectorAll('button.match')];
+    expect(rows.map((row) => row.querySelector('.pct')?.textContent?.trim())).toEqual([
+      '72%',
+      '58%',
+    ]);
+    expect(rows[0].textContent).toContain('Domantas Sabonis');
+    expect(rows[0].textContent).toContain('2023-24 SAC · 26.4 pts');
+    // his shape and the first match's on the radar, and what they share
+    expect(card.querySelectorAll('path.his, path.theirs').length).toBe(2);
+    expect(card.textContent).toContain('Closest in Rebounds and Minutes');
+    const open = card.querySelector('a.open');
+    expect(open?.getAttribute('href')).toBe('/players/9?season=2023');
+  });
+  it('compares the radar with the match you pick', async () => {
+    const fixture = create(246);
+    await respondWithEverything(fixture);
+    const card: HTMLElement = fixture.nativeElement.querySelector('cv-orbit-card');
+    const before = card.querySelector('path.theirs')?.getAttribute('d');
+    card.querySelectorAll<HTMLButtonElement>('button.match')[1].click();
+    await fixture.whenStable();
+    expect(card.querySelector('path.theirs')?.getAttribute('d')).not.toBe(before);
+    const second = card.querySelectorAll('button.match')[1];
+    expect(second.getAttribute('aria-pressed')).toBe('true');
+    expect(card.textContent).toContain('Closest in Steals and Points');
+  });
+  it('says what Orbit needs when his season is too short', async () => {
+    const fixture = create(246);
+    http.expectOne('/api/v1/players/246').flush(JOKIC);
+    http.expectOne('/api/v1/players/246/career').flush(CAREER);
+    http.expectOne(seasonRequest(246, 'season-averages')).flush(AVERAGES);
+    http.expectOne(seasonRequest(246, 'advanced')).flush(ADVANCED);
+    http.expectOne(seasonRequest(246, 'impact')).flush(IMPACT);
+    http.expectOne(seasonRequest(246, 'game-log')).flush(LOG);
+    http.expectOne(seasonRequest(246, 'splits')).flush(SPLITS);
+    http.expectOne(seasonRequest(246, 'similar')).flush(NO_ORBIT);
+    await respondToHeadToHead(fixture, SCHEDULE);
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('cv-orbit-card')).toBeNull();
+    expect(el.querySelector('.orbit-empty')?.textContent).toContain(
+      '10 or more games and 12 or more minutes a game',
+    );
+  });
   it('puts the player name in the browser tab', async () => {
     const fixture = create(246);
     await respondWithEverything(fixture);
@@ -457,7 +554,15 @@ describe('PlayerPage', () => {
     const fixture = create(999);
     http.expectOne('/api/v1/players/999').flush(null, NOT_FOUND);
     http.expectOne('/api/v1/players/999/career').flush(null, NOT_FOUND);
-    for (const path of ['season-averages', 'advanced', 'impact', 'game-log', 'splits']) {
+    const paths = [
+      'season-averages',
+      'advanced',
+      'impact',
+      'game-log',
+      'splits',
+      'similar',
+    ];
+    for (const path of paths) {
       http.expectOne(seasonRequest(999, path)).flush(null, NOT_FOUND);
     }
     await fixture.whenStable();
@@ -477,6 +582,7 @@ describe('PlayerPage', () => {
     http.expectOne(seasonRequest(246, 'impact')).flush(null, NOT_FOUND);
     http.expectOne(seasonRequest(246, 'game-log')).flush([]);
     http.expectOne(seasonRequest(246, 'splits')).flush([]);
+    http.expectOne(seasonRequest(246, 'similar')).flush(NO_ORBIT);
     await respondToHeadToHead(fixture, []);
     const el: HTMLElement = fixture.nativeElement;
     expect(el.textContent).toContain(`No games in ${seasonLabel(DEFAULT_SEASON)}`);
@@ -497,6 +603,7 @@ describe('PlayerPage', () => {
       .expectOne(seasonRequest(246, 'game-log'))
       .flush(null, { status: 500, statusText: 'ServerError' });
     http.expectOne(seasonRequest(246, 'splits')).flush(SPLITS);
+    http.expectOne(seasonRequest(246, 'similar')).flush(SIMILARITY);
     await respondToHeadToHead(fixture, []);
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelector('cv-section-error')?.textContent).toContain(

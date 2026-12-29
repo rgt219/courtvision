@@ -375,3 +375,34 @@ export interface SplitLine {
   freeThrowPct: number | null;
   trueShootingPct: number | null;
 }
+
+export interface SeasonProfile {
+  playerId: number;
+  player: string;
+  season: number;
+  team: string;
+  gamesPlayed: number;
+  minutes: number;
+  points: number;
+  rebounds: number;
+  assists: number;
+  steals: number;
+  blocks: number;
+  threesAttempted: number;
+  trueShootingPct: number;
+}
+
+export interface SimilarSeason {
+  profile: SeasonProfile;
+  zScores: number[];
+  distance: number;
+  similarity: number;
+}
+
+export interface Similarity {
+  stats: string[];
+  minGames: number;
+  minMinutes: number;
+  player: SimilarSeason | null;
+  matches: SimilarSeason[];
+}

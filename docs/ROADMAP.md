@@ -76,7 +76,7 @@ Done out of order on purpose: the UI before live games, so there's something to 
 
 StatMuse-level depth from our own database. Starts after Phase 4 T7; T1 and T2 first, because head-to-head needs history and was the first thing a real fan asked for. Everything stays on balldontlie's GOAT plan, which already covers history back to 1946, play-by-play, shot charts and win probabilities.
 
-- 🟡 **T1 History backfill**: box scores for past seasons, not just 2025-26 and 2026-27 · guide written Dec 16
+- ✅ **T1 History backfill**: box scores for past seasons, not just 2025-26 and 2026-27 · guide written Dec 16, done on AWS (1979-80 to 2024-25)
   - The ingestion runner gets a season-range mode (`from-season`, `to-season`; `SeasonRange`, newest first), run once as an ECS task: `run-ingest.ps1 -FromSeason 1979 -ToSeason 2024 -RequestsPerMinute 500`, about an hour
   - Retries for balldontlie 5xx and timeouts (429s already); upserts make re-runs safe
   - 1979-80 to 2024-25: 46 seasons, about 1.2 million box-score lines; pilot 1979 locally, snapshot RDS first, check Larry Bird's 1979-80 line and before/after timings
@@ -91,14 +91,17 @@ StatMuse-level depth from our own database. Starts after Phase 4 T7; T1 and T2 f
   - Page `/players/:id/vs/:teamId`, with an opponent picker on the player page and a link from each game-log row; 🔁 the team page's "how players have done against us" list moved to T3 (it needs a list endpoint per team)
   - On the player page's game list: "Next: at TOR · career vs TOR 5 GP, 23.4 PTS, 11.4 REB"
   - Later: team vs team all time, and player vs player in games both played
-- 🟡 **T3 Player page, deeper** · T3a guide written Dec 17, search added Dec 18
-  - 🟡 **T3a Every season**: season pickers on the player, team and leaders pages (`?season=`), career totals and a row per season; the search box finds every player since 1979-80 and understands "bird vs lakers"
-  - ⬜ **T3b The rest of the player page**
-    - Bio card (position, number, age, height, weight, experience), this season vs career cards, latest performance's full line
+- ✅ **T3 Player page, deeper** · T3a guide written Dec 17, search added Dec 18, T3b done Dec 28
+  - ✅ **T3a Every season**: season pickers on the player, team and leaders pages (`?season=`), career totals and a row per season; the search box finds every player since 1979-80 and understands "bird vs lakers"
+  - ✅ **T3b-1 Bio, banner and latest game** · done Dec 28
+    - Bio card (position, number, height, weight, experience; no age, because balldontlie has no birth dates), this season vs career cards, latest performance's full line
     - The season's team in the banner 🔁 _added Dec 18_: for a past season, the chip, its link (to that team, that season) and the colors follow the team he played for then; a traded season shows both teams and takes the colors of the one he played the most games for (each career line gets that team's id); the jersey number is hidden for past seasons, because balldontlie only has today's number (the watermark shows the team instead)
-    - Splits tab: home/away, wins/losses, by month, by opponent, by days of rest, vs East/West
+  - ✅ **T3b-2 Splits and summary** · done Dec 28
+    - Splits tab: home/away, wins/losses, by month, by opponent, by days of rest, vs East/West (`GET /players/{id}/splits`)
     - A plain-English summary paragraph written from the numbers (later replaced by Phase 5's AI writing)
-- ⬜ **T4 Similar players ("Orbit")**: the five most similar player-seasons since 1979-80, era-adjusted (each stat as a z-score within its season, then a distance), with a radial chart and a "% similar" score; needs T1
+- 🟡 **T4 Similar players ("Orbit")**: the five most similar player-seasons since 1979-80, era-adjusted (each stat as a z-score within its season, then a distance), with a radial chart and a "% similar" score; needs T1
+  - ✅ **T4a The similarity engine** · done Dec 28: `GET /players/{id}/similar`; eight per-game stats (minutes, points, rebounds, assists, steals, blocks, 3PA, TS%) as z-scores within each season; seasons with 10+ games and 12+ minutes a game; one season per other player; cached in memory, refreshed hourly
+  - 🟡 **T4b The Orbit chart**: the radial chart and the five matches on the player page · guide written Dec 28, in progress
 - ⬜ **T5 Game page, deeper**
   - Play-by-play with quarter filters and a scoring-plays view (balldontlie Plays)
   - Shot chart on a half court, by quarter (balldontlie Shot Charts)
@@ -130,7 +133,7 @@ StatMuse-level depth from our own database. Starts after Phase 4 T7; T1 and T2 f
   - Season from the data: ingestion uses `Seasons.forDate` (new season from August 1); the site shows the season of the newest game on or before today (`CurrentSeason`, `GET /api/v1/season`), read by Angular at start-up
   - The impact cache is emptied hourly so new games show up
   - 🔁 The job's metrics and a failure alarm moved to T8
-- 🟡 T6 CloudFront, HTTPS and a domain name (guide written Dec 16: `cdn.ps1`, `alb-host-rules.ps1`, prefix-list lockdown, proto fix in `server.ts`) 🔁 _was "site on S3 and CloudFront"_
+- ✅ T6 CloudFront, HTTPS and a domain name (guide written Dec 16: `cdn.ps1`, `alb-host-rules.ps1`, prefix-list lockdown, proto fix in `server.ts`) 🔁 _was "site on S3 and CloudFront"_ · live at https://courtvision.live
   - Domain: **`courtvision.live`** (Dec 16; `courtvision.app` was taken), bought at **Cloudflare Registrar** (Route 53 can't register domains on the AWS Free plan)
   - Cloudflare Registrar domains must use Cloudflare's DNS, so DNS records live in Cloudflare, not Route 53: the certificate's validation record and `courtvision.live` → CloudFront are added there, with Cloudflare's proxy **off** (DNS only) so CloudFront serves HTTPS
   - Load balancer answers requests whose Host isn't the site with a 404 (stops bot scans of the raw IP reaching the containers and logs)

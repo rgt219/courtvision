@@ -229,8 +229,42 @@
           <div class="skeleton mt-4 h-40" aria-busy="true" aria-label="Loading splits"></div>
         }
       </div>
+      <!-- 8. Orbit: the seasons most like this one -->
+      <div class="panel">
+        <h2 class="font-display text-lg font-bold">
+          Orbit · seasons like his {{ seasonText() }}
+        </h2>
+        <p class="mt-1 text-sm text-mist">
+          The five closest seasons by other players since 1979-80, each stat measured
+          against its own season's league
+        </p>
+        @if (similar.error()) {
+          <cv-section-error
+            class="mt-4"
+            message="Couldn't load his Orbit"
+            (retry)="similar.reload()"
+          />
+        } @else if (similar.hasValue()) {
+          @if (similar.value().player; as player) {
+            <cv-orbit-card
+              class="mt-5"
+              [player]="player"
+              [matches]="similar.value().matches"
+              [stats]="similar.value().stats"
+            />
+          } @else {
+            <p class="orbit-empty">
+              Orbit compares seasons with {{ similar.value().minGames }} or more games and
+              {{ similar.value().minMinutes }} or more minutes a game. Check back once his
+              {{ seasonText() }} gets there.
+            </p>
+          }
+        } @else {
+          <div class="skeleton mt-4 h-72" aria-busy="true" aria-label="Loading Orbit"></div>
+        }
+      </div>
     }
-    <!-- 8. Every season he played -->
+    <!-- 9. Every season he played -->
     @if (career.hasValue() && career.value().seasons.length > 0) {
       <div class="panel">
         <h2 class="mb-3 font-display text-lg font-bold">Career · regular season</h2>
@@ -239,7 +273,7 @@
     } @else if (career.error()) {
       <cv-section-error message="Couldn't load his career" (retry)="career.reload()" />
     }
-    <!-- 9. Head-to-head: his career against any team -->
+    <!-- 10. Head-to-head: his career against any team -->
     @if (profile()) {
       <div class="panel">
         <div class="flex flex-wrap items-end justify-between gap-4">

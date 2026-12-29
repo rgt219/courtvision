@@ -12,6 +12,7 @@ import {
   PlayerImpact,
   SeasonAverages,
   PlayerMatch,
+  Similarity,
   SplitLine,
 } from './models';
 
@@ -72,6 +73,13 @@ export class PlayersApi {
   splits(id: Signal<number>, season: Signal<number> = signal(DEFAULT_SEASON)) {
     return httpResource<SplitLine[]>(() => ({
       url: `${this.base}/${id()}/splits`,
+      params: { season: season() },
+    }));
+  }
+
+  similar(id: Signal<number>, season: Signal<number> = signal(DEFAULT_SEASON)) {
+    return httpResource<Similarity>(() => ({
+      url: `${this.base}/${id()}/similar`,
       params: { season: season() },
     }));
   }

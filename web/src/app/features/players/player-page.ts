@@ -26,6 +26,7 @@ import { LatestGameCard } from './latest-game-card';
 import { OpponentPicker } from './opponent-picker';
 import { SeasonVsCareerCard } from './season-vs-career-card';
 import { SplitsTable } from './splits-table';
+import { OrbitCard } from './orbit-card';
 import { Seo } from '../../core/seo/seo';
 import { TeamsApi } from '../../core/api/teams-api';
 import { localIsoDate, nextGame } from '../../core/games/next-game';
@@ -51,6 +52,7 @@ import { careerLine } from '../../core/players/head-to-head';
     LatestGameCard,
     SegmentedControl,
     SplitsTable,
+    OrbitCard,
   ],
   templateUrl: './player-page.html',
   styleUrl: './player-page.css',
@@ -69,6 +71,7 @@ export class PlayerPage {
   protected readonly gameLog = this.api.gameLog(this.id, this.season);
   protected readonly career = this.api.career(this.id);
   protected readonly splits = this.api.splits(this.id, this.season);
+  protected readonly similar = this.api.similar(this.id, this.season);
 
   protected readonly notFound = computed(() => isNotFound(this.player.error()));
 

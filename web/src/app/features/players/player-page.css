@@ -116,3 +116,13 @@
 .next-game:hover {
   background: color-mix(in oklab, var(--team) 20%, transparent);
 }
+/* Orbit, when his season is too short to compare */
+.orbit-empty {
+  margin-top: 1rem;
+  border-radius: 1rem;
+  padding: 1rem 1.25rem;
+  font-size: 0.9rem;
+  color: var(--color-mist);
+  background: rgb(255 255 255 / 0.03);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+}
