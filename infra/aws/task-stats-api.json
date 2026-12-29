@@ -6,6 +6,7 @@
   "memory": "1024",
   "runtimePlatform": { "cpuArchitecture": "X86_64", "operatingSystemFamily": "LINUX" },
   "executionRoleArn": "arn:aws:iam::{{ACCOUNT}}:role/courtvision-ecs-execution",
+  "taskRoleArn": "arn:aws:iam::{{ACCOUNT}}:role/courtvision-task",
   "containerDefinitions": [
     {
       "name": "stats-api",
@@ -19,6 +20,10 @@
         {
           "name": "SPRING_DATASOURCE_URL",
           "value": "jdbc:mysql://{{DB_HOST}}:3306/{{DB_NAME}}?sslMode=REQUIRED"
+        },
+        {
+          "name": "COURTVISION_ALERTS_TOPIC_ARN",
+          "value": "arn:aws:sns:{{REGION}}:{{ACCOUNT}}:courtvision-alerts"
         }
       ],
       "secrets": [

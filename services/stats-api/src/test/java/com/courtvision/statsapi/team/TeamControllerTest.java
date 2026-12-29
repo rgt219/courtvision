@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.courtvision.statsapi.alerts.ErrorDigest;
 import com.courtvision.statsapi.common.ResourceNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +22,10 @@ public class TeamControllerTest {
 
     @MockitoBean
     TeamService teamService;
+
+    // GlobalExceptionHandler needs one; @WebMvcTest doesn't load @Component classes
+    @MockitoBean
+    ErrorDigest errorDigest;
 
     @Test
     void get_existingTeam_returns200AndJson() {

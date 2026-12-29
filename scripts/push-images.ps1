@@ -20,6 +20,13 @@ $tag = git rev-parse --short HEAD; Assert-Ok "git rev-parse"
 
 aws ecr get-login-password --region $Region | docker login --username AWS --password-stdin $registry
 Assert-Ok "docker login"
+# Signed in, pulls of the base images from AWS's public gallery (public.ecr.aws) get a much
+# bigger free allowance than anonymous ones, which GitHub's shared runners use up
+# ("429 Too Many Requests: Data limit exceeded"). The public gallery always signs in
+# through us-east-1, whatever -Region says.
+aws ecr-public get-login-password --region us-east-1 |
+    docker login --username AWS --password-stdin public.ecr.aws
+Assert-Ok "docker login public.ecr.aws"
 
 $images = @(
     @{ Name = "stats-api"; Context = "services/stats-api" },

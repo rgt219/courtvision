@@ -1,5 +1,6 @@
 package com.courtvision.statsapi.common;
 
+import com.courtvision.statsapi.alerts.ErrorDigest;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,6 +21,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
+    private final ErrorDigest errorDigest;
+
+    public GlobalExceptionHandler(ErrorDigest errorDigest) {
+        this.errorDigest = errorDigest;
+    }
+
     @ExceptionHandler(ResourceNotFoundException.class)
     public ProblemDetail handleNotFound(ResourceNotFoundException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
@@ -29,7 +36,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleUnexpected(Exception ex, HttpServletRequest request) {
-        log.error("Unexpected error on {} {}: {}", request.getMethod(), request.getRequestURI(), ex.toString(), ex);
+        String address = RequestAddress.of(request);
+        log.error("Unexpected error on {}: {}", address, ex.toString(), ex);
+        errorDigest.record(address, ex);
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR,
                 "Something went wrong. Please try again later");
         problem.setTitle("Internal server error");

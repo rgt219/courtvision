@@ -41,3 +41,9 @@ courtvision:
     base-url: https://api.balldontlie.io
     api-key: ${BALLDONTLIE_API_KEY:}
     requests-per-minute: ${BALLDONTLIE_REQUESTS_PER_MINUTE:4}
+  alerts:
+    # The courtvision-alerts SNS topic. The task definition sets it on AWS; empty on your
+    # PC, so alerts only go to the log there
+    topic-arn: ${COURTVISION_ALERTS_TOPIC_ARN:}
+    # How often the API emails its 500s (only when there were some)
+    every: ${COURTVISION_ALERTS_EVERY:PT15M}

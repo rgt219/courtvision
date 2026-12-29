@@ -4,7 +4,7 @@ import {
   isMainModule,
   writeResponseToNodeResponse,
 } from '@angular/ssr/node';
-import express from 'express';
+import express, { type ErrorRequestHandler } from 'express';
 import { createProxyMiddleware } from 'http-proxy-middleware';
 import { join } from 'node:path';
 import { cleanRequestPath } from './app/core/request-path';
@@ -110,6 +110,19 @@ app.use((req, res, next) => {
     .then((response) => (response ? writeResponseToNodeResponse(response, res) : next()))
     .catch(next);
 });
+/**
+ * Anything that fails above lands here: log the full address (query string included) so
+ * the error can be found in CloudWatch, then answer with a plain 500.
+ */
+const logErrors: ErrorRequestHandler = (error, req, res, next) => {
+  console.error(`Unexpected error on ${req.method} ${req.originalUrl}:`, error);
+  if (res.headersSent) {
+    next(error); // too late for a 500: Express closes the connection
+    return;
+  }
+  res.status(500).type('text/plain').send('Something went wrong');
+};
+app.use(logErrors);
 /**
  * Start the server if this module is the main entry point, or it is ran via PM2.
  * The server listens on the port defined by the `PORT` environment variable, or defaults to 4000.
