@@ -33,7 +33,7 @@ final class ErrorEmail {
                         .append("\n    ").append(tally.error()).append("\n"));
         if (otherErrors > 0) {
             text.append("\nPlus ").append(plural(otherErrors, "error"))
-                    .append(": on addresses ont listed (the list is full).\n");
+                    .append(" on addresses not listed (the list is full).\n");
         }
         return text.append("\nFull stack traces: CloudWatch Logs, /ecs/courtvision,")
                 .append(" streams starting stats-api\n")
