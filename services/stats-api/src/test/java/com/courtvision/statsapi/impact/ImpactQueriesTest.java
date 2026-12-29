@@ -87,6 +87,48 @@ class ImpactQueriesTest {
         assertThat(jokic.floorShare()).isCloseTo(0.75, within(0.001));
     }
 
+    /** Some 1980s and 1990s box scores never recorded a stat; the season must still load. */
+    @Test
+    void stints_statMissingFromEveryGame_countsAsZeroInsteadOfFailing() {
+        jdbc.sql("""
+                UPDATE player_game_stats
+                SET stl = NULL, turnover = NULL, oreb = NULL, dreb = NULL
+                WHERE player_id = ? AND game_id = 100
+                """).param(JOKIC).update();
+
+        List<Stint> stints = queries.stints(2025);
+
+        assertThat(stints).hasSize(4);
+        Stint jokic = stints.stream()
+                .filter(s -> s.playerId() == JOKIC).findFirst().orElseThrow();
+        assertThat(jokic.stl()).isZero();
+        assertThat(jokic.tov()).isZero();
+        assertThat(jokic.dreb()).isEqualTo(13); // all his rebounds: none are known to be offensive
+        assertThat(ImpactMath.calculate(queries.leagueTotals(2025), queries.teamSeasons(2025), stints))
+                .hasSize(4)
+                .allSatisfy(impact -> assertThat(impact.bpm()).isFinite());
+    }
+
+    @Test
+    void stints_missingDefensiveRebounds_areTotalMinusOffensive() {
+        jdbc.sql("UPDATE player_game_stats SET dreb = NULL WHERE player_id = ? AND game_id = 100")
+                .param(JOKIC).update();
+
+        Stint jokic = queries.stints(2025).stream()
+                .filter(s -> s.playerId() == JOKIC).findFirst().orElseThrow();
+
+        assertThat(jokic.dreb()).isEqualTo(10); // 13 - 3
+    }
+
+    /** No shots recorded for a whole game: no possessions, so nothing to rate anyone by. */
+    @Test
+    void gameWithNoTeamStats_isLeftOutInsteadOfFailing() {
+        jdbc.sql("UPDATE player_game_stats SET fga = NULL WHERE game_id = 100").update();
+
+        assertThat(queries.stints(2025)).isEmpty();
+        assertThat(queries.teamSeasons(2025)).isEmpty();
+    }
+
     @Test
     void emptySeason_returnsZeroTotalsNotAnError() {
         assertThat(queries.leagueTotals(2019).isEmpty()).isTrue();

@@ -7,6 +7,7 @@ import {
 import express from 'express';
 import { createProxyMiddleware } from 'http-proxy-middleware';
 import { join } from 'node:path';
+import { cleanRequestPath } from './app/core/request-path';
 import { DEFAULT_SEASON } from './app/core/season';
 const browserDistFolder = join(import.meta.dirname, '../browser');
 /** Where Spring runs: localhost:8080 on your PC, stats-api:8080 inside Docker. */
@@ -20,6 +21,18 @@ app.use((req, _res, next) => {
   if (viewerProtocol === 'https' || viewerProtocol === 'http') {
     req.headers['x-forwarded-proto'] = viewerProtocol;
   }
+  next();
+});
+
+/** Bots send broken addresses. Answer them properly (400 or 404) instead of crashing (500). */
+app.use((req, res, next) => {
+  const url = cleanRequestPath(req.url);
+  if (url === null) {
+    res.status(400).type('text/plain').send('Bad request');
+    return;
+  }
+  req.url = url;
+  req.originalUrl = url; // Angular reads this one
   next();
 });
 
