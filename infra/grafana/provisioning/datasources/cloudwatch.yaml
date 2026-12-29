@@ -1,0 +1,14 @@
+# CloudWatch, for the "CourtVision · AWS" dashboard. Read-only keys of the
+# courtvision-grafana IAM user come from .env (never from this file), through compose.yaml.
+apiVersion: 1
+datasources:
+  - name: CloudWatch
+    uid: cloudwatch
+    type: cloudwatch
+    editable: false
+    jsonData:
+      authType: keys
+      defaultRegion: us-east-1
+    secureJsonData:
+      accessKey: ${GRAFANA_AWS_ACCESS_KEY_ID}
+      secretKey: ${GRAFANA_AWS_SECRET_ACCESS_KEY}
