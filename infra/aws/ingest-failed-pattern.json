@@ -1,0 +1,13 @@
+{
+  "source": ["aws.ecs"],
+  "detail-type": ["ECS Task State Change"],
+  "detail": {
+    "clusterArn": ["arn:aws:ecs:{{REGION}}:{{ACCOUNT}}:cluster/courtvision"],
+    "group": ["family:courtvision-ingest"],
+    "lastStatus": ["STOPPED"],
+    "$or": [
+      { "containers": { "exitCode": [{ "anything-but": 0 }] } },
+      { "stopCode": ["TaskFailedToStart"] }
+    ]
+  }
+}

@@ -99,9 +99,9 @@ StatMuse-level depth from our own database. Starts after Phase 4 T7; T1 and T2 f
   - ✅ **T3b-2 Splits and summary** · done Dec 28
     - Splits tab: home/away, wins/losses, by month, by opponent, by days of rest, vs East/West (`GET /players/{id}/splits`)
     - A plain-English summary paragraph written from the numbers (later replaced by Phase 5's AI writing)
-- 🟡 **T4 Similar players ("Orbit")**: the five most similar player-seasons since 1979-80, era-adjusted (each stat as a z-score within its season, then a distance), with a radial chart and a "% similar" score; needs T1
+- ✅ **T4 Similar players ("Orbit")**: the five most similar player-seasons since 1979-80, era-adjusted (each stat as a z-score within its season, then a distance), with a radial chart and a "% similar" score; needs T1 · done Dec 29
   - ✅ **T4a The similarity engine** · done Dec 28: `GET /players/{id}/similar`; eight per-game stats (minutes, points, rebounds, assists, steals, blocks, 3PA, TS%) as z-scores within each season; seasons with 10+ games and 12+ minutes a game; one season per other player; cached in memory, refreshed hourly
-  - 🟡 **T4b The Orbit chart**: the radial chart and the five matches on the player page · guide written Dec 28, in progress
+  - ✅ **T4b The Orbit chart** · done Dec 29: the five matches orbiting his season (closer = more similar), a radar of his z-scores against the match you pick, the stats they share most and least, and a link to each match's season
 - ⬜ **T5 Game page, deeper**
   - Play-by-play with quarter filters and a scoring-plays view (balldontlie Plays)
   - Shot chart on a half court, by quarter (balldontlie Shot Charts)
@@ -152,7 +152,10 @@ StatMuse-level depth from our own database. Starts after Phase 4 T7; T1 and T2 f
   - `deploy.ps1`: circuit breaker with rollback, polls `rolloutState` up to 20 min and fails on a rollback; `SITE_URL` = the domain once it resolves, else the load balancer; temp files via `GetTempPath()` (Linux runners)
   - Drills skipped in CI only: `ci-test-excludes.txt`, `--exclude "src/app/drills/**"`
   - Later: a ruleset requiring the checks on `main` once the repo is public (not enforced on private repos with GitHub Free)
-- ⬜ T8 Monitoring and costs (includes a teardown script that also deletes and recreates the load balancer): an alarm when the ingest task exits non-zero or doesn't run, the job's lines saved/skipped as CloudWatch metrics, CloudWatch alarms, a dashboard, one-command stop and teardown; local Grafana reads CloudWatch too (no Amazon Managed Grafana: about $9 a month per user, not worth it here)
+- 🟡 T8 Monitoring and costs (includes a teardown script that also deletes and recreates the load balancer): an alarm when the ingest task exits non-zero or doesn't run, the job's lines saved/skipped as CloudWatch metrics, CloudWatch alarms, a dashboard, one-command stop and teardown; local Grafana reads CloudWatch too (no Amazon Managed Grafana: about $9 a month per user, not worth it here)
+  - ✅ **T8a Alerts** · done Dec 29: the ingest job reports Runs, GamesSaved, LinesSaved and DurationSeconds in CloudWatch's embedded metric format (skipped lines stay in the logs, where `run-ingest.ps1` counts them); alerts set up in the console (or with `alerts.ps1`) email through the `courtvision-alerts` SNS topic when an ingest task fails (EventBridge rule) or hasn't finished in 26 hours, when the API or web has no healthy task, on repeated 5xx answers, and when the database is short of disk or busy; a monthly budget before credits; `pause.ps1` and `resume.ps1` mute and unmute the alarms
+  - ⬜ **T8b Dashboard**: a CloudWatch dashboard (site, database, ingest) and local Grafana reading CloudWatch
+  - ⬜ **T8c Teardown**: delete everything that bills while paused, the load balancer included, and rebuild it with one command
 - 🔁 Refresh RDS with the 2026-27 data: replaced by T5's first full-season run (`run-ingest.ps1 -DaysBack 0`); the daily job keeps it current
 
 ## Phase 2: Live games (Kafka, Node.js, DynamoDB) ⬜

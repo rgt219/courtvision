@@ -1,5 +1,5 @@
 # Starts the database, then one task of each service, waits until the site answers,
-# and turns the daily ingestion back on.
+# turns the daily ingestion back on, and unmutes the alarms (alerts.ps1).
 param([string]$Region = "us-east-1")
 $ErrorActionPreference = "Stop"
 $env:AWS_PAGER = ""
@@ -27,6 +27,12 @@ aws ecs wait services-stable --cluster courtvision `
     --services courtvision-api courtvision-web
 Assert-Ok "services-stable"
 & "$PSScriptRoot\schedule.ps1" -Region $Region
+$alarms = aws cloudwatch describe-alarms --alarm-name-prefix courtvision- `
+    --query "MetricAlarms[].AlarmName" --output text; Assert-Ok "list alarms"
+if ($alarms) {
+    aws cloudwatch enable-alarm-actions --alarm-names ($alarms -split "\s+")
+    Assert-Ok "unmute alarms"
+}
 $albDns = aws elbv2 describe-load-balancers --names courtvision `
     --query "LoadBalancers[0].DNSName" --output text
 Write-Host "Resumed: http://$albDns"

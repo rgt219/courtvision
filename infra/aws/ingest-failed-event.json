@@ -1,0 +1,18 @@
+{
+  "id": "7e3a1c2b-0000-4000-8000-000000000001",
+  "detail-type": "ECS Task State Change",
+  "source": "aws.ecs",
+  "account": "{{ACCOUNT}}",
+  "time": "2026-12-29T11:34:12Z",
+  "region": "{{REGION}}",
+  "resources": ["arn:aws:ecs:{{REGION}}:{{ACCOUNT}}:task/courtvision/0123456789abcdef"],
+  "detail": {
+    "clusterArn": "arn:aws:ecs:{{REGION}}:{{ACCOUNT}}:cluster/courtvision",
+    "taskArn": "arn:aws:ecs:{{REGION}}:{{ACCOUNT}}:task/courtvision/0123456789abcdef",
+    "group": "family:courtvision-ingest",
+    "lastStatus": "STOPPED",
+    "stopCode": "EssentialContainerExited",
+    "stoppedReason": "Essential container in task exited",
+    "containers": [{ "name": "ingest", "exitCode": 1, "lastStatus": "STOPPED" }]
+  }
+}
