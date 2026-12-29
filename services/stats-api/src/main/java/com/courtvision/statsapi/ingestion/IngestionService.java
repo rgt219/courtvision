@@ -46,7 +46,7 @@ public class IngestionService {
         log.info("Player ingestion finished: {} players in {} pages", total, pages);
     }
 
-    public void ingestGames(int season, DateRange dates, int maxPages) {
+    public int ingestGames(int season, DateRange dates, int maxPages) {
         Integer cursor = null;
         int pages = 0;
         int total = 0;
@@ -59,9 +59,10 @@ public class IngestionService {
         } while (cursor != null && (maxPages == 0 || pages < maxPages));
         log.info("Game ingestion finished: {} games for season {}, {}",
                 total, season, dates);
+        return total;
     }
 
-    public void ingestStats(int season, DateRange dates, int maxPages) {
+    public int ingestStats(int season, DateRange dates, int maxPages) {
         Integer cursor = null;
         int pages = 0;
         int total = 0;
@@ -73,5 +74,6 @@ public class IngestionService {
             log.info("Saved stats page {} for season {} ({} lines so far)", pages, season, total);
         } while (cursor != null && (maxPages == 0 || pages < maxPages));
         log.info("Stats ingestion finished: {} lines for season {}", total, season);
+        return total;
     }
 }

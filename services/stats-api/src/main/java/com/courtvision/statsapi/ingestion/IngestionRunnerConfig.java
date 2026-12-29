@@ -54,6 +54,9 @@ class IngestionRunnerConfig {
                     seasons, games, stats);
 
             List<String> selected = List.of(steps);
+            Instant jobStarted = Instant.now();
+            int gamesSaved = 0;
+            int linesSaved = 0;
             if (selected.contains("teams")) {
                 ingestion.ingestTeams();
             }
@@ -64,14 +67,20 @@ class IngestionRunnerConfig {
                 Instant started = Instant.now();
                 if (selected.contains("games")) {
                     ingestion.ingestGames(season, games, maxPages);
+                    gamesSaved += ingestion.ingestGames(season, games, maxPages);
                 }
                 if (selected.contains("stats")) {
                     ingestion.ingestStats(season, stats, maxPages);
+                    linesSaved += ingestion.ingestStats(season, stats, maxPages);
                 }
                 long seconds = Duration.between(started, Instant.now()).toSeconds();
                 log.info("Season {} done in {} s", season, seconds);
 
             }
+            long jobSeconds = Duration.between(jobStarted, Instant.now()).toSeconds();
+
+            IngestionMetrics.publish(new IngestionRun(gamesSaved, linesSaved, jobSeconds));
+
             log.info("Ingestion done");
             // A job must end when its work is done, or the next one starts
             // beside it. Close Spring, then stop the JVM with exit code 0.
