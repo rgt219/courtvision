@@ -1,0 +1,77 @@
+:host {
+  display: block;
+}
+h2 {
+  margin-bottom: 0.75rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.filters {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+svg {
+  display: block;
+  width: 100%;
+  max-width: 32rem;
+  margin: 0 auto;
+}
+.court rect,
+.court path,
+.court line {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.25);
+  stroke-width: 0.15;
+}
+.court > rect:first-child {
+  fill: rgb(255 255 255 / 0.03);
+}
+.rim {
+  fill: none;
+  stroke: var(--color-ball-500);
+  stroke-width: 0.15;
+}
+.make {
+  stroke: var(--color-ink-950);
+  stroke-width: 0.12;
+}
+.miss {
+  fill: none;
+  stroke-width: 0.25;
+  stroke-linecap: round;
+  opacity: 0.8;
+}
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.5rem;
+  margin-top: 0.75rem;
+  font-size: 0.9rem;
+}
+.totals b {
+  color: var(--team);
+}
+.legend {
+  margin-top: 0.35rem;
+  color: var(--color-mist);
+  font-size: 0.8rem;
+  text-align: center;
+}
+.key {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-left: 0.5rem;
+  vertical-align: middle;
+}
+.make-key {
+  border-radius: 9999px;
+  background: var(--color-chalk);
+}
+.miss-key {
+  width: auto;
+  height: auto;
+  line-height: 1;
+}

@@ -1,0 +1,43 @@
+:host {
+  display: block;
+}
+h2 {
+  margin-bottom: 0.75rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.area {
+  opacity: 0.35;
+}
+.line {
+  fill: none;
+  stroke: var(--color-chalk);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.middle {
+  stroke: rgb(255 255 255 / 0.35);
+  stroke-dasharray: 4 4;
+}
+.period {
+  stroke: rgb(255 255 255 / 0.1);
+}
+.period-label {
+  fill: var(--color-mist);
+  font-size: 12px;
+  text-anchor: middle;
+}
+.team {
+  font-size: 13px;
+  font-weight: 700;
+}
+.caption {
+  margin-top: 0.5rem;
+  color: var(--color-mist);
+  font-size: 0.85rem;
+}

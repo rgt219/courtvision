@@ -1,19 +1,33 @@
-import { Component, computed, effect, inject, input, numberAttribute } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  numberAttribute,
+} from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { isNotFound } from '../../core/api/errors';
 import { GamesApi } from '../../core/api/games-api';
-import { fourFactors, gameScore, pointsMix, standout, teamBox } from '../../core/games/box-score';
+import {
+  fourFactors,
+  gameScore,
+  pointsMix,
+  standout,
+  teamBox,
+} from '../../core/games/box-score';
 import { gameState, longDate, tipLabel, winnerSide } from '../../core/games/scoreboard';
 import { readableTextOn, teamColors } from '../../core/teams/team-colors';
 import { SectionError } from '../../shared/ui/section-error';
 import { BoxTable } from './box-table';
 import { FourFactorsDuel } from './four-factors';
+import { GameDetails } from './game-details';
 import { ScoringMix } from './scoring-mix';
 import { Seo } from '../../core/seo/seo';
 @Component({
   selector: 'cv-box-score-page',
-  imports: [RouterLink, SectionError, BoxTable, FourFactorsDuel, ScoringMix],
+  imports: [RouterLink, SectionError, BoxTable, FourFactorsDuel, GameDetails, ScoringMix],
   templateUrl: './box-score-page.html',
   styleUrl: './box-score-page.css',
 })
@@ -26,7 +40,9 @@ export class BoxScorePage {
   protected readonly lines = this.api.boxScore(this.id);
   protected readonly notFound = computed(() => isNotFound(this.game.error()));
   // ── The game ──
-  protected readonly info = computed(() => (this.game.hasValue() ? this.game.value() : null));
+  protected readonly info = computed(() =>
+    this.game.hasValue() ? this.game.value() : null,
+  );
   protected readonly state = computed(() => {
     const g = this.info();
     return g ? gameState(g) : null;
@@ -62,14 +78,18 @@ export class BoxScorePage {
     ] as const;
   });
   // ── The box score ──
-  private readonly allLines = computed(() => (this.lines.hasValue() ? this.lines.value() : []));
+  private readonly allLines = computed(() =>
+    this.lines.hasValue() ? this.lines.value() : [],
+  );
   protected readonly boxes = computed(() =>
     this.sides().map((side) => ({
       ...side,
       box: teamBox(this.allLines(), side.team.abbreviation),
     })),
   );
-  protected readonly hasBox = computed(() => this.boxes().some((b) => b.box.players.length > 0));
+  protected readonly hasBox = computed(() =>
+    this.boxes().some((b) => b.box.players.length > 0),
+  );
   protected readonly star = computed(() => standout(this.allLines()));
   protected readonly starScore = computed(() => {
     const star = this.star();
@@ -115,7 +135,7 @@ export class BoxScorePage {
           title: `${away} @ ${home} · CourtVision`,
           description:
             `${g.visitorTeam.fullName} at ${g.homeTeam.fullName}, ${longDate(g.date)}: ` +
-            'box score, four factors and scoring mix.',
+            'box score, play-by-play, shot chart and win probability.',
         });
       }
     });

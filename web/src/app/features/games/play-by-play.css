@@ -1,0 +1,89 @@
+:host {
+  display: block;
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+h2 {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.count {
+  margin: 0.5rem 0;
+  color: var(--color-mist);
+  font-size: 0.8rem;
+}
+/* Its own scroll area: a whole game is 450 to 500 rows */
+.plays {
+  max-height: 30rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 0.75rem;
+  background: rgb(6 8 14 / 0.35);
+}
+.period {
+  position: sticky;
+  top: 0;
+  padding: 0.4rem 0.75rem;
+  background: var(--color-ink-800);
+  color: var(--color-ball-400);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+}
+.play {
+  display: grid;
+  grid-template-columns: 3rem 2.75rem 1fr auto;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.45rem 0.75rem;
+  border-left: 3px solid var(--team);
+  font-size: 0.85rem;
+}
+.play + .play {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
+}
+.clock {
+  color: var(--color-mist);
+  font-variant-numeric: tabular-nums;
+}
+.team {
+  color: var(--team);
+  font-weight: 700;
+}
+.text {
+  min-width: 0;
+}
+.scored .text {
+  color: var(--color-chalk);
+  font-weight: 600;
+}
+.play:not(.scored) .text {
+  color: var(--color-mist);
+}
+.score {
+  color: var(--color-mist);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.up {
+  color: var(--color-chalk);
+  font-weight: 700;
+}
+.none {
+  padding: 1rem;
+  color: var(--color-mist);
+  text-align: center;
+}
+@media (max-width: 40rem) {
+  .play {
+    grid-template-columns: 2.75rem 1fr auto;
+  }
+  .team {
+    display: none;
+  }
+}

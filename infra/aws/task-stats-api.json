@@ -19,7 +19,7 @@
       "environment": [
         {
           "name": "SPRING_DATASOURCE_URL",
-          "value": "jdbc:mysql://{{DB_HOST}}:3306/{{DB_NAME}}?sslMode=REQUIRED"
+          "value": "jdbc:mysql://{{DB_HOST}}:3306/{{DB_NAME}}?sslMode=REQUIRED&rewriteBatchedStatements=true"
         },
         {
           "name": "COURTVISION_ALERTS_TOPIC_ARN",

@@ -23,10 +23,6 @@ const BPM_TIERS: readonly [number, string][] = [
 ];
 
 export function tierOf(value: number, tiers: readonly [number, string][], below: string): string {
-  // TODO: find the first [minimum, label] pair where value >= minimum and return its label.
-  // If none matches, return `below`.
-  // Hint: tiers.find(([minimum]) => ...)?.[1] ?? below
-
   return tiers.find(([minimum]) => value >= minimum)?.[1] ?? below;
 }
 export function perTier(per: number): string {

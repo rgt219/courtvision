@@ -32,7 +32,9 @@
           <span class="status">Final</span>
         }
         @case ('live') {
-          <span class="status live"><i class="dot" aria-hidden="true"></i>{{ g.status }}</span>
+          <span class="status live"
+            ><i class="dot" aria-hidden="true"></i>{{ g.status }}</span
+          >
         }
         @default {
           <span class="status">{{ tip() }}</span>
@@ -59,6 +61,14 @@
             >{{ starScore()?.toFixed(1) }}
           </span>
         </a>
+      }
+      <!-- How the game went: loaded in the browser once it scrolls into view -->
+      @if (state() === 'final') {
+        @defer (on viewport) {
+          <cv-game-details [game]="g" />
+        } @placeholder {
+          <div class="skeleton" style="height: 18rem"></div>
+        }
       }
       <div class="charts">
         @if (factors(); as f) {

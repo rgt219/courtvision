@@ -406,3 +406,42 @@ export interface Similarity {
   player: SimilarSeason | null;
   matches: SimilarSeason[];
 }
+
+export interface Play {
+  seq: number;
+  period: number;
+  clock: string | null;
+  elapsedSeconds: number | null;
+  team: string | null;
+  type: string | null;
+  text: string | null;
+  homeScore: number | null;
+  visitorScore: number | null;
+  scoringPlay: boolean;
+  scoreValue: number | null;
+}
+
+export interface Shot {
+  playerId: number | null;
+  player: string | null;
+  team: string | null;
+  period: number;
+  clock: string | null;
+  elapsedSeconds: number | null;
+  made: boolean;
+  shotValue: number;
+  shotType: string | null;
+  distanceFt: number | null;
+  xFt: number | null;
+  yFt: number | null;
+  zone: string | null;
+}
+
+export interface WinPoint {
+  period: number;
+  clock: string | null;
+  elapsedSeconds: number;
+  homeScore: number | null;
+  visitorScore: number | null;
+  homeWinProbability: number;
+}
