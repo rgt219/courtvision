@@ -41,16 +41,17 @@
           "namespace": "AWS/ApplicationELB",
           "metricName": "RequestCount",
           "dimensions": {
+            "TargetGroup": "*",
             "LoadBalancer": "*"
           },
-          "matchExact": false,
+          "matchExact": true,
           "statistic": "Sum",
           "period": "300",
           "metricQueryType": 0,
           "metricEditorMode": 0,
           "id": "",
           "expression": "",
-          "label": "requests"
+          "label": "${PROP('Dim.TargetGroup')}"
         }
       ],
       "fieldConfig": {
@@ -96,16 +97,17 @@
           "namespace": "AWS/ApplicationELB",
           "metricName": "HTTPCode_Target_5XX_Count",
           "dimensions": {
+            "TargetGroup": "*",
             "LoadBalancer": "*"
           },
-          "matchExact": false,
+          "matchExact": true,
           "statistic": "Sum",
           "period": "300",
           "metricQueryType": 0,
           "metricEditorMode": 0,
           "id": "",
           "expression": "",
-          "label": "5xx"
+          "label": "${PROP('Dim.TargetGroup')}"
         }
       ],
       "fieldConfig": {
@@ -154,7 +156,7 @@
             "TargetGroup": "*",
             "LoadBalancer": "*"
           },
-          "matchExact": false,
+          "matchExact": true,
           "statistic": "Minimum",
           "period": "60",
           "metricQueryType": 0,
