@@ -102,12 +102,11 @@ StatMuse-level depth from our own database. Starts after Phase 4 T7; T1 and T2 f
 - ✅ **T4 Similar players ("Orbit")**: the five most similar player-seasons since 1979-80, era-adjusted (each stat as a z-score within its season, then a distance), with a radial chart and a "% similar" score; needs T1 · done Dec 29
   - ✅ **T4a The similarity engine** · done Dec 28: `GET /players/{id}/similar`; eight per-game stats (minutes, points, rebounds, assists, steals, blocks, 3PA, TS%) as z-scores within each season; seasons with 10+ games and 12+ minutes a game; one season per other player; cached in memory, refreshed hourly
   - ✅ **T4b The Orbit chart** · done Dec 29: the five matches orbiting his season (closer = more similar), a radar of his z-scores against the match you pick, the stats they share most and least, and a link to each match's season
-- ⬜ **T5 Game page, deeper**
-  - Play-by-play with quarter filters and a scoring-plays view (balldontlie Plays)
-  - Shot chart on a half court, by quarter (balldontlie Shot Charts)
-  - Win probability chart for the game (balldontlie Win Probabilities, from 2018-19)
-  - Top performers (points, rebounds, assists, threes) and a full team comparison: points off turnovers, fast break, paint, second chance, biggest lead, longest run, lead changes, ties
-  - Standings beside the game, with both teams highlighted
+- 🟡 **T5 Game page, deeper** 🔁 _split Dec 30 into three_
+  - ⬜ **T5a The data**: play-by-play, shots and win probability loaded into MySQL by the daily job (a `details` step) from 2025-26 on, plus a one-time backfill; `GET /games/{id}/plays`, `/shots`, `/win-probability` and `/flow` (each team's biggest lead and longest run, lead changes and ties, worked out from the plays)
+  - ⬜ **T5b The page**: play-by-play with quarter filters and a scoring-plays view, the win probability chart, the shot chart on a half court by quarter
+  - ⬜ **T5c Comparison and context**: top performers (points, rebounds, assists, threes), a full team comparison (points off turnovers, fast break, paint and second chance from balldontlie's advanced stats, plus T5a's flow), standings beside the game with both teams highlighted
+  - Play-by-play starts with 2025-26 (balldontlie has none earlier), so older games keep today's box score page
 - ⬜ **T6 Team and league rankings**: offensive, defensive and net rating, 3P%, assists per game, the top 3 with the rest of the league behind them; a "trending players" list (biggest jump over their season average in the last week)
 - ⬜ **T7 Compare**: two players or two teams side by side, any seasons, with the better number highlighted in each row (the game preview's season leaders and team stats use the same component)
 - ⬜ **T8 The early years, 1946-47 to 1978-79** 🔁 _added Dec 17_: Wilt, Russell, Oscar and Kareem's first seasons
@@ -158,7 +157,7 @@ StatMuse-level depth from our own database. Starts after Phase 4 T7; T1 and T2 f
   - ⬜ **T8c Teardown**: delete everything that bills while paused, the load balancer included, and rebuild it with one command
   - ✅ **First catch** · Dec 29: `courtvision-errors` fired around 3 PM; `/players/{id}/impact` and `/leaders/table` returned 500 for every player in 1980, 1981, 1984 and 1995, because a missing (NULL) stat in old box scores broke a season's totals. Fixed: missing stats count as 0, missing defensive rebounds = total minus offensive, players and teams with no possessions are left out; an unknown `?sort=` is a 400; the web server cleans up double slashes and returns 400 for addresses it can't decode
   - ✅ **T8d Better error alerts** · done Dec 29: the API logs every 500 with its full address (`RequestAddress`, query string included) and the web server logs its own; `ErrorDigest` collects the API's 500s and emails one summary every 15 minutes through the `courtvision-alerts` topic (each address, how often, the error and the line in our code), sent by `SnsAlertSender` as the new `courtvision-task` role (only `sns:Publish` on that topic), or to the log on a PC; CI signs in to public ECR before building and retries the MySQL test image
-  - ⬜ **T8e Nightly season check**: after the import, load every season's leaders and impact pages, report failures as a CloudWatch metric with an alarm (like `Runs`), and email the failing seasons with the players whose stats are missing
+  - ✅ **T8e Nightly season check** · done Dec 30: after each import the ingest job loads every season's leaders table (with PER, BPM and VORP), leader cards and team ratings through the API's own services (`SeasonCheck`), reports `SeasonsChecked`, `FailedSeasons` and `CheckSeconds` in CloudWatch with the `courtvision-season-check` alarm, and emails the failing seasons with their pages, errors and the players whose box scores lack a stat (`SeasonCheckReport`, as `courtvision-task`); `run-ingest.ps1 -Steps check` runs it alone; the job no longer imports each season's games and box scores twice; no caches in the job
 - 🔁 Refresh RDS with the 2026-27 data: replaced by T5's first full-season run (`run-ingest.ps1 -DaysBack 0`); the daily job keeps it current
 
 ## Phase 2: Live games (Kafka, Node.js, DynamoDB) ⬜
@@ -267,3 +266,4 @@ Every guide comes in two editions: the workbook (`docs/guides`) and a reader edi
 | Dec 16   | Phase 3B added: StatMuse-style depth (history, head-to-head, splits, similar players, play-by-play, shot charts); head-to-head first, after a fan asked for it  |
 | Dec 16   | No betting odds, props or predictions, even though balldontlie GOAT includes them: CourtVision stays a stats site                                               |
 | Dec 17   | History starts at 1979-80 (every stat the site uses exists from then); 1946-1978 come later as Phase 3B T8, once pages show "—" for stats that weren't recorded |
+| Dec 30   | Game details (plays, shots, win probability) are ingested into MySQL like the rest (ADR-001), from 2025-26 on; Phase 3B T5 split into data, page, and comparison |

@@ -33,7 +33,7 @@ class IngestionRunnerConfig {
             SeasonCheck seasonCheck,
             SeasonCheckReport seasonCheckReport,
             ApplicationContext context,
-            @Value("${courtvision.ingestion.steps:teams,players,games,stats,check}")
+            @Value("${courtvision.ingestion.steps:teams,players,games,stats,details,check}")
             String[] steps,
             @Value("${courtvision.ingestion.season:0}") int seasonSetting,
             @Value("${courtvision.ingestion.days-back:0}") int daysBack,
@@ -75,6 +75,10 @@ class IngestionRunnerConfig {
                 }
                 if (selected.contains("stats")) {
                     linesSaved += ingestion.ingestStats(season, stats, maxPages);
+                }
+                // Plays, shots and win probability, for the same days as the box scores
+                if (selected.contains("details")) {
+                    ingestion.ingestDetails(season, stats);
                 }
                 long seconds = Duration.between(started, Instant.now()).toSeconds();
                 log.info("Season {} done in {} s", season, seconds);

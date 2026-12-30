@@ -4,13 +4,17 @@
 #   .\infra\aws\run-ingest.ps1 -FromSeason 1979 -ToSeason 2024 -RequestsPerMinute 500
 #                                            # past seasons, newest first (about an hour)
 #   .\infra\aws\run-ingest.ps1 -Steps check  # only the nightly season check, no import
+#   .\infra\aws\run-ingest.ps1 -DaysBack 0 -Steps details
+#                                            # plays, shots and win probability for every
+#                                            # finished game of this season not loaded yet
 param(
     [int]$DaysBack = 3,
     [int]$FromSeason = 0,
     [int]$ToSeason = 0,
     # 0 keeps the task definition's setting (300)
     [int]$RequestsPerMinute = 0,
-    # Which steps to run, comma-separated (teams,players,games,stats,check); empty runs all
+    # Which steps to run, comma-separated (teams,players,games,stats,details,check);
+    # empty runs them all
     [string]$Steps = "",
     [int]$TimeoutHours = 1,
     [string]$Region = "us-east-1"

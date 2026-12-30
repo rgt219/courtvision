@@ -88,6 +88,47 @@ public class BalldontlieClient {
                 }));
     }
 
+    /** Every play of one game, in order (2025-26 onward). No pages: one request. */
+    public List<PlayDto> fetchPlays(int gameExternalId) {
+        return withRetry(() -> restClient.get()
+                .uri(builder -> builder.path("/nba/v1/plays")
+                        .queryParam("game_id", gameExternalId)
+                        .build())
+                .retrieve()
+                .body(new ParameterizedTypeReference<ApiResponse<PlayDto>>() {
+                }))
+                .data();
+    }
+
+    /** One page of a finished game's shots; follow meta.next_cursor for the rest. */
+    public ApiResponse<ShotDto> fetchShotsPage(int gameExternalId, Integer cursor) {
+        return withRetry(() -> restClient.get()
+                .uri(builder -> {
+                    builder.path("/nba/v1/shot_charts")
+                            .queryParam("game_ids[]", gameExternalId)
+                            .queryParam("per_page", 100);
+                    if (cursor != null) {
+                        builder.queryParam("cursor", cursor);
+                    }
+                    return builder.build();
+                })
+                .retrieve()
+                .body(new ParameterizedTypeReference<ApiResponse<ShotDto>>() {
+                }));
+    }
+
+    /** The home team's win probability through one game. No pages: one request. */
+    public List<WinProbabilityDto> fetchWinProbabilities(int gameExternalId) {
+        return withRetry(() -> restClient.get()
+                .uri(builder -> builder.path("/nba/v1/win_probabilities")
+                        .queryParam("game_id", gameExternalId)
+                        .build())
+                .retrieve()
+                .body(new ParameterizedTypeReference<ApiResponse<WinProbabilityDto>>() {
+                }))
+                .data();
+    }
+
     private <T> T withRetry(Supplier<T> request) {
         int attempt = 0;
         while (true) {
