@@ -45,4 +45,11 @@ public class GameDetailController {
     public GameFlow flow(@PathVariable @Positive Long id) {
         return details.flow(id);
     }
+
+    @Operation(summary = "Each team's paint, fast-break, off-turnover, 2nd-chance points",
+            description = "From 2025-26 on; an empty list for older games.")
+    @GetMapping("/team-stats")
+    public List<TeamGameStats> teamStats(@PathVariable @Positive Long id) {
+        return details.teamStats(id);
+    }
 }

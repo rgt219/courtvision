@@ -35,6 +35,11 @@ public class GameDetailService {
         return queries.winProbability(gameId);
     }
 
+    public List<TeamGameStats> teamStats(long gameId) {
+        requireGame(gameId);
+        return queries.teamStats(gameId);
+    }
+
     public GameFlow flow(long gameId) {
         requireGame(gameId);
         return GameFlow.from(queries.scorePoints(gameId));

@@ -17,17 +17,31 @@ import {
   standout,
   teamBox,
 } from '../../core/games/box-score';
+import { gameSides } from '../../core/games/game-detail';
 import { gameState, longDate, tipLabel, winnerSide } from '../../core/games/scoreboard';
 import { readableTextOn, teamColors } from '../../core/teams/team-colors';
 import { SectionError } from '../../shared/ui/section-error';
 import { BoxTable } from './box-table';
 import { FourFactorsDuel } from './four-factors';
 import { GameDetails } from './game-details';
+import { MatchupContext } from './matchup-context';
 import { ScoringMix } from './scoring-mix';
+import { TopPerformers } from './top-performers';
 import { Seo } from '../../core/seo/seo';
+import { StandingsCard } from '../teams/standings-card';
 @Component({
   selector: 'cv-box-score-page',
-  imports: [RouterLink, SectionError, BoxTable, FourFactorsDuel, GameDetails, ScoringMix],
+  imports: [
+    RouterLink,
+    SectionError,
+    BoxTable,
+    FourFactorsDuel,
+    GameDetails,
+    MatchupContext,
+    ScoringMix,
+    StandingsCard,
+    TopPerformers,
+  ],
   templateUrl: './box-score-page.html',
   styleUrl: './box-score-page.css',
 })
@@ -78,7 +92,7 @@ export class BoxScorePage {
     ] as const;
   });
   // ── The box score ──
-  private readonly allLines = computed(() =>
+  protected readonly allLines = computed(() =>
     this.lines.hasValue() ? this.lines.value() : [],
   );
   protected readonly boxes = computed(() =>
@@ -123,6 +137,15 @@ export class BoxScorePage {
       mix: pointsMix(b.box.totals),
     })),
   );
+  /** Chart colors for both teams (the visitors switch if the two look alike). */
+  protected readonly chartSides = computed(() => {
+    const g = this.info();
+    return g ? gameSides(g.homeTeam.abbreviation, g.visitorTeam.abbreviation) : null;
+  });
+  protected readonly teamIds = computed(() => {
+    const g = this.info();
+    return g ? [g.visitorTeam.id, g.homeTeam.id] : [];
+  });
   protected readonly textOn = readableTextOn;
   constructor() {
     effect(() => {
@@ -135,7 +158,8 @@ export class BoxScorePage {
           title: `${away} @ ${home} · CourtVision`,
           description:
             `${g.visitorTeam.fullName} at ${g.homeTeam.fullName}, ${longDate(g.date)}: ` +
-            'box score, play-by-play, shot chart and win probability.',
+            'box score, top performers, play-by-play, shot chart, win probability ' +
+            'and standings.',
         });
       }
     });

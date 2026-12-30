@@ -6,6 +6,7 @@ import com.courtvision.statsapi.TestcontainersConfiguration;
 import com.courtvision.statsapi.gamedetail.GameDetailQueries;
 import com.courtvision.statsapi.gamedetail.PlayResponse;
 import com.courtvision.statsapi.gamedetail.ShotResponse;
+import com.courtvision.statsapi.gamedetail.TeamGameStats;
 import com.courtvision.statsapi.gamedetail.WinPoint;
 import com.courtvision.statsapi.ingestion.balldontlie.DateRange;
 import com.courtvision.statsapi.ingestion.balldontlie.PlayDto;
@@ -122,6 +123,28 @@ class GameDetailWriterTest {
 
         assertThat(writer.gamesToLoad(2026, days)).extracting(GameRef::id)
                 .containsExactly(GAME, 101L);
+    }
+
+    @Test
+    void saveTeamStats_storesEachKnownTeam_andReplacesTheGamesRows() {
+        writer.saveTeamStats(GAME, List.of(new TeamGameTotals(DEN_EXT, 1, 1, 1, 1)));
+        int saved = writer.saveTeamStats(GAME, List.of(
+                new TeamGameTotals(DEN_EXT, 48, 12, 18, null),
+                new TeamGameTotals(LAL_EXT, 40, 9, 11, 14),
+                new TeamGameTotals(999, 1, 1, 1, 1)));  // a team we don't have
+
+        assertThat(saved).isEqualTo(2);
+        assertThat(queries.teamStats(GAME)).containsExactly(
+                new TeamGameStats("DEN", 48, 12, 18, null),
+                new TeamGameStats("LAL", 40, 9, 11, 14));
+    }
+
+    @Test
+    void gamesWithoutTeamStats_wholeSeason_skipsGamesThatHaveThem() {
+        writer.saveTeamStats(GAME, List.of(new TeamGameTotals(DEN_EXT, 1, 1, 1, 1)));
+
+        assertThat(writer.gamesWithoutTeamStats(2026, DateRange.ALL))
+                .containsExactly(new GameRef(101, 18447002));
     }
 
     private void game(long id, int externalId, String date, String status) {

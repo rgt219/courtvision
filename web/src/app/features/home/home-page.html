@@ -2,7 +2,11 @@
 @if (data(); as page) {
   <cv-game-strip class="bleed" [home]="page" />
   @if (page.spotlights.length) {
-    <cv-spotlight-carousel class="bleed" [spots]="page.spotlights" [tonight]="page.current" />
+    <cv-spotlight-carousel
+      class="bleed"
+      [spots]="page.spotlights"
+      [tonight]="page.current"
+    />
   }
 } @else if (home.error()) {
   <div class="failed">
@@ -17,7 +21,12 @@
 }
 <nav class="doors" aria-label="Explore">
   @for (door of doors(); track door.path; let i = $index) {
-    <a class="door rise" [style.--i]="i" [routerLink]="door.path" [queryParams]="door.query ?? null">
+    <a
+      class="door rise"
+      [style.--i]="i"
+      [routerLink]="door.path"
+      [queryParams]="door.query ?? null"
+    >
       <span>
         <b>{{ door.title }}</b>
         <span>{{ door.sub }}</span>
@@ -58,11 +67,19 @@
     </aside>
   }
 </div>
+<!-- Standings: below the fold, so they load in the browser once they scroll into view -->
+<section class="standings" aria-label="Standings">
+  @defer (on viewport) {
+    <cv-standings-card compact />
+  } @placeholder {
+    <div class="skeleton" style="height: 24rem"></div>
+  }
+</section>
 <footer class="bleed behind">
   <p>
     <b>Behind the broadcast</b>
-    An Angular front end and a Spring Boot API over MySQL, packaged as Docker images, with the
-    database on Amazon RDS.
+    An Angular front end and a Spring Boot API over MySQL, packaged as Docker images, with
+    the database on Amazon RDS.
     <a href="https://github.com/rgt219/courtvision">How it's built →</a>
   </p>
   <ul class="stack" aria-label="Built with">

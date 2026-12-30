@@ -1,4 +1,12 @@
-import { Component, computed, DOCUMENT, effect, inject, linkedSignal, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  DOCUMENT,
+  effect,
+  inject,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { HomeApi } from '../../core/api/home-api';
 import { StatsApi } from '../../core/api/stats-api';
@@ -7,6 +15,7 @@ import { CATEGORIES, Category, RaceRow, fromLeaders } from '../../core/leaders/l
 import { GameStrip } from './game-strip';
 import { RaceBoard } from './race-board';
 import { SpotlightCarousel } from './spotlight-carousel';
+import { StandingsCard } from '../teams/standings-card';
 import { Seo } from '../../core/seo/seo';
 /** A race on screen: the rows and the category they belong to, kept together. */
 interface ShownRace {
@@ -25,7 +34,7 @@ interface Door {
 const RACE_KEYS = ['pts', 'reb', 'ast', 'stl', 'blk'];
 @Component({
   selector: 'cv-home-page',
-  imports: [RouterLink, GameStrip, SpotlightCarousel, RaceBoard],
+  imports: [RouterLink, GameStrip, SpotlightCarousel, RaceBoard, StandingsCard],
   templateUrl: './home-page.html',
   styleUrl: './home-page.css',
 })
@@ -34,9 +43,13 @@ export class HomePage {
   protected readonly home = inject(HomeApi).home();
   protected readonly seo = inject(Seo);
   private readonly origin = inject(DOCUMENT).location.origin;
-  protected readonly data = computed(() => (this.home.hasValue() ? this.home.value() : null));
+  protected readonly data = computed(() =>
+    this.home.hasValue() ? this.home.value() : null,
+  );
 
-  protected readonly races: Category[] = CATEGORIES.filter((c) => RACE_KEYS.includes(c.key));
+  protected readonly races: Category[] = CATEGORIES.filter((c) =>
+    RACE_KEYS.includes(c.key),
+  );
   protected readonly race = signal(this.races[0]);
   private readonly leaders = this.stats.leaders(
     computed(() => this.race().stat!),
@@ -86,7 +99,11 @@ export class HomePage {
       query: this.data() ? { date: this.data()!.today } : undefined,
     },
     { title: 'Leaders', sub: 'Nine races, every stat sortable', path: '/leaders' },
-    { title: 'Find a player', sub: "By name, with this season's numbers", path: '/players' },
+    {
+      title: 'Find a player',
+      sub: "By name, with this season's numbers",
+      path: '/players',
+    },
     { title: 'Teams', sub: 'All 30, ratings and schedules', path: '/teams' },
   ]);
   private tonightSub(): string {

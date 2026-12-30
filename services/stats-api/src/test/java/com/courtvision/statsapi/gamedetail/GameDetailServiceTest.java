@@ -27,6 +27,15 @@ class GameDetailServiceTest {
     }
 
     @Test
+    void teamStats_unknownGame_isNotFound() {
+        when(games.existsById(99L)).thenReturn(false);
+
+        assertThatThrownBy(() -> service.teamStats(99L))
+                .isInstanceOf(ResourceNotFoundException.class);
+        verifyNoInteractions(queries);
+    }
+
+    @Test
     void flow_isWorkedOutFromTheScorePoints() {
         when(games.existsById(5L)).thenReturn(true);
         when(queries.scorePoints(5L)).thenReturn(List.of(

@@ -1,6 +1,15 @@
 import { Injectable, Signal } from '@angular/core';
 import { httpResource } from '@angular/common/http';
-import { BoxScoreLine, Game, GameDay, Play, Shot, WinPoint } from './models';
+import {
+  BoxScoreLine,
+  Game,
+  GameDay,
+  GameFlow,
+  Play,
+  Shot,
+  TeamGameStats,
+  WinPoint,
+} from './models';
 
 @Injectable({ providedIn: 'root' })
 export class GamesApi {
@@ -35,5 +44,13 @@ export class GamesApi {
 
   winProbability(id: Signal<number>) {
     return httpResource<WinPoint[]>(() => `${this.base}/${id()}/win-probability`);
+  }
+
+  flow(id: Signal<number>) {
+    return httpResource<GameFlow>(() => `${this.base}/${id()}/flow`);
+  }
+
+  teamStats(id: Signal<number>) {
+    return httpResource<TeamGameStats[]>(() => `${this.base}/${id()}/team-stats`);
   }
 }

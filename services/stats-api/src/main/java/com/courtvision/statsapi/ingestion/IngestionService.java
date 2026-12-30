@@ -1,5 +1,6 @@
 package com.courtvision.statsapi.ingestion;
 
+import com.courtvision.statsapi.ingestion.balldontlie.AdvancedStatDto;
 import com.courtvision.statsapi.ingestion.balldontlie.ApiResponse;
 import com.courtvision.statsapi.ingestion.balldontlie.BalldontlieClient;
 import com.courtvision.statsapi.ingestion.balldontlie.DateRange;
@@ -88,7 +89,8 @@ public class IngestionService {
     }
 
     /**
-     * Plays, shots and win probability for the season's finished games: every game in the
+     * Plays, shots and win probability for the season's finished games: every game
+     * in the
      * date range, or for a whole season only those not loaded yet. One game failing
      * (balldontlie down for it) is logged and skipped; the next run tries it again.
      */
@@ -105,8 +107,7 @@ public class IngestionService {
             try {
                 List<PlayDto> plays = client.fetchPlays(game.externalId());
                 List<ShotDto> shots = fetchAllShots(game.externalId());
-                List<WinProbabilityDto> points =
-                        client.fetchWinProbabilities(game.externalId());
+                List<WinProbabilityDto> points = client.fetchWinProbabilities(game.externalId());
                 DetailCounts counts = details.save(game.id(), plays, shots, points);
                 loaded++;
                 log.debug("Game {}: {}", game.id(), counts);
@@ -121,6 +122,37 @@ public class IngestionService {
             }
         }
         log.info("Details ingestion finished: {} games for season {}, {} ({} failed)",
+                loaded, season, dates, failed);
+        return loaded;
+    }
+
+    public int ingestTeamStats(int season, DateRange dates) {
+        if (season < FIRST_DETAIL_SEASON) {
+            log.info("No game details before {}; skipping team stats for {}",
+                    FIRST_DETAIL_SEASON, season);
+            return 0;
+        }
+        List<GameRef> games = details.gamesWithoutTeamStats(season, dates);
+        int loaded = 0;
+        int failed = 0;
+        for (GameRef game : games) {
+            try {
+                List<AdvancedStatDto> lines = new ArrayList<>();
+                Integer cursor = null;
+                do {
+                    ApiResponse<AdvancedStatDto> page = client.fetchAdvancedStatsPage(game.externalId(), cursor);
+                    lines.addAll(page.data());
+                    cursor = page.meta() == null ? null : page.meta().nextCursor();
+                } while (cursor != null);
+                details.saveTeamStats(game.id(), TeamGameTotals.from(lines));
+                loaded++;
+            } catch (RuntimeException e) {
+                failed++;
+                log.warn("Couldn't load the team stats of game {} (balldontlie {}): {}",
+                        game.id(), game.externalId(), e.toString());
+            }
+        }
+        log.info("Team stats ingestion finished: {} games for season {}, {} ({} failed)",
                 loaded, season, dates, failed);
         return loaded;
     }

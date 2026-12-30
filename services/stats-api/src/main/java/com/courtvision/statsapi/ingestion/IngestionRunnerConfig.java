@@ -33,7 +33,8 @@ class IngestionRunnerConfig {
             SeasonCheck seasonCheck,
             SeasonCheckReport seasonCheckReport,
             ApplicationContext context,
-            @Value("${courtvision.ingestion.steps:teams,players,games,stats,details,check}")
+            @Value("${courtvision.ingestion.steps:"
+                    + "teams,players,games,stats,details,teamstats,check}")
             String[] steps,
             @Value("${courtvision.ingestion.season:0}") int seasonSetting,
             @Value("${courtvision.ingestion.days-back:0}") int daysBack,
@@ -80,6 +81,9 @@ class IngestionRunnerConfig {
                 if (selected.contains("details")) {
                     ingestion.ingestDetails(season, stats);
                 }
+                if (selected.contains("teamstats")) {
+                    ingestion.ingestTeamStats(season, stats);
+                }
                 long seconds = Duration.between(started, Instant.now()).toSeconds();
                 log.info("Season {} done in {} s", season, seconds);
 
@@ -98,4 +102,4 @@ class IngestionRunnerConfig {
             System.exit(SpringApplication.exit(context));
         };
     }
-}
+}

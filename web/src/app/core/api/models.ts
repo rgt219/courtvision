@@ -445,3 +445,20 @@ export interface WinPoint {
   visitorScore: number | null;
   homeWinProbability: number;
 }
+
+export interface TeamGameStats {
+  team: string;
+  pointsPaint: number | null;
+  pointsFastBreak: number | null;
+  pointsOffTurnovers: number | null;
+  pointsSecondChance: number | null;
+}
+
+export interface GameFlow {
+  homeBiggestLead: number;
+  visitorBiggestLead: number;
+  homeLongestRun: number;
+  visitorLongestRun: number;
+  leadChanges: number;
+  timesTied: number;
+}

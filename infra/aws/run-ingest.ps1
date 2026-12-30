@@ -7,14 +7,17 @@
 #   .\infra\aws\run-ingest.ps1 -DaysBack 0 -Steps details
 #                                            # plays, shots and win probability for every
 #                                            # finished game of this season not loaded yet
+#   .\infra\aws\run-ingest.ps1 -DaysBack 0 -Steps teamstats
+#                                            # each team's paint, fast-break, off-turnover
+#                                            # and second-chance points, the same way
 param(
     [int]$DaysBack = 3,
     [int]$FromSeason = 0,
     [int]$ToSeason = 0,
     # 0 keeps the task definition's setting (300)
     [int]$RequestsPerMinute = 0,
-    # Which steps to run, comma-separated (teams,players,games,stats,details,check);
-    # empty runs them all
+    # Which steps to run, comma-separated (teams,players,games,stats,details,
+    # teamstats,check); empty runs them all
     [string]$Steps = "",
     [int]$TimeoutHours = 1,
     [string]$Region = "us-east-1"

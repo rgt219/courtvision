@@ -1,0 +1,83 @@
+:host {
+  display: block;
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+h2 {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.tables {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem 1.5rem;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+caption {
+  padding-bottom: 0.4rem;
+  color: var(--color-ball-400);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-align: left;
+  text-transform: uppercase;
+}
+th {
+  padding: 0.3rem 0.4rem;
+  color: var(--color-mist);
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-align: right;
+}
+td {
+  padding: 0.35rem 0.4rem;
+  text-align: right;
+  white-space: nowrap;
+}
+th:nth-child(2),
+td:nth-child(2) {
+  text-align: left;
+}
+.rank {
+  color: var(--color-mist);
+}
+td a {
+  font-weight: 700;
+}
+td a:hover {
+  color: var(--color-ball-400);
+}
+.name {
+  margin-left: 0.4rem;
+  color: var(--color-mist);
+}
+/* the line under 6th (playoffs) and 10th (play-in) */
+tr.cut td {
+  border-bottom: 1px dashed rgb(255 255 255 / 0.2);
+}
+tr.mark td {
+  background: color-mix(in oklab, var(--team) 18%, transparent);
+}
+tr.mark td:first-child {
+  box-shadow: inset 3px 0 0 var(--team);
+}
+.note {
+  margin-top: 0.75rem;
+  color: var(--color-mist);
+  font-size: 0.75rem;
+}
+@media (max-width: 40rem) {
+  .name {
+    display: none;
+  }
+}

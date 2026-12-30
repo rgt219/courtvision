@@ -56,6 +56,17 @@ public class GameDetailQueries {
             ORDER BY p.seq
             """;
 
+    private static final String TEAM_STATS = """
+            SELECT t.abbreviation AS team, s.points_paint AS pointsPaint,
+                   s.points_fast_break AS pointsFastBreak,
+                   s.points_off_turnovers AS pointsOffTurnovers,
+                   s.points_second_chance AS pointsSecondChance
+            FROM team_game_stats s
+            JOIN team t ON t.id = s.team_id
+            WHERE s.game_id = :game
+            ORDER BY t.abbreviation
+            """;
+
     public List<PlayResponse> plays(long gameId) {
         return jdbc.sql(PLAYS)
                 .param("game", gameId)
@@ -81,6 +92,13 @@ public class GameDetailQueries {
         return jdbc.sql(SCORE_POINTS)
                 .param("game", gameId)
                 .query(ScorePoint.class)
+                .list();
+    }
+
+    public List<TeamGameStats> teamStats(long gameId) {
+        return jdbc.sql(TEAM_STATS)
+                .param("game", gameId)
+                .query(TeamGameStats.class)
                 .list();
     }
 }

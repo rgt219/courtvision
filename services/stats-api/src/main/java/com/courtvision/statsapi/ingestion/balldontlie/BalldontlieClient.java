@@ -129,6 +129,25 @@ public class BalldontlieClient {
                 .data();
     }
 
+    /** One page of a game's advanced stats, one line a player; period 0: the whole game. */
+    public ApiResponse<AdvancedStatDto> fetchAdvancedStatsPage(int gameExternalId,
+            Integer cursor) {
+        return withRetry(() -> restClient.get()
+                .uri(builder -> {
+                    builder.path("/nba/v2/stats/advanced")
+                            .queryParam("game_ids[]", gameExternalId)
+                            .queryParam("period", 0)
+                            .queryParam("per_page", 100);
+                    if (cursor != null) {
+                        builder.queryParam("cursor", cursor);
+                    }
+                    return builder.build();
+                })
+                .retrieve()
+                .body(new ParameterizedTypeReference<ApiResponse<AdvancedStatDto>>() {
+                }));
+    }
+
     private <T> T withRetry(Supplier<T> request) {
         int attempt = 0;
         while (true) {
@@ -184,4 +203,4 @@ public class BalldontlieClient {
             builder.queryParam("end_date", dates.end());
         }
     }
-}
+}

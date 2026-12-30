@@ -62,6 +62,14 @@
           </span>
         </a>
       }
+      @if (chartSides(); as colors) {
+        <cv-top-performers
+          class="panel"
+          [lines]="allLines()"
+          [home]="colors.home"
+          [away]="colors.away"
+        />
+      }
       <!-- How the game went: loaded in the browser once it scrolls into view -->
       @if (state() === 'final') {
         @defer (on viewport) {
@@ -76,6 +84,17 @@
         }
         <cv-scoring-mix class="panel" [sides]="mix()" />
       </div>
+      <!-- The full team comparison, also loaded later -->
+      @defer (on viewport) {
+        <cv-matchup-context
+          class="panel"
+          [game]="g"
+          [awayTotals]="boxes()[0].box.totals"
+          [homeTotals]="boxes()[1].box.totals"
+        />
+      } @placeholder {
+        <div class="skeleton" style="height: 22rem"></div>
+      }
       @for (b of boxes(); track b.key) {
         <cv-box-table
           class="panel"
@@ -85,6 +104,12 @@
           [starId]="star()?.playerId ?? null"
           [maxPoints]="maxPoints()"
         />
+      }
+      <!-- The season around the game, at the bottom: loaded only if it's scrolled to -->
+      @defer (on viewport) {
+        <cv-standings-card class="panel" [season]="g.season" [highlight]="teamIds()" />
+      } @placeholder {
+        <div class="skeleton" style="height: 20rem"></div>
       }
     } @else {
       <div class="empty panel">
