@@ -2,3 +2,7 @@
 spring:
   main:
     web-application-type: none
+  # No caches in the job: the season check loads every season once, and caching them all
+  # would only fill the task's memory
+  cache:
+    type: none

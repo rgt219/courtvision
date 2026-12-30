@@ -6,6 +6,7 @@
   "memory": "1024",
   "runtimePlatform": { "cpuArchitecture": "X86_64", "operatingSystemFamily": "LINUX" },
   "executionRoleArn": "arn:aws:iam::{{ACCOUNT}}:role/courtvision-ecs-execution",
+  "taskRoleArn": "arn:aws:iam::{{ACCOUNT}}:role/courtvision-task",
   "containerDefinitions": [
     {
       "name": "ingest",
@@ -18,7 +19,11 @@
         },
         { "name": "SPRING_PROFILES_ACTIVE", "value": "ingest" },
         { "name": "COURTVISION_INGESTION_DAYS_BACK", "value": "3" },
-        { "name": "BALLDONTLIE_REQUESTS_PER_MINUTE", "value": "300" }
+        { "name": "BALLDONTLIE_REQUESTS_PER_MINUTE", "value": "300" },
+        {
+          "name": "COURTVISION_ALERTS_TOPIC_ARN",
+          "value": "arn:aws:sns:{{REGION}}:{{ACCOUNT}}:courtvision-alerts"
+        }
       ],
       "secrets": [
         { "name": "MYSQL_USER", "valueFrom": "{{DB_SECRET_ARN}}:username::" },

@@ -3,13 +3,18 @@
 #   - the ingest job hasn't reported a run in 26 hours (an alarm on its own metric)
 #   - the API or the web server has no healthy task, or keeps answering with errors
 #   - the database is short of disk, or busy for a long time
+#   - the nightly season check found seasons whose pages fail (T8e)
 # plus a monthly cost budget that emails you directly (AWS Budgets, not the topic).
 # Safe to run again: everything is created or updated by name.
 # After the first run, open the email from AWS and click "Confirm subscription".
 #   .\infra\aws\alerts.ps1 -Email you@example.com
 #   .\infra\aws\alerts.ps1 -Email you@example.com -MonthlyBudget 40
+#   .\infra\aws\alerts.ps1 -LoadBalancerOnly   # after a new load balancer (rebuild.ps1)
 param(
-    [Parameter(Mandatory = $true)][string]$Email,
+    [string]$Email,
+    # Only the three alarms that name the load balancer, pointed at the current one;
+    # the topic, the rule, the other alarms and the budget are left as they are
+    [switch]$LoadBalancerOnly,
     # A monthly budget in US dollars, before credits: an email at 80% and when the month's
     # forecast goes over it. Set it a little above what a normal month costs you.
     [int]$MonthlyBudget = 30,
@@ -29,81 +34,87 @@ function Write-JsonFile([string]$name, [string]$json) {
     return $file
 }
 
+if (-not $LoadBalancerOnly -and -not $Email) {
+    throw "Give -Email (where alerts go), or -LoadBalancerOnly"
+}
 $account = aws sts get-caller-identity --query Account --output text; Assert-Ok "sts"
 
 # ── 1. The topic, and your email on it ──
+# create-topic returns the existing topic's ARN when it's already there
 $topic = aws sns create-topic --name courtvision-alerts `
     --query TopicArn --output text; Assert-Ok "create topic"
-$emails = aws sns list-subscriptions-by-topic --topic-arn $topic `
-    --query "Subscriptions[?Protocol=='email'].Endpoint" --output text
-Assert-Ok "list subscriptions"
-if (($emails -split "\s+") -notcontains $Email) {
-    aws sns subscribe --topic-arn $topic --protocol email `
-        --notification-endpoint $Email | Out-Null
-    Assert-Ok "subscribe"
-    Write-Host "Check $Email for AWS's message and click 'Confirm subscription'"
-}
-
-# ── 2. The rule: an ingest task stopped with a non-zero exit code, or didn't start ──
-$pattern = Get-Content "$PSScriptRoot\ingest-failed-pattern.json" -Raw
-$pattern = $pattern.Replace("{{ACCOUNT}}", $account).Replace("{{REGION}}", $Region)
-$patternFile = Write-JsonFile "ingest-failed-pattern" $pattern
-$rule = aws events put-rule --name courtvision-ingest-failed `
-    --event-pattern "file://$patternFile" `
-    --description "CourtVision's ingest task stopped with an error" `
-    --query RuleArn --output text; Assert-Ok "put-rule"
-Remove-Item $patternFile
-
-# ── 3. Who may publish to the topic: you, this rule, and CourtVision's alarms ──
-$alarmArns = "arn:aws:cloudwatch:${Region}:${account}:alarm:courtvision-*"
-$policy = @{
-    Version = "2012-10-17"
-    Statement = @(
-        @{
-            Sid = "Owner"; Effect = "Allow"
-            Principal = @{ AWS = "arn:aws:iam::${account}:root" }
-            Action = @("SNS:Publish", "SNS:Subscribe", "SNS:GetTopicAttributes",
-                "SNS:SetTopicAttributes", "SNS:ListSubscriptionsByTopic")
-            Resource = $topic
-        },
-        @{
-            Sid = "IngestFailedRule"; Effect = "Allow"
-            Principal = @{ Service = "events.amazonaws.com" }
-            Action = "sns:Publish"; Resource = $topic
-            Condition = @{ ArnEquals = @{ "aws:SourceArn" = $rule } }
-        },
-        @{
-            Sid = "CourtVisionAlarms"; Effect = "Allow"
-            Principal = @{ Service = "cloudwatch.amazonaws.com" }
-            Action = "sns:Publish"; Resource = $topic
-            Condition = @{ ArnLike = @{ "aws:SourceArn" = $alarmArns } }
-        }
-    )
-}
-$policyFile = Write-JsonFile "alerts-policy" ($policy | ConvertTo-Json -Depth 8)
-aws sns set-topic-attributes --topic-arn $topic --attribute-name Policy `
-    --attribute-value "file://$policyFile"; Assert-Ok "topic policy"
-Remove-Item $policyFile
-
-# The rule sends the topic a readable sentence instead of the raw event
-$template = '"CourtVision ingest failed. Exit code: <code>. Reason: <reason>. ' +
-    'Logs: aws logs tail /ecs/courtvision --log-stream-name-prefix ingest --since 3h"'
-$targets = @(@{
-    Id = "email"; Arn = $topic
-    InputTransformer = @{
-        InputPathsMap = @{
-            code = '$.detail.containers[0].exitCode'
-            reason = '$.detail.stoppedReason'
-        }
-        InputTemplate = $template
+if (-not $LoadBalancerOnly) {
+    $emails = aws sns list-subscriptions-by-topic --topic-arn $topic `
+        --query "Subscriptions[?Protocol=='email'].Endpoint" --output text
+    Assert-Ok "list subscriptions"
+    if (($emails -split "\s+") -notcontains $Email) {
+        aws sns subscribe --topic-arn $topic --protocol email `
+            --notification-endpoint $Email | Out-Null
+        Assert-Ok "subscribe"
+        Write-Host "Check $Email for AWS's message and click 'Confirm subscription'"
     }
-})
-# -InputObject keeps a one-item list a JSON array (piping it would unwrap it)
-$targetsJson = ConvertTo-Json -InputObject $targets -Depth 6
-$targetsFile = Write-JsonFile "ingest-failed-targets" $targetsJson
-aws events put-targets --rule courtvision-ingest-failed `
-    --targets "file://$targetsFile" | Out-Null; Assert-Ok "put-targets"
-Remove-Item $targetsFile
+
+    # ── 2. The rule: an ingest task ended with an error, or didn't start ──
+    $pattern = Get-Content "$PSScriptRoot\ingest-failed-pattern.json" -Raw
+    $pattern = $pattern.Replace("{{ACCOUNT}}", $account).Replace("{{REGION}}", $Region)
+    $patternFile = Write-JsonFile "ingest-failed-pattern" $pattern
+    $rule = aws events put-rule --name courtvision-ingest-failed `
+        --event-pattern "file://$patternFile" `
+        --description "CourtVision's ingest task stopped with an error" `
+        --query RuleArn --output text; Assert-Ok "put-rule"
+    Remove-Item $patternFile
+
+    # ── 3. Who may publish to the topic: you, this rule, CourtVision's alarms ──
+    $alarmArns = "arn:aws:cloudwatch:${Region}:${account}:alarm:courtvision-*"
+    $policy = @{
+        Version = "2012-10-17"
+        Statement = @(
+            @{
+                Sid = "Owner"; Effect = "Allow"
+                Principal = @{ AWS = "arn:aws:iam::${account}:root" }
+                Action = @("SNS:Publish", "SNS:Subscribe", "SNS:GetTopicAttributes",
+                    "SNS:SetTopicAttributes", "SNS:ListSubscriptionsByTopic")
+                Resource = $topic
+            },
+            @{
+                Sid = "IngestFailedRule"; Effect = "Allow"
+                Principal = @{ Service = "events.amazonaws.com" }
+                Action = "sns:Publish"; Resource = $topic
+                Condition = @{ ArnEquals = @{ "aws:SourceArn" = $rule } }
+            },
+            @{
+                Sid = "CourtVisionAlarms"; Effect = "Allow"
+                Principal = @{ Service = "cloudwatch.amazonaws.com" }
+                Action = "sns:Publish"; Resource = $topic
+                Condition = @{ ArnLike = @{ "aws:SourceArn" = $alarmArns } }
+            }
+        )
+    }
+    $policyFile = Write-JsonFile "alerts-policy" ($policy | ConvertTo-Json -Depth 8)
+    aws sns set-topic-attributes --topic-arn $topic --attribute-name Policy `
+        --attribute-value "file://$policyFile"; Assert-Ok "topic policy"
+    Remove-Item $policyFile
+
+    # The rule sends the topic a readable sentence instead of the raw event
+    $template = '"CourtVision ingest failed. Exit code: <code>. Reason: <reason>. ' +
+        'Logs: aws logs tail /ecs/courtvision --log-stream-name-prefix ingest --since 3h"'
+    $targets = @(@{
+        Id = "email"; Arn = $topic
+        InputTransformer = @{
+            InputPathsMap = @{
+                code = '$.detail.containers[0].exitCode'
+                reason = '$.detail.stoppedReason'
+            }
+            InputTemplate = $template
+        }
+    })
+    # -InputObject keeps a one-item list a JSON array (piping it would unwrap it)
+    $targetsJson = ConvertTo-Json -InputObject $targets -Depth 6
+    $targetsFile = Write-JsonFile "ingest-failed-targets" $targetsJson
+    aws events put-targets --rule courtvision-ingest-failed `
+        --targets "file://$targetsFile" | Out-Null; Assert-Ok "put-targets"
+    Remove-Item $targetsFile
+}
 
 # ── 4. The alarms ──
 # The load balancer's metrics name it and its target groups by the end of their ARNs
@@ -128,17 +139,32 @@ function Set-Alarm([hashtable]$alarm) {
 }
 
 Write-Host "Alarms:"
-# No run for 26 hours in a row: the job runs once a day at 6:30, so one day plus a margin.
-# Missing data counts as breaching: "no data" is exactly what a missed run looks like
-Set-Alarm @{
-    AlarmName = "courtvision-ingest-missed"
-    AlarmDescription = "The daily ingest job hasn't finished a run in 26 hours"
-    Namespace = "CourtVision"; MetricName = "Runs"
-    Dimensions = @(@{ Name = "Job"; Value = "ingest" })
-    Statistic = "Sum"; Period = 3600
-    EvaluationPeriods = 26; DatapointsToAlarm = 26
-    Threshold = 1; ComparisonOperator = "LessThanThreshold"
-    TreatMissingData = "breaching"
+if (-not $LoadBalancerOnly) {
+    # No run for 26 hours in a row: the job runs daily at 6:30, so a day plus a margin.
+    # Missing data counts as breaching: "no data" is exactly what a missed run looks like
+    Set-Alarm @{
+        AlarmName = "courtvision-ingest-missed"
+        AlarmDescription = "The daily ingest job hasn't finished a run in 26 hours"
+        Namespace = "CourtVision"; MetricName = "Runs"
+        Dimensions = @(@{ Name = "Job"; Value = "ingest" })
+        Statistic = "Sum"; Period = 3600
+        EvaluationPeriods = 26; DatapointsToAlarm = 26
+        Threshold = 1; ComparisonOperator = "LessThanThreshold"
+        TreatMissingData = "breaching"
+    }
+    # The nightly season check (T8e) found seasons whose leaders pages fail. Its email
+    # lists them; this alarm still fires if that email couldn't be sent. No data is fine:
+    # the check only reports once a day, and a missed run is courtvision-ingest-missed's job
+    Set-Alarm @{
+        AlarmName = "courtvision-season-check"
+        AlarmDescription = "The nightly check found seasons whose leaders pages fail"
+        Namespace = "CourtVision"; MetricName = "FailedSeasons"
+        Dimensions = @(@{ Name = "Job"; Value = "ingest" })
+        Statistic = "Maximum"; Period = 3600
+        EvaluationPeriods = 1; DatapointsToAlarm = 1
+        Threshold = 1; ComparisonOperator = "GreaterThanOrEqualToThreshold"
+        TreatMissingData = "notBreaching"
+    }
 }
 foreach ($service in "api", "web") {
     # The load balancer counts healthy tasks every minute, whether or not anyone visits
@@ -166,6 +192,10 @@ Set-Alarm @{
     EvaluationPeriods = 2; DatapointsToAlarm = 2
     Threshold = 20; ComparisonOperator = "GreaterThanOrEqualToThreshold"
     TreatMissingData = "notBreaching"
+}
+if ($LoadBalancerOnly) {
+    Write-Host "Load balancer alarms point at $lb"
+    return
 }
 $db = @(@{ Name = "DBInstanceIdentifier"; Value = "courtvision-db" })
 Set-Alarm @{
@@ -224,7 +254,7 @@ if ($existing -eq "0") {
 } else {
     # A budget made in the console may be a different kind (an AI cost budget, say),
     # which this file can't update: leave it, and change it in the console instead
-    Write-Host "Budget courtvision-monthly already exists; left as it is (edit it in Budgets)"
+    Write-Host "Budget courtvision-monthly already exists; left as it is (edit in Budgets)"
 }
 Remove-Item $budgetFile
 Write-Host "Alerts go to $topic"

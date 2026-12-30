@@ -1,13 +1,13 @@
 package com.courtvision.statsapi.alerts;
 
-final class ErrorSummary {
+public final class ErrorSummary {
 
     static final int MAX_MESSAGE = 200;
 
     private ErrorSummary() {
     }
 
-    static String of(Throwable error) {
+    public static String of(Throwable error) {
         String message = error.getMessage();
         String text = message == null || message.isBlank()
                 ? error.getClass().getSimpleName()

@@ -3,12 +3,15 @@
 #   .\infra\aws\run-ingest.ps1 -DaysBack 0   # the whole season (a few minutes)
 #   .\infra\aws\run-ingest.ps1 -FromSeason 1979 -ToSeason 2024 -RequestsPerMinute 500
 #                                            # past seasons, newest first (about an hour)
+#   .\infra\aws\run-ingest.ps1 -Steps check  # only the nightly season check, no import
 param(
     [int]$DaysBack = 3,
     [int]$FromSeason = 0,
     [int]$ToSeason = 0,
     # 0 keeps the task definition's setting (300)
     [int]$RequestsPerMinute = 0,
+    # Which steps to run, comma-separated (teams,players,games,stats,check); empty runs all
+    [string]$Steps = "",
     [int]$TimeoutHours = 1,
     [string]$Region = "us-east-1"
 )
@@ -38,6 +41,9 @@ if ($FromSeason -gt 0) {
 if ($RequestsPerMinute -gt 0) {
     $settings += @{ name = "BALLDONTLIE_REQUESTS_PER_MINUTE"; value = "$RequestsPerMinute" }
 }
+if ($Steps) {
+    $settings += @{ name = "COURTVISION_INGESTION_STEPS"; value = $Steps }
+}
 $overrides = @{
     containerOverrides = @(@{ name = "ingest"; environment = $settings })
 }
@@ -54,6 +60,7 @@ Remove-Item $file
 $id = $task.Split("/")[-1]
 $what = "days back: $DaysBack"
 if ($FromSeason -gt 0) { $what = "seasons $FromSeason to $ToSeason" }
+if ($Steps) { $what += ", steps: $Steps" }
 Write-Host "Started task $id ($what). Waiting for it to stop..."
 
 # Check every 15 seconds until the task stops, for up to -TimeoutHours.
