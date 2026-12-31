@@ -1,0 +1,95 @@
+:host {
+  display: block;
+  padding: 0.5rem;
+}
+.scroll {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  padding: 0.5rem 0.6rem;
+  text-align: right;
+  white-space: nowrap;
+}
+thead th {
+  color: var(--color-mist);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+thead button {
+  font: inherit;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: color 150ms;
+}
+thead button:hover,
+th.is-sorted button {
+  color: var(--color-chalk);
+}
+/* the arrow only shows on the sorted column */
+.arrow {
+  visibility: hidden;
+}
+th.is-sorted .arrow {
+  visibility: visible;
+}
+tbody tr {
+  border-top: 1px solid rgb(255 255 255 / 0.05);
+}
+tbody tr:hover {
+  background: rgb(255 255 255 / 0.03);
+}
+.rank {
+  width: 2rem;
+  color: var(--color-mist);
+}
+.team {
+  text-align: left;
+}
+/* narrower screens scroll the table: the team column stays put while the numbers move */
+@media (max-width: 64rem) {
+  .team {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--color-ink-900);
+  }
+}
+.team a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.team a:hover .name {
+  color: var(--color-ball-300);
+}
+.badge {
+  padding: 0.1rem 0.4rem;
+  border-radius: 0.35rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+.name {
+  font-weight: 500;
+  transition: color 150ms;
+}
+td.is-sorted {
+  background: rgb(255 255 255 / 0.03);
+  font-weight: 700;
+}
+/* a top-three number in its column */
+td.lit {
+  color: var(--color-ball-300);
+  font-weight: 700;
+}
+@media (max-width: 40rem) {
+  .name {
+    display: none;
+  }
+}

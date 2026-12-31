@@ -76,6 +76,13 @@ export const routes: Routes = [
       import('./features/leaders/leader-table-page').then((m) => m.LeaderTablePage),
   },
   {
+    path: 'rankings',
+    title: 'Rankings · CourtVision',
+    data: { description: 'NBA teams ranked nine ways, from net rating to turnovers.' },
+    loadComponent: () =>
+      import('./features/rankings/rankings-page').then((m) => m.RankingsPage),
+  },
+  {
     path: '**',
     title: 'Not found · CourtVision',
     data: { description: "This page doesn't exist." },

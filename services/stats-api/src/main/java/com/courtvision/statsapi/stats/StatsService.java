@@ -56,6 +56,10 @@ public class StatsService {
         return context.teamRatings(season);
     }
 
+    public List<TeamRanking> teamRankings(int season) {
+        return context.teamRankings(season);
+    }
+
     public List<TeamPlayerStats> teamPlayerStats(Long teamId, int season) {
         return queries.teamPlayerStats(teamId, season);
     }

@@ -102,12 +102,14 @@ StatMuse-level depth from our own database. Starts after Phase 4 T7; T1 and T2 f
 - ✅ **T4 Similar players ("Orbit")**: the five most similar player-seasons since 1979-80, era-adjusted (each stat as a z-score within its season, then a distance), with a radial chart and a "% similar" score; needs T1 · done Dec 29
   - ✅ **T4a The similarity engine** · done Dec 28: `GET /players/{id}/similar`; eight per-game stats (minutes, points, rebounds, assists, steals, blocks, 3PA, TS%) as z-scores within each season; seasons with 10+ games and 12+ minutes a game; one season per other player; cached in memory, refreshed hourly
   - ✅ **T4b The Orbit chart** · done Dec 29: the five matches orbiting his season (closer = more similar), a radar of his z-scores against the match you pick, the stats they share most and least, and a link to each match's season
-- 🟡 **T5 Game page, deeper** 🔁 _split Dec 30 into three_
+- ✅ **T5 Game page, deeper** 🔁 _split Dec 30 into three_ · done Dec 30
   - ✅ **T5a The data**: play-by-play, shots and win probability loaded into MySQL by the daily job (a `details` step) from 2025-26 on, plus a one-time backfill; `GET /games/{id}/plays`, `/shots`, `/win-probability` and `/flow` (each team's biggest lead and longest run, lead changes and ties, worked out from the plays)
   - ✅ **T5b The page**: play-by-play with quarter filters and a scoring-plays view, the win probability chart, the shot chart on a half court by quarter
-  - ✅ **T5c Comparison and context**: top performers (points, rebounds, assists, threes), a full team comparison (points off turnovers, fast break, paint and second chance from balldontlie's advanced stats, plus T5a's flow), and a standings component used twice 🔁 _home page added Dec 30_: beside the game (the game's season, both teams highlighted, labelled e.g. "2025-26 final standings" for past seasons) and compact on the home page (top 6 plus play-in places 7 to 10 in each conference, linking to the full table); built from `/teams/ratings` and `/teams`, no API change; updates each morning with the import (truly live standings wait for Phase 2)
+  - ✅ **T5c Comparison and context** · done Dec 30: top performers on the box score page (points, rebounds, assists, threes); the full team comparison in its own `@defer` block (shooting and the box score, points in the paint, fast break, off turnovers and second chance from balldontlie's advanced stats, biggest lead and longest run, lead changes and ties); below the box scores, the standings (East and West side by side, both teams highlighted, "2025-26 final standings" for past seasons), in their own `@defer` block; the same standings card, compact, on the home page (top 10 per conference, "Show all 15"); a `teamstats` ingest step and `team_game_stats` table (Flyway V8), backfilled for 2025-26 and 2026-27, served by `GET /games/{id}/team-stats`; standings worked out in Angular from `/teams` and `/teams/ratings`
   - Play-by-play starts with 2025-26 (balldontlie has none earlier), so older games keep today's box score page
-- ⬜ **T6 Team and league rankings**: offensive, defensive and net rating, 3P%, assists per game, the top 3 with the rest of the league behind them; a "trending players" list (biggest jump over their season average in the last week)
+- 🟡 **T6 Team and league rankings** 🔁 _split Dec 30 into two; its own page, `/rankings`_
+  - ✅**T6a Team rankings**: `GET /teams/rankings` (record, net, offensive and defensive rating, pace, points and opponents' points, 3P%, assists, rebounds and turnovers per game); nine boards, each with the top 3 and a strip placing the rest of the league between the worst and the best, and a sortable table of every team and stat
+  - ⬜ **T6b Trending players**: the biggest jump in Game Score over the last 7 days against the player's season average (2+ games in the week, 10+ in the season), on the rankings page
 - ⬜ **T7 Compare**: two players or two teams side by side, any seasons, with the better number highlighted in each row (the game preview's season leaders and team stats use the same component)
 - ⬜ **T8 The early years, 1946-47 to 1978-79** 🔁 _added Dec 17_: Wilt, Russell, Oscar and Kareem's first seasons
   - First, "not recorded" isn't zero: pages show "—" for stats the NBA didn't keep (no threes before 1979-80; no steals, blocks, turnovers or offensive/defensive rebounds before 1973-74; minutes missing in some early seasons)
@@ -240,30 +242,31 @@ Every guide comes in two editions: the workbook (`docs/guides`) and a reader edi
 
 ## Decisions log
 
-| Date     | Decision                                                                                                                                                         |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Nov 2026 | Ingest vendor data instead of proxying it (ADR-001)                                                                                                              |
-| Dec 2026 | Phase 3 (UI) before Phase 2 (live games); Phase 4 (AWS) before Phase 2                                                                                           |
-| Dec 2026 | Angular guides in workbook format from Phase 3 T3C                                                                                                               |
-| Dec 14   | AWS: Free plan, admin IAM user + `aws login`, no Organizations (it would end the credits)                                                                        |
-| Dec 14   | RDS MySQL in the default VPC, not DynamoDB, for the stats (relational, flexible queries); DynamoDB for live games                                                |
-| Dec 15   | Add a home page (Phase 3 T7) and SSR + SEO (Phase 3 T8) before deploying                                                                                         |
-| Dec 15   | Move to the 2026-27 season now; the season year lives in one constant (`Seasons.CURRENT`, `DEFAULT_SEASON`)                                                      |
-| Dec 15   | Grafana gets a task: Prometheus + Grafana locally (Phase 3 T9), CloudWatch on AWS (Phase 4 T8)                                                                   |
-| Dec 15   | Service folders: `ingestion`, `game-simulator`, `live-gateway` in Phase 2; `ai-service` in Phase 5                                                               |
-| Dec 15   | Daily ingestion and season-from-data become Phase 4 T5, required before the link is shared                                                                       |
-| Dec 15   | Home page gets its own endpoint (`GET /api/v1/home`); the races reuse `/leaders`                                                                                 |
-| Dec 15   | Home page direction: B2 (broadcast style, built around attention research: few choices, time cues, progress, user-controlled motion, no dark patterns)           |
-| Dec 16   | Daily ingestion is a scheduled ECS task from the API's image (ingest profile), not `@Scheduled` in the API or a Lambda                                           |
-| Dec 16   | Daily runs load a rolling 3-day window with upserts instead of tracking the last run                                                                             |
-| Dec 16   | The site's season is the newest game's season (switches on opening night); ingestion's season switches August 1                                                  |
-| Dec 16   | Leaderboard minimums scale with games played (full 20 games / 500 minutes from about 29 team games)                                                              |
-| Dec 16   | No NBA photos or logos: licensed sources are business-priced; storylines and recaps come from our own data                                                       |
-| Dec 16   | Favicon: the header's orange ball (SVG, ICO and Apple touch icon)                                                                                                |
-| Dec 16   | Phones get an installable web app (PWA, Phase 4 T6b) instead of app-store apps                                                                                   |
-| Dec 16   | Domain: `courtvision.live` (`courtvision.app` was taken; `.live` fits tonight's games and Phase 2's live scores)                                                 |
-| Dec 16   | Domain bought at Cloudflare Registrar and its DNS kept in Cloudflare (stays on the AWS Free plan); CloudFront and the certificate stay on AWS                    |
-| Dec 16   | Phase 3B added: StatMuse-style depth (history, head-to-head, splits, similar players, play-by-play, shot charts); head-to-head first, after a fan asked for it   |
-| Dec 16   | No betting odds, props or predictions, even though balldontlie GOAT includes them: CourtVision stays a stats site                                                |
-| Dec 17   | History starts at 1979-80 (every stat the site uses exists from then); 1946-1978 come later as Phase 3B T8, once pages show "—" for stats that weren't recorded  |
-| Dec 30   | Game details (plays, shots, win probability) are ingested into MySQL like the rest (ADR-001), from 2025-26 on; Phase 3B T5 split into data, page, and comparison |
+| Date     | Decision                                                                                                                                                                               |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nov 2026 | Ingest vendor data instead of proxying it (ADR-001)                                                                                                                                    |
+| Dec 2026 | Phase 3 (UI) before Phase 2 (live games); Phase 4 (AWS) before Phase 2                                                                                                                 |
+| Dec 2026 | Angular guides in workbook format from Phase 3 T3C                                                                                                                                     |
+| Dec 14   | AWS: Free plan, admin IAM user + `aws login`, no Organizations (it would end the credits)                                                                                              |
+| Dec 14   | RDS MySQL in the default VPC, not DynamoDB, for the stats (relational, flexible queries); DynamoDB for live games                                                                      |
+| Dec 15   | Add a home page (Phase 3 T7) and SSR + SEO (Phase 3 T8) before deploying                                                                                                               |
+| Dec 15   | Move to the 2026-27 season now; the season year lives in one constant (`Seasons.CURRENT`, `DEFAULT_SEASON`)                                                                            |
+| Dec 15   | Grafana gets a task: Prometheus + Grafana locally (Phase 3 T9), CloudWatch on AWS (Phase 4 T8)                                                                                         |
+| Dec 15   | Service folders: `ingestion`, `game-simulator`, `live-gateway` in Phase 2; `ai-service` in Phase 5                                                                                     |
+| Dec 15   | Daily ingestion and season-from-data become Phase 4 T5, required before the link is shared                                                                                             |
+| Dec 15   | Home page gets its own endpoint (`GET /api/v1/home`); the races reuse `/leaders`                                                                                                       |
+| Dec 15   | Home page direction: B2 (broadcast style, built around attention research: few choices, time cues, progress, user-controlled motion, no dark patterns)                                 |
+| Dec 16   | Daily ingestion is a scheduled ECS task from the API's image (ingest profile), not `@Scheduled` in the API or a Lambda                                                                 |
+| Dec 16   | Daily runs load a rolling 3-day window with upserts instead of tracking the last run                                                                                                   |
+| Dec 16   | The site's season is the newest game's season (switches on opening night); ingestion's season switches August 1                                                                        |
+| Dec 16   | Leaderboard minimums scale with games played (full 20 games / 500 minutes from about 29 team games)                                                                                    |
+| Dec 16   | No NBA photos or logos: licensed sources are business-priced; storylines and recaps come from our own data                                                                             |
+| Dec 16   | Favicon: the header's orange ball (SVG, ICO and Apple touch icon)                                                                                                                      |
+| Dec 16   | Phones get an installable web app (PWA, Phase 4 T6b) instead of app-store apps                                                                                                         |
+| Dec 16   | Domain: `courtvision.live` (`courtvision.app` was taken; `.live` fits tonight's games and Phase 2's live scores)                                                                       |
+| Dec 16   | Domain bought at Cloudflare Registrar and its DNS kept in Cloudflare (stays on the AWS Free plan); CloudFront and the certificate stay on AWS                                          |
+| Dec 16   | Phase 3B added: StatMuse-style depth (history, head-to-head, splits, similar players, play-by-play, shot charts); head-to-head first, after a fan asked for it                         |
+| Dec 16   | No betting odds, props or predictions, even though balldontlie GOAT includes them: CourtVision stays a stats site                                                                      |
+| Dec 17   | History starts at 1979-80 (every stat the site uses exists from then); 1946-1978 come later as Phase 3B T8, once pages show "—" for stats that weren't recorded                        |
+| Dec 30   | Game details (plays, shots, win probability) are ingested into MySQL like the rest (ADR-001), from 2025-26 on; Phase 3B T5 split into data, page, and comparison                       |
+| Dec 30   | Phase 3B T6 gets its own `/rankings` page and splits into team rankings and trending players; trending measures Game Score, one number for scoring, rebounding, passing and efficiency |

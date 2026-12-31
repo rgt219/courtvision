@@ -57,6 +57,26 @@ export interface TeamRating {
   netRating: number | null;
 }
 
+export interface TeamRanking {
+  teamId: number;
+  team: string;
+  name: string;
+  conference: string | null;
+  gamesPlayed: number;
+  wins: number;
+  losses: number;
+  netRating: number | null;
+  offRating: number | null;
+  defRating: number | null;
+  pace: number | null;
+  pointsPerGame: number | null;
+  oppPointsPerGame: number | null;
+  fg3Pct: number | null;
+  assistsPerGame: number | null;
+  reboundsPerGame: number | null;
+  turnoversPerGame: number | null;
+}
+
 export interface Page<T> {
   content: T[];
   page: number;
@@ -357,7 +377,8 @@ export interface SeasonTeam {
   gamesPlayed: number;
 }
 
-export type SplitGroup = 'location' | 'result' | 'month' | 'rest' | 'conference' | 'opponent';
+export type SplitGroup =
+  'location' | 'result' | 'month' | 'rest' | 'conference' | 'opponent';
 
 export interface SplitLine {
   splitGroup: string;

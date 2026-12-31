@@ -68,6 +68,36 @@ class TeamContextQueriesTest {
     }
 
     @Test
+    void teamRankings_ratingsAndPerGameNumbers_regularSeasonOnly() {
+        List<TeamRanking> rankings = queries.teamRankings(2025);
+
+        assertThat(rankings).extracting(TeamRanking::team).containsExactly("DEN", "LAL");
+        TeamRanking den = rankings.getFirst();
+        assertThat(den.gamesPlayed()).isEqualTo(1);
+        assertThat(den.wins()).isEqualTo(1);
+        assertThat(den.netRating()).isCloseTo(7.1, within(0.1));
+        assertThat(den.offRating()).isCloseTo(116.7, within(0.1));
+        assertThat(den.defRating()).isCloseTo(109.6, within(0.1));
+        assertThat(den.pace()).isCloseTo(98.5, within(0.1));
+        assertThat(den.pointsPerGame()).isEqualTo(115.0);
+        assertThat(den.oppPointsPerGame()).isEqualTo(108.0);
+        assertThat(den.fg3Pct()).isEqualTo(37.1); // 13 of 35
+        assertThat(den.assistsPerGame()).isEqualTo(27.0);
+        assertThat(den.reboundsPerGame()).isEqualTo(45.0);
+        assertThat(den.turnoversPerGame()).isEqualTo(13.0);
+
+        TeamRanking lal = rankings.get(1);
+        assertThat(lal.losses()).isEqualTo(1);
+        assertThat(lal.fg3Pct()).isEqualTo(35.3); // 12 of 34
+        assertThat(lal.turnoversPerGame()).isEqualTo(14.0);
+    }
+
+    @Test
+    void teamRankings_seasonWithNoGames_isEmpty() {
+        assertThat(queries.teamRankings(2019)).isEmpty();
+    }
+
+    @Test
     void playerAdvanced_measuresHimAgainstHisTeamAndOpponent() {
         PlayerAdvanced jokic = queries.playerAdvanced(JOKIC, 2025);
 
@@ -122,4 +152,4 @@ class TeamContextQueriesTest {
                         fgm, fga, fg3m, fg3a, ftm, fta)
                 .update();
     }
-}
+}

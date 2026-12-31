@@ -1,0 +1,106 @@
+<header class="head">
+  <div>
+    <h2 class="font-display">{{ category().label }}</h2>
+    <p class="blurb">{{ category().blurb }}</p>
+  </div>
+  @if (ranking()?.average != null) {
+    <span class="avg">League avg {{ format(ranking()!.average) }}</span>
+  }
+</header>
+@if (ranking(); as r) {
+  @if (r.rows.length) {
+    @let top = r.rows[0];
+    <a class="leader" [routerLink]="['/teams', top.teamId]" [queryParams]="seasonQuery()">
+      <span class="crown" aria-hidden="true">{{ top.rank }}</span>
+      <span class="leader-text">
+        <span class="leader-name font-display">{{ top.name }}</span>
+        <span class="leader-meta">
+          <span
+            class="badge"
+            [style.background]="colorOf(top.team)"
+            [style.color]="textOn(top.team)"
+          >
+            {{ top.team }}
+          </span>
+          <span class="gap">{{ vsAverage(top.value) }}</span>
+        </span>
+      </span>
+      <span class="leader-value font-display">
+        {{ format(top.value) }}
+        <small>{{ category().unit }}</small>
+      </span>
+    </a>
+    <ol class="podium">
+      @for (row of podium(); track row.teamId) {
+        <li>
+          <a [routerLink]="['/teams', row.teamId]" [queryParams]="seasonQuery()">
+            <span class="place" [class]="'medal-' + row.rank">{{ row.rank }}</span>
+            <span
+              class="badge"
+              [style.background]="colorOf(row.team)"
+              [style.color]="textOn(row.team)"
+            >
+              {{ row.team }}
+            </span>
+            <span class="name">{{ row.name }}</span>
+            <span class="value">{{ format(row.value) }}</span>
+          </a>
+        </li>
+      }
+    </ol>
+    <!-- Every team on one line: the worst on the left, the best on the right -->
+    <div class="strip" role="img" [attr.aria-label]="stripLabel()">
+      <span class="axis" aria-hidden="true"></span>
+      <span
+        class="avg-tick"
+        [style.left.%]="spread().average * 100"
+        aria-hidden="true"
+      ></span>
+      @for (row of r.rows; track row.teamId; let i = $index) {
+        <span
+          class="dot"
+          [class.top]="i < 3"
+          [style.left.%]="spread().positions[i] * 100"
+          [style.--color]="colorOf(row.team)"
+          [style.--i]="i"
+          [attr.title]="row.rank + '. ' + row.team + ' ' + format(row.value)"
+        ></span>
+      }
+    </div>
+    <p class="ends" aria-hidden="true"><span>Worst</span><span>Best</span></p>
+    @if (rest().length) {
+      <button
+        type="button"
+        class="more"
+        [attr.aria-expanded]="expanded()"
+        (click)="expanded.set(!expanded())"
+      >
+        {{ expanded() ? 'Top 3 only' : 'Show all ' + r.rows.length }}
+      </button>
+    }
+    @if (expanded()) {
+      <ol class="rest">
+        @for (row of rest(); track row.teamId) {
+          <li>
+            <a [routerLink]="['/teams', row.teamId]" [queryParams]="seasonQuery()">
+              <span class="place">{{ row.rank }}</span>
+              <span class="abbr">{{ row.team }}</span>
+              <span class="name">{{ row.name }}</span>
+              <span class="value">{{ format(row.value) }}</span>
+            </a>
+          </li>
+        }
+      </ol>
+    }
+  } @else {
+    <p class="empty">No games yet this season.</p>
+  }
+} @else if (failed()) {
+  <p class="empty">
+    Couldn't load this one.
+    <button type="button" class="retry" (click)="retry.emit()">Try again</button>
+  </p>
+} @else {
+  <div class="skeleton leader-skeleton" aria-busy="true" aria-label="Loading"></div>
+  <div class="skeleton strip-skeleton"></div>
+}

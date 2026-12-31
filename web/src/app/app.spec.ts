@@ -13,7 +13,7 @@ describe('App', () => {
     await fixture.whenStable();
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelector('.brand')?.textContent).toContain('CourtVision');
-    expect(el.querySelectorAll('nav li')).toHaveLength(4);
+    expect(el.querySelectorAll('nav li')).toHaveLength(5);
   });
   it('only links the pages that exist', async () => {
     const fixture = TestBed.createComponent(App);
@@ -21,6 +21,6 @@ describe('App', () => {
     const links = [...fixture.nativeElement.querySelectorAll('nav a.nav-link')].map((a: Element) =>
       a.textContent?.trim(),
     );
-    expect(links).toEqual(['Games', 'Leaders', 'Players', 'Teams']);
+    expect(links).toEqual(['Games', 'Leaders', 'Rankings', 'Players', 'Teams']);
   });
 });

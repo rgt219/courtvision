@@ -1,0 +1,33 @@
+<header class="hero">
+  <cv-season-badge [season]="season()" />
+  <h1 class="title font-display">Team rankings</h1>
+  <p class="sub">
+    All 30 teams, ranked nine ways. The top three lead each board; the strip under them
+    puts the rest of the league between the worst and the best. Regular season only.
+  </p>
+  <cv-season-picker [season]="season()" />
+</header>
+<ul class="grid">
+  @for (category of categories; track category.key; let i = $index) {
+    <li class="rise" [style.--i]="i">
+      <cv-ranking-board
+        [category]="category"
+        [season]="season()"
+        [ranking]="rankings()?.[i] ?? null"
+        [failed]="!!teams.error()"
+        (retry)="teams.reload()"
+      />
+    </li>
+  }
+</ul>
+<section class="every" aria-labelledby="every-team">
+  <h2 id="every-team" class="font-display">Every team, every stat</h2>
+  <p class="note">Click a column to sort it. A team's top-three numbers are lit.</p>
+  @if (teams.hasValue()) {
+    <cv-team-stats-table class="panel" [teams]="teams.value()" [season]="season()" />
+  } @else if (teams.error()) {
+    <cv-section-error message="Couldn't load the rankings" (retry)="teams.reload()" />
+  } @else {
+    <div class="skeleton" style="height: 24rem"></div>
+  }
+</section>

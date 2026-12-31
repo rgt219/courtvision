@@ -93,6 +93,16 @@ public class StatsController {
         return statsService.teamRatings(season);
     }
 
+    @Operation(summary = "Team rankings for a season", description = "Every team's "
+            + "record, ratings, pace, points and opponents' points, 3P%, assists, rebounds "
+            + "and turnovers per game.")
+    @GetMapping("/teams/rankings")
+    public List<TeamRanking> teamRankings(
+            @RequestParam(defaultValue = Seasons.CURRENT_TEXT)
+            @Min(1946) @Max(2100) int season) {
+        return statsService.teamRankings(season);
+    }
+
     @Operation(summary = "A team's player averages for a season", description = "Regular-season averages for every player who logged minutes for this team, best scorer first.")
     @GetMapping("/teams/{id}/player-stats")
     public List<TeamPlayerStats> teamPlayerStats(

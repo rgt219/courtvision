@@ -12,6 +12,7 @@ public class TeamContextQueries {
                 SELECT s.game_id, s.team_id,
                        SUM(s.seconds_played) AS secs,
                        SUM(s.pts)  AS pts,  SUM(s.fgm)  AS fgm,  SUM(s.fga)  AS fga,  SUM(s.fg3a) AS fg3a,
+                       SUM(s.fg3m) AS fg3m,
                        SUM(s.fta)  AS fta,  SUM(s.oreb) AS oreb, SUM(s.dreb) AS dreb, SUM(s.reb)  AS reb,
                        SUM(s.turnover) AS tov,
                        SUM(s.ftm) AS ftm, SUM(s.ast) AS ast, SUM(s.stl) AS stl, SUM(s.blk) AS blk, SUM(s.pf) as pf
@@ -52,6 +53,29 @@ public class TeamContextQueries {
             JOIN team tm ON tm.id = m.team_id
             GROUP BY tm.id, tm.abbreviation
             ORDER BY standing, team
+            """;
+    private static final String TEAM_RANKINGS = "WITH " + TEAM_CONTEXT + """
+            SELECT tm.id AS teamId,
+                   tm.abbreviation AS team,
+                   tm.name AS name,
+                   tm.conference AS conference,
+                   COUNT(*) AS gamesPlayed,
+                   SUM(m.pts > m.opp_pts) AS wins,
+                   SUM(m.pts < m.opp_pts) AS losses,
+                   ROUND(100 * (SUM(m.pts) - SUM(m.opp_pts)) / SUM(m.poss), 1) AS netRating,
+                   ROUND(100 * SUM(m.pts) / SUM(m.poss), 1) AS offRating,
+                   ROUND(100 * SUM(m.opp_pts) / SUM(m.poss), 1) AS defRating,
+                   ROUND(48 * SUM(m.poss) / (SUM(m.secs) / 60 / 5), 1) AS pace,
+                   ROUND(AVG(m.pts), 1) AS pointsPerGame,
+                   ROUND(AVG(m.opp_pts), 1) AS oppPointsPerGame,
+                   ROUND(100 * SUM(m.fg3m) / NULLIF(SUM(m.fg3a), 0), 1) AS fg3Pct,
+                   ROUND(AVG(m.ast), 1) AS assistsPerGame,
+                   ROUND(AVG(m.reb), 1) AS reboundsPerGame,
+                   ROUND(AVG(m.tov), 1) AS turnoversPerGame
+            FROM matchups m
+            JOIN team tm ON tm.id = m.team_id
+            GROUP BY tm.id, tm.abbreviation, tm.name, tm.conference
+            ORDER BY netRating DESC, team
             """;
 
     private static final String PLAYER_ADVANCED = "WITH " + TEAM_CONTEXT + """
@@ -101,6 +125,13 @@ public class TeamContextQueries {
         return jdbc.sql(TEAM_RATINGS)
                 .param("season", season)
                 .query(TeamRating.class)
+                .list();
+    }
+
+    public List<TeamRanking> teamRankings(int season) {
+        return jdbc.sql(TEAM_RANKINGS)
+                .param("season", season)
+                .query(TeamRanking.class)
                 .list();
     }
 

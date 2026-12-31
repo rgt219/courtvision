@@ -1,0 +1,57 @@
+<div class="scroll">
+  <table>
+    <caption class="sr-only">
+      Every team's numbers, sorted by
+      {{
+        sortedTitle()
+      }}
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col" class="rank">#</th>
+        <th scope="col" class="team">Team</th>
+        @for (column of columns; track column.key) {
+          <th
+            scope="col"
+            [class.is-sorted]="column.key === sortKey()"
+            [attr.aria-sort]="
+              column.key === sortKey()
+                ? direction() === 'desc'
+                  ? 'descending'
+                  : 'ascending'
+                : null
+            "
+          >
+            <button type="button" [attr.title]="column.title" (click)="sortBy(column)">
+              {{ column.label }}
+              <span class="arrow" aria-hidden="true">{{
+                direction() === 'desc' ? '↓' : '↑'
+              }}</span>
+            </button>
+          </th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (team of rows(); track team.teamId; let i = $index) {
+        <tr>
+          <td class="rank">{{ i + 1 }}</td>
+          <th scope="row" class="team">
+            <a [routerLink]="['/teams', team.teamId]" [queryParams]="seasonQuery()">
+              <span class="badge" [style]="badge(team.team)">{{ team.team }}</span>
+              <span class="name">{{ team.name }}</span>
+            </a>
+          </th>
+          @for (column of columns; track column.key) {
+            <td
+              [class.is-sorted]="column.key === sortKey()"
+              [class.lit]="isLit(column, team.teamId)"
+            >
+              {{ cell(team, column) }}
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
