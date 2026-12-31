@@ -77,6 +77,26 @@ export interface TeamRanking {
   turnoversPerGame: number | null;
 }
 
+export interface TrendingPlayer {
+  playerId: number;
+  name: string;
+  teamId: number;
+  team: string;
+  recentGames: number;
+  earlierGames: number;
+  recentGameScore: number | null;
+  earlierGameScore: number | null;
+  jump: number | null;
+  recentPoints: number | null;
+  earlierPoints: number | null;
+}
+
+export interface Trending {
+  from: string | null;
+  to: string | null;
+  players: TrendingPlayer[];
+}
+
 export interface Page<T> {
   content: T[];
   page: number;
@@ -377,8 +397,7 @@ export interface SeasonTeam {
   gamesPlayed: number;
 }
 
-export type SplitGroup =
-  'location' | 'result' | 'month' | 'rest' | 'conference' | 'opponent';
+export type SplitGroup = 'location' | 'result' | 'month' | 'rest' | 'conference' | 'opponent';
 
 export interface SplitLine {
   splitGroup: string;

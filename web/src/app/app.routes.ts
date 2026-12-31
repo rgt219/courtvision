@@ -78,7 +78,7 @@ export const routes: Routes = [
   {
     path: 'rankings',
     title: 'Rankings · CourtVision',
-    data: { description: 'NBA teams ranked nine ways, from net rating to turnovers.' },
+    data: { description: 'Trending NBA players and every team ranked nine ways.' },
     loadComponent: () =>
       import('./features/rankings/rankings-page').then((m) => m.RankingsPage),
   },

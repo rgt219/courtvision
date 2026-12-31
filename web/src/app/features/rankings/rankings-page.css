@@ -27,12 +27,16 @@
 .grid > li {
   min-width: 0;
 }
-.every {
-  margin-top: 3rem;
+.trending {
+  margin-bottom: 3rem;
 }
+.section-title,
 .every h2 {
   font-size: 1.5rem;
   font-weight: 700;
+}
+.every {
+  margin-top: 3rem;
 }
 .note {
   margin: 0.25rem 0 1rem;

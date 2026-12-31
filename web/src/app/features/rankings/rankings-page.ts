@@ -7,14 +7,11 @@ import { SeasonBadge } from '../../shared/ui/season-badge/season-badge';
 import { SectionError } from '../../shared/ui/section-error';
 import { RankingBoard } from './ranking-board';
 import { TeamStatsTable } from './team-stats-table';
+import { TrendingPlayers } from './trending-players';
 
-/**
- * The league ranked nine ways, then every team's numbers in one table. One request
- * (/teams/rankings) feeds it all; each board ranks the same 30 teams by its own number.
- */
 @Component({
   selector: 'cv-rankings-page',
-  imports: [SeasonBadge, SeasonPicker, SectionError, RankingBoard, TeamStatsTable],
+  imports: [SeasonBadge, SeasonPicker, SectionError, RankingBoard, TeamStatsTable, TrendingPlayers],
   templateUrl: './rankings-page.html',
   styleUrl: './rankings-page.css',
 })
@@ -24,11 +21,8 @@ export class RankingsPage {
 
   protected readonly teams = this.api.rankings(this.season);
   protected readonly categories = RANKING_CATEGORIES;
-  /** One ranking per board, in the same order as the categories; null while loading */
   protected readonly rankings = computed(() => {
     const teams = this.teams.hasValue() ? this.teams.value() : null;
-    return teams
-      ? RANKING_CATEGORIES.map((category) => rankTeams(teams, category))
-      : null;
+    return teams ? RANKING_CATEGORIES.map((category) => rankTeams(teams, category)) : null;
   });
 }

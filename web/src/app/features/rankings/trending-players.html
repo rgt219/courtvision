@@ -1,0 +1,69 @@
+<header class="head">
+  <h2 class="font-display">Trending players</h2>
+  <p class="note">
+    <abbr [attr.title]="gameScoreHelp">Game Score</abbr>
+    per game
+    @if (week()) {
+      from {{ week() }}
+    }
+    against the rest of the season. 2+ games that week, 10+ in all.
+  </p>
+</header>
+@if (columns(); as cols) {
+  @if (anyone()) {
+    <div class="columns">
+      @for (list of cols; track list.title) {
+        <section class="panel list" [class.up]="list.up" [attr.aria-label]="list.title">
+          <h3>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path [attr.d]="list.icon"></path>
+            </svg>
+            {{ list.title }}
+          </h3>
+          <ol>
+            @for (p of list.players; track p.playerId; let i = $index) {
+              <li class="rise" [style.--i]="i">
+                <span class="place">{{ i + 1 }}</span>
+                <span class="who">
+                  <a
+                    [routerLink]="['/players', p.playerId]"
+                    [queryParams]="seasonQuery()"
+                  >
+                    {{ p.name }}
+                  </a>
+                  <span class="meta">
+                    <span class="badge" [style]="badge(p.team)">{{ p.team }}</span>
+                    {{ p.recentGames }} games
+                    <span class="pts">
+                      · {{ format(p.recentPoints) }} PTS (was
+                      {{ format(p.earlierPoints) }})
+                    </span>
+                  </span>
+                </span>
+                <span class="score">
+                  {{ format(p.recentGameScore) }}
+                  <small>was {{ format(p.earlierGameScore) }}</small>
+                </span>
+                <span class="jump">{{ signedJump(p.jump!) }}</span>
+              </li>
+            } @empty {
+              <li class="empty">No one this week.</li>
+            }
+          </ol>
+        </section>
+      }
+    </div>
+  } @else {
+    <p class="panel empty">No trends yet: the season needs a few weeks of games.</p>
+  }
+} @else if (trending.error()) {
+  <cv-section-error
+    message="Couldn't load the trending players"
+    (retry)="trending.reload()"
+  />
+} @else {
+  <div class="columns">
+    <div class="skeleton" style="height: 20rem"></div>
+    <div class="skeleton" style="height: 20rem"></div>
+  </div>
+}

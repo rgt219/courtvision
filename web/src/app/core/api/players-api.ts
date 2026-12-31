@@ -14,6 +14,7 @@ import {
   PlayerMatch,
   Similarity,
   SplitLine,
+  Trending,
 } from './models';
 
 @Injectable({ providedIn: 'root' })
@@ -29,6 +30,13 @@ export class PlayersApi {
     return this.http.get<Page<Player>>(this.base, {
       params: { search: query, season: DEFAULT_SEASON, size: limit },
     });
+  }
+
+  trending(season: Signal<number>) {
+    return httpResource<Trending>(() => ({
+      url: `${this.base}/trending`,
+      params: { season: season() },
+    }));
   }
 
   get(id: Signal<number>) {

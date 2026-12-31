@@ -1,12 +1,17 @@
 <header class="hero">
   <cv-season-badge [season]="season()" />
-  <h1 class="title font-display">Team rankings</h1>
+  <h1 class="title font-display">Rankings</h1>
   <p class="sub">
-    All 30 teams, ranked nine ways. The top three lead each board; the strip under them
-    puts the rest of the league between the worst and the best. Regular season only.
+    Who's heating up this week, then all 30 teams ranked nine ways. Regular season only.
   </p>
   <cv-season-picker [season]="season()" />
 </header>
+<cv-trending-players class="trending" [season]="season()" />
+<h2 class="section-title font-display">Team rankings</h2>
+<p class="note">
+  The top three lead each board; the strip under them puts the rest of the league between
+  the worst and the best.
+</p>
 <ul class="grid">
   @for (category of categories; track category.key; let i = $index) {
     <li class="rise" [style.--i]="i">

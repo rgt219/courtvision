@@ -109,7 +109,7 @@ StatMuse-level depth from our own database. Starts after Phase 4 T7; T1 and T2 f
   - Play-by-play starts with 2025-26 (balldontlie has none earlier), so older games keep today's box score page
 - 🟡 **T6 Team and league rankings** 🔁 _split Dec 30 into two; its own page, `/rankings`_
   - ✅**T6a Team rankings**: `GET /teams/rankings` (record, net, offensive and defensive rating, pace, points and opponents' points, 3P%, assists, rebounds and turnovers per game); nine boards, each with the top 3 and a strip placing the rest of the league between the worst and the best, and a sortable table of every team and stat
-  - ⬜ **T6b Trending players**: the biggest jump in Game Score over the last 7 days against the player's season average (2+ games in the week, 10+ in the season), on the rankings page
+  - ✅ **T6b Trending players**: the biggest jump in Game Score over the last 7 days against the player's season average (2+ games in the week, 10+ in the season), on the rankings page
 - ⬜ **T7 Compare**: two players or two teams side by side, any seasons, with the better number highlighted in each row (the game preview's season leaders and team stats use the same component)
 - ⬜ **T8 The early years, 1946-47 to 1978-79** 🔁 _added Dec 17_: Wilt, Russell, Oscar and Kareem's first seasons
   - First, "not recorded" isn't zero: pages show "—" for stats the NBA didn't keep (no threes before 1979-80; no steals, blocks, turnovers or offensive/defensive rebounds before 1973-74; minutes missing in some early seasons)
