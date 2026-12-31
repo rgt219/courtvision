@@ -20,7 +20,7 @@ public class PlayerFinder {
             COUNT(g.id) AS gamesPlayed
             FROM player p
             LEFT JOIN team t ON t.id = p.team_id
-            LEFT JOIN player_game_stats s ON s.player_id = p.id AND s.seconds_played > 0
+            LEFT JOIN player_game_stats s ON s.player_id = p.id AND s.played
             LEFT JOIN game g ON g.id = s.game_id AND g.postseason = FALSE
             WHERE CONCAT(p.first_name, ' ', p.last_name) LIKE CONCAT('%', :text, '%')
             GROUP BY p.id, p.first_name, p.last_name, p.position, p.jersey_number,

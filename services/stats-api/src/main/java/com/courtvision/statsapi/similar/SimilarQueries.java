@@ -25,7 +25,7 @@ public class SimilarQueries {
             JOIN game g ON g.id = s.game_id
             WHERE g.season >= :fromSeason
             AND g.postseason = FALSE
-            AND s.seconds_played > 0
+            AND s.played
             GROUP BY s.player_id, g.season, s.team_id
             )
             SELECT st.player_id AS playerId,

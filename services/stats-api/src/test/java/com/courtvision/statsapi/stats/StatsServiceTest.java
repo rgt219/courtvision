@@ -49,7 +49,8 @@ class StatsServiceTest {
         void seasonAverages_zeroGames_throwsNotFound() {
                 when(players.existsById(7L)).thenReturn(true);
                 when(queries.seasonAverages(7L, 2025)).thenReturn(new SeasonAverages(
-                                0, null, null, null, null, null, null, null, null, null, null, null, null, null));
+                                0, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                                0, 0, 0, 0, 0, 0, 0));
 
                 assertThatThrownBy(() -> service.seasonAverages(7L, 2025))
                                 .isInstanceOf(ResourceNotFoundException.class);
@@ -108,7 +109,8 @@ class StatsServiceTest {
         @Test
         void career_includesEveryTeamHePlayedFor() {
                 CareerLine none = new CareerLine(null, null, 0, 0, 0, 0,
-                                null, null, null, null, null, null, null, null, null, null);
+                                null, null, null, null, null, null, null, null, null, null,
+                                0, 0, 0, 0, 0, 0);
                 SeasonTeam den = new SeasonTeam(2025, 1L, "DEN", "Denver Nuggets", 2);
                 when(players.existsById(7L)).thenReturn(true);
                 when(queries.careerTotals(7L)).thenReturn(none);

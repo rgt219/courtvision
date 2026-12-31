@@ -31,7 +31,9 @@ public class StatsController {
         this.qualifiers = qualifiers;
     }
 
-    @Operation(summary = "A player's regular-season averages", description = "Per-game stast plus FG%, 3P%, FT%, TS%, eFG% and points per 36, from ingested box scores.")
+    @Operation(summary = "A player's regular-season averages", description = "Per-game stats plus FG%, 3P%, FT%, TS%, eFG% and points per 36, from ingested box scores. "
+            + "Before 1979-80 some games lack a stat: each average is over the games that recorded it, "
+            + "and the ...Games fields count them (0: not recorded that season).")
     @GetMapping("/players/{id}/season-averages")
     public SeasonAverages seasonAverages(
             @PathVariable @Positive Long id,

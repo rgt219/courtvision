@@ -1,5 +1,6 @@
 package com.courtvision.statsapi.seasoncheck;
 
+import com.courtvision.statsapi.stats.Eras;
 import java.util.List;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -28,12 +29,14 @@ public class SeasonCheckQueries {
             JOIN player p ON p.id = s.player_id
             WHERE g.season = :season AND g.postseason = FALSE
               AND (s.seconds_played IS NULL OR s.pts IS NULL
-                   OR s.reb IS NULL OR s.oreb IS NULL OR s.dreb IS NULL
-                   OR s.ast IS NULL OR s.stl IS NULL OR s.blk IS NULL
-                   OR s.turnover IS NULL OR s.pf IS NULL
+                   OR s.reb IS NULL OR s.ast IS NULL OR s.pf IS NULL
                    OR s.fgm IS NULL OR s.fga IS NULL
-                   OR s.fg3m IS NULL OR s.fg3a IS NULL
-                   OR s.ftm IS NULL OR s.fta IS NULL)
+                   OR s.ftm IS NULL OR s.fta IS NULL
+                   -- stats that weren't recorded yet that season don't count as missing
+                   OR (:season >= :stealsFrom AND (s.oreb IS NULL OR s.dreb IS NULL
+                                                   OR s.stl IS NULL OR s.blk IS NULL))
+                   OR (:season >= :turnoversFrom AND s.turnover IS NULL)
+                   OR (:season >= :threesFrom AND (s.fg3m IS NULL OR s.fg3a IS NULL)))
             GROUP BY p.id, p.first_name, p.last_name
             ORDER BY games DESC, player
             LIMIT :limit
@@ -48,6 +51,9 @@ public class SeasonCheckQueries {
     public List<MissingStats> missingStats(int season, int limit) {
         return jdbc.sql(MISSING_STATS)
                 .param("season", season)
+                .param("stealsFrom", Eras.STEALS_BLOCKS_OREB)
+                .param("turnoversFrom", Eras.TURNOVERS)
+                .param("threesFrom", Eras.THREES)
                 .param("limit", limit)
                 .query(MissingStats.class)
                 .list();

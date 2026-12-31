@@ -28,7 +28,7 @@ public class TrendingQueries {
                 JOIN game g ON g.id = s.game_id
                 WHERE g.season = :season
                   AND g.postseason = FALSE
-                  AND s.seconds_played > 0
+                  AND s.played
                   AND g.game_date <= :to
             ),
             players AS (

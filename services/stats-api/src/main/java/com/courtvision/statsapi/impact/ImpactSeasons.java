@@ -1,5 +1,6 @@
 package com.courtvision.statsapi.impact;
 
+import com.courtvision.statsapi.stats.Eras;
 import java.util.List;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.cache.annotation.CachePut;
@@ -28,6 +29,9 @@ public class ImpactSeasons {
     }
 
     private List<PlayerImpact> calculate(int season) {
+        if (season < Eras.TURNOVERS) {
+            return List.of();
+        }
         return ImpactMath.calculate(
                 queries.leagueTotals(season),
                 queries.teamSeasons(season),

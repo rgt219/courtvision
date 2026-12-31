@@ -41,17 +41,17 @@ class SeasonCheckQueriesTest {
                 """).update();
         game(100, "1980-11-01", 1980, false);
         game(101, "1980-11-03", 1980, false);
-        game(102, "1981-05-01", 1980, true);   // playoffs: never counted
+        game(102, "1981-05-01", 1980, true); // playoffs: never counted
         game(200, "1985-11-01", 1985, false);
-        game(300, "1979-11-01", 1979, true);   // a season with playoff games only
+        game(300, "1979-11-01", 1979, true); // a season with playoff games only
 
-        line(BIRD, 100, BOS, null);    // steals not recorded
+        line(BIRD, 100, BOS, null); // steals not recorded
         line(BIRD, 101, BOS, null);
-        line(BIRD, 102, BOS, null);    // a playoff game: ignored
+        line(BIRD, 102, BOS, null); // a playoff game: ignored
         line(MCHALE, 100, BOS, null);
-        line(MCHALE, 101, BOS, 1);     // complete
-        line(MAGIC, 100, LAL, 2);      // complete
-        line(MAGIC, 200, LAL, null);   // another season
+        line(MCHALE, 101, BOS, 1); // complete
+        line(MAGIC, 100, LAL, 2); // complete
+        line(MAGIC, 200, LAL, null); // another season
     }
 
     @Test
@@ -77,6 +77,14 @@ class SeasonCheckQueriesTest {
         jdbc.sql("UPDATE player_game_stats SET stl = 0 WHERE stl IS NULL").update();
 
         assertThat(queries.missingStats(1980, 10)).isEmpty();
+    }
+
+    @Test
+    void missingStats_beforeAStatWasRecorded_doesntCountIt() {
+        game(400, "1972-11-01", 1972, false); // steals start in 1973-74
+        line(BIRD, 400, BOS, null);
+
+        assertThat(queries.missingStats(1972, 10)).isEmpty();
     }
 
     private void game(long id, String date, int season, boolean postseason) {

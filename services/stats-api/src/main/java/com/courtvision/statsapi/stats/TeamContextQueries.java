@@ -97,7 +97,7 @@ public class TeamContextQueries {
                 JOIN matchups m ON m.game_id = s.game_id
                                AND m.team_id = s.team_id
                 WHERE s.player_id = :playerId
-                  AND s.seconds_played > 0
+                  AND s.played
             )
             SELECT games_played AS gamesPlayed,
                    ROUND(100 * (fga + 0.44 * fta + tov) * (tm_secs / 5)

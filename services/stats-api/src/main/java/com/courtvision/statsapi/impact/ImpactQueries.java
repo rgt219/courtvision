@@ -73,7 +73,7 @@ public class ImpactQueries {
                            AND m.team_id = s.team_id
             JOIN player p ON p.id = s.player_id
             JOIN team t   ON t.id = s.team_id
-            WHERE s.seconds_played > 0
+            WHERE s.played
             GROUP BY s.player_id, p.first_name, p.last_name, s.team_id, t.abbreviation
             HAVING SUM(m.poss) > 0
             ORDER BY s.player_id, minutes DESC

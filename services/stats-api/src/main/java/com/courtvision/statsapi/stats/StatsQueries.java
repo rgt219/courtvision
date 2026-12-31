@@ -9,7 +9,9 @@ public class StatsQueries {
 
   private static final String SEASON_AVERAGES = """
       SELECT COUNT(*)                                            AS gamesPlayed,
-             ROUND(SUM(s.seconds_played) / COUNT(*) / 60, 1)     AS minutesPerGame,
+             -- NULLIF: 0 seconds is "not recorded", and AVG skips NULLs
+             ROUND(AVG(NULLIF(s.seconds_played, 0)) / 60, 1) AS minutesPerGame,
+             NULL                                                AS minutesPerGame,
              ROUND(AVG(s.pts), 1)                                AS pointsPerGame,
              ROUND(AVG(s.reb), 1)                                AS reboundsPerGame,
              ROUND(AVG(s.ast), 1)                                AS assistsPerGame,
@@ -19,17 +21,29 @@ public class StatsQueries {
              ROUND(100 * SUM(s.fgm)  / NULLIF(SUM(s.fga), 0), 1)  AS fieldGoalPct,
              ROUND(100 * SUM(s.fg3m) / NULLIF(SUM(s.fg3a), 0), 1) AS threePointPct,
              ROUND(100 * SUM(s.ftm)  / NULLIF(SUM(s.fta), 0), 1)  AS freeThrowPct,
-             ROUND(100 * SUM(s.pts)
-                   / NULLIF(2 * (SUM(s.fga) + 0.44 * SUM(s.fta)), 0), 1) AS trueShootingPct,
-             ROUND(100 * (SUM(s.fgm) + 0.5 * SUM(s.fg3m))
-                   / NULLIF(SUM(s.fga), 0), 1)                   AS effectiveFgPct,
-             ROUND(SUM(s.pts) * 2160 / NULLIF(SUM(s.seconds_played), 0), 1) AS pointsPer36
+             ROUND(100 * SUM(s.shot_pts)
+             / NULLIF(2 * (SUM(s.fga) + 0.44 * SUM(s.shot_fta)), 0), 1)
+             AS trueShootingPct,
+             -- no threes before 1979-80: then eFG% is plain FG%
+             ROUND(100 * (SUM(s.fgm) + 0.5 * COALESCE(SUM(s.fg3m), 0))
+             / NULLIF(SUM(s.fga), 0), 1) AS effectiveFgPct,
+             -- only the points scored in games with minutes, per 36 of those minutes
+             ROUND(SUM(IF(s.seconds_played > 0, s.pts, NULL)) * 2160
+             / NULLIF(SUM(s.seconds_played), 0), 1) AS pointsPer36,
+             -- how many games recorded each stat (COUNT skips NULLs)
+             COUNT(NULLIF(s.seconds_played, 0)) AS minutesGames,
+             COUNT(s.reb) AS reboundGames,
+             COUNT(s.ast) AS assistGames,
+             COUNT(s.stl) AS stealGames,
+             COUNT(s.blk) AS blockGames,
+             COUNT(s.turnover) AS turnoverGames,
+             COUNT(s.fga) AS shotGames
       FROM player_game_stats s
       JOIN game g ON g.id = s.game_id
       WHERE s.player_id = :playerId
         AND g.season = :season
         AND g.postseason = FALSE
-        AND s.seconds_played > 0
+        AND s.played
       """;
 
   private static final String GAME_LOG = """
@@ -43,7 +57,8 @@ public class StatsQueries {
             ELSE g.visitor_team_score END AS teamScore,
             CASE WHEN g.home_team_id = s.team_id THEN g.visitor_team_score
             ELSE g.home_team_score END AS opponentScore,
-             CONCAT(s.seconds_played DIV 60, ':', LPAD(s.seconds_played MOD 60, 2, '0')) AS minutes,
+             IF(s.seconds_played > 0, CONCAT(s.seconds_played DIV 60, ':',
+                LPAD(s.seconds_played MOD 60, 2, '0')), NULL) AS minutes,
              s.pts, s.reb, s.ast, s.stl, s.blk, s.turnover, s.fgm, s.fga, s.fg3m, s.fg3a, s.ftm, s.fta,
              ROUND(s.pts + 0.4 * s.fgm - 0.7 * s.fga - 0.4 * (s.fta - s.ftm)
                    + 0.7 * s.oreb + 0.3 * s.dreb + s.stl + 0.7 * s.ast + 0.7 * s.blk
@@ -58,7 +73,7 @@ public class StatsQueries {
       WHERE s.player_id = :playerId
         AND g.season = :season
         AND g.postseason = FALSE
-        AND s.seconds_played > 0
+        AND s.played
       ORDER BY g.game_date
       """;
 
@@ -73,14 +88,16 @@ public class StatsQueries {
                  AVG(s.blk) AS blk,
                  -- true shooting only counts with real volume: at least 5 field goal tries a game,
                  -- or a backup center who only dunks would lead the league
-                 CASE WHEN SUM(s.fga) >= 5 * COUNT(*)
-                      THEN 100 * SUM(s.pts) / NULLIF(2 * (SUM(s.fga) + 0.44 * SUM(s.fta)), 0)
+                 -- (games with shots recorded: before 1979-80, some have none)
+                 CASE WHEN SUM(s.fga) >= 5 * COUNT(s.fga)
+                      THEN 100 * SUM(s.shot_pts)
+                           / NULLIF(2 * (SUM(s.fga) + 0.44 * SUM(s.shot_fta)), 0)
                  END AS ts
           FROM player_game_stats s
           JOIN game g ON g.id = s.game_id
           WHERE g.season = :season
             AND g.postseason = FALSE
-            AND s.seconds_played > 0
+            AND s.played
           GROUP BY s.player_id
           HAVING COUNT(*) >= :minGames
       )
@@ -104,21 +121,22 @@ public class StatsQueries {
              p.position                             AS position,
              p.jersey_number                        AS jerseyNumber,
              COUNT(*)                                            AS gamesPlayed,
-             ROUND(SUM(s.seconds_played) / COUNT(*) / 60, 1)     AS minutesPerGame,
+             ROUND(AVG(NULLIF(s.seconds_played, 0)) / 60, 1)     AS minutesPerGame,
              ROUND(AVG(s.pts), 1)                                AS pointsPerGame,
              ROUND(AVG(s.reb), 1)                                AS reboundsPerGame,
              ROUND(AVG(s.ast), 1)                                AS assistsPerGame,
              ROUND(100 * SUM(s.fgm)  / NULLIF(SUM(s.fga), 0), 1)  AS fieldGoalPct,
              ROUND(100 * SUM(s.fg3m) / NULLIF(SUM(s.fg3a), 0), 1) AS threePointPct,
-             ROUND(100 * SUM(s.pts)
-                   / NULLIF(2 * (SUM(s.fga) + 0.44 * SUM(s.fta)), 0), 1) AS trueShootingPct
+             ROUND(100 * SUM(s.shot_pts)
+                   / NULLIF(2 * (SUM(s.fga) + 0.44 * SUM(s.shot_fta)), 0), 1)
+                     AS trueShootingPct
       FROM player_game_stats s
       JOIN game g   ON g.id = s.game_id
       JOIN player p ON p.id = s.player_id
       WHERE s.team_id = :teamId
         AND g.season = :season
         AND g.postseason = FALSE
-        AND s.seconds_played > 0
+        AND s.played
       GROUP BY playerId
       ORDER BY pointsPerGame DESC, playerName
       """;
@@ -129,7 +147,7 @@ public class StatsQueries {
              p.position                             AS position,
              t.abbreviation                         AS team,
              COUNT(*)                                             AS gamesPlayed,
-             ROUND(SUM(s.seconds_played) / COUNT(*) / 60, 1)      AS minutesPerGame,
+             ROUND(AVG(NULLIF(s.seconds_played, 0)) / 60, 1)      AS minutesPerGame,
              ROUND(AVG(s.pts), 1)                                 AS pointsPerGame,
              ROUND(AVG(s.reb), 1)                                 AS reboundsPerGame,
              ROUND(AVG(s.ast), 1)                                 AS assistsPerGame,
@@ -138,15 +156,16 @@ public class StatsQueries {
              ROUND(100 * SUM(s.fgm)  / NULLIF(SUM(s.fga), 0), 1)  AS fieldGoalPct,
              ROUND(100 * SUM(s.fg3m) / NULLIF(SUM(s.fg3a), 0), 1) AS threePointPct,
              ROUND(100 * SUM(s.ftm)  / NULLIF(SUM(s.fta), 0), 1)  AS freeThrowPct,
-             ROUND(100 * SUM(s.pts)
-                   / NULLIF(2 * (SUM(s.fga) + 0.44 * SUM(s.fta)), 0), 1) AS trueShootingPct
+             ROUND(100 * SUM(s.shot_pts)
+                   / NULLIF(2 * (SUM(s.fga) + 0.44 * SUM(s.shot_fta)), 0), 1)
+                     AS trueShootingPct
       FROM player_game_stats s
       JOIN game g      ON g.id = s.game_id
       JOIN player p    ON p.id = s.player_id
       LEFT JOIN team t ON t.id = p.team_id
       WHERE g.season = :season
         AND g.postseason = FALSE
-        AND s.seconds_played > 0
+        AND s.played
       GROUP BY p.id, p.first_name, p.last_name, p.position, t.abbreviation
       HAVING COUNT(*) >= :minGames
       """;
@@ -168,14 +187,15 @@ public class StatsQueries {
       CASE WHEN g.home_team_id = s.team_id THEN g.visitor_team_score
       ELSE g.home_team_score END AS opponentScore,
       s.seconds_played, s.pts, s.reb, s.oreb, s.dreb, s.ast, s.stl, s.blk,
-      s.turnover, s.pf, s.fgm, s.fga, s.fg3m, s.fg3a, s.ftm, s.fta
+      s.turnover, s.pf, s.fgm, s.fga, s.fg3m, s.fg3a, s.ftm, s.fta,
+      s.shot_pts, s.shot_fta
       FROM player_game_stats s
       JOIN game g ON g.id = s.game_id
       WHERE s.player_id = :playerId
       AND :teamId IN (g.home_team_id, g.visitor_team_id)
       AND s.team_id <> :teamId
       AND g.postseason = FALSE
-      AND s.seconds_played > 0
+      AND s.played
       )
       """;
 
@@ -188,15 +208,15 @@ public class StatsQueries {
       COUNT(*) AS gamesPlayed,
       COALESCE(SUM(teamScore > opponentScore), 0) AS wins,
       COALESCE(SUM(teamScore < opponentScore), 0) AS losses,
-      ROUND(SUM(seconds_played) / COUNT(*) / 60, 1) AS minutesPerGame,
+      ROUND(AVG(NULLIF(seconds_played, 0)) / 60, 1) AS minutesPerGame,
       ROUND(AVG(pts), 1) AS pointsPerGame,
       ROUND(AVG(reb), 1) AS reboundsPerGame,
       ROUND(AVG(ast), 1) AS assistsPerGame,
       ROUND(100 * SUM(fgm) / NULLIF(SUM(fga), 0), 1) AS fieldGoalPct,
       ROUND(100 * SUM(fg3m) / NULLIF(SUM(fg3a), 0), 1) AS threePointPct,
       ROUND(100 * SUM(ftm) / NULLIF(SUM(fta), 0), 1) AS freeThrowPct,
-      ROUND(100 * SUM(pts)
-      / NULLIF(2 * (SUM(fga) + 0.44 * SUM(fta)), 0), 1) AS trueShootingPct
+      ROUND(100 * SUM(shot_pts)
+      / NULLIF(2 * (SUM(fga) + 0.44 * SUM(shot_fta)), 0), 1) AS trueShootingPct
       FROM vs
       %s
       """;
@@ -212,8 +232,8 @@ public class StatsQueries {
       SELECT gameId, gameDate, season, home,
       CASE WHEN teamScore > opponentScore THEN 'W' ELSE 'L' END AS result,
       teamScore, opponentScore,
-      CONCAT(seconds_played DIV 60, ':',
-      LPAD(seconds_played MOD 60, 2, '0')) AS minutes,
+      IF(seconds_played > 0, CONCAT(seconds_played DIV 60, ':',
+      LPAD(seconds_played MOD 60, 2, '0')), NULL) AS minutes,
       pts, reb, ast, stl, blk, turnover, fgm, fga, fg3m, fg3a, ftm, fta,
       ROUND(pts + 0.4 * fgm - 0.7 * fga - 0.4 * (fta - ftm) + 0.7 * oreb + 0.3 * dreb
       + stl + 0.7 * ast + 0.7 * blk - 0.4 * pf - turnover, 1) AS gameScore
@@ -228,7 +248,7 @@ public class StatsQueries {
       COALESCE(SUM(s.pts), 0) AS points,
       COALESCE(SUM(s.reb), 0) AS rebounds,
       COALESCE(SUM(s.ast), 0) AS assists,
-      ROUND(SUM(s.seconds_played) / COUNT(*) / 60, 1) AS minutesPerGame,
+      ROUND(AVG(NULLIF(s.seconds_played, 0)) / 60, 1) AS minutesPerGame,
       ROUND(AVG(s.pts), 1) AS pointsPerGame,
       ROUND(AVG(s.reb), 1) AS reboundsPerGame,
       ROUND(AVG(s.ast), 1) AS assistsPerGame,
@@ -237,14 +257,21 @@ public class StatsQueries {
       ROUND(100 * SUM(s.fgm) / NULLIF(SUM(s.fga), 0), 1) AS fieldGoalPct,
       ROUND(100 * SUM(s.fg3m) / NULLIF(SUM(s.fg3a), 0), 1) AS threePointPct,
       ROUND(100 * SUM(s.ftm) / NULLIF(SUM(s.fta), 0), 1) AS freeThrowPct,
-      ROUND(100 * SUM(s.pts)
-      / NULLIF(2 * (SUM(s.fga) + 0.44 * SUM(s.fta)), 0), 1) AS trueShootingPct
+      ROUND(100 * SUM(s.shot_pts)
+      / NULLIF(2 * (SUM(s.fga) + 0.44 * SUM(s.shot_fta)), 0), 1)
+        AS trueShootingPct,
+      COUNT(NULLIF(s.seconds_played, 0)) AS minutesGames,
+      COUNT(s.reb) AS reboundGames,
+      COUNT(s.ast) AS assistGames,
+      COUNT(s.stl) AS stealGames,
+      COUNT(s.blk) AS blockGames,
+      COUNT(s.fga) AS shotGames
       FROM player_game_stats s
       JOIN game g ON g.id = s.game_id
       JOIN team t ON t.id = s.team_id
       WHERE s.player_id = :playerId
       AND g.postseason = FALSE
-      AND s.seconds_played > 0
+      AND s.played
       %s
       """;
 
@@ -273,7 +300,7 @@ public class StatsQueries {
       JOIN team t ON t.id = s.team_id
       WHERE s.player_id = :playerId
       AND g.postseason = FALSE
-      AND s.seconds_played > 0
+      AND s.played
       GROUP BY g.season, t.id, t.abbreviation, t.full_name
       ORDER BY g.season DESC, gamesPlayed DESC, MAX(g.game_date) DESC
       """;
@@ -291,7 +318,7 @@ public class StatsQueries {
       opp.abbreviation AS opponent,
       opp.conference AS conference,
       s.seconds_played, s.pts, s.reb, s.ast,
-      s.fgm, s.fga, s.fg3m, s.fg3a, s.ftm, s.fta
+      s.fgm, s.fga, s.fg3m, s.fg3a, s.ftm, s.fta, s.shot_pts, s.shot_fta
       FROM player_game_stats s
       JOIN game g ON g.id = s.game_id
       JOIN team opp ON opp.id = CASE WHEN g.home_team_id = s.team_id
@@ -299,7 +326,7 @@ public class StatsQueries {
       WHERE s.player_id = :playerId
       AND g.season = :season
       AND g.postseason = FALSE
-      AND s.seconds_played > 0
+      AND s.played
       ),
       tagged AS (
       SELECT 'location' AS grp,
@@ -332,15 +359,15 @@ public class StatsQueries {
       COUNT(*) AS gamesPlayed,
       COALESCE(SUM(won), 0) AS wins,
       COALESCE(SUM(NOT won), 0) AS losses,
-      ROUND(SUM(seconds_played) / COUNT(*) / 60, 1) AS minutesPerGame,
+      ROUND(AVG(NULLIF(seconds_played, 0)) / 60, 1) AS minutesPerGame,
       ROUND(AVG(pts), 1) AS pointsPerGame,
       ROUND(AVG(reb), 1) AS reboundsPerGame,
       ROUND(AVG(ast), 1) AS assistsPerGame,
       ROUND(100 * SUM(fgm) / NULLIF(SUM(fga), 0), 1) AS fieldGoalPct,
       ROUND(100 * SUM(fg3m) / NULLIF(SUM(fg3a), 0), 1) AS threePointPct,
       ROUND(100 * SUM(ftm) / NULLIF(SUM(fta), 0), 1) AS freeThrowPct,
-      ROUND(100 * SUM(pts)
-      / NULLIF(2 * (SUM(fga) + 0.44 * SUM(fta)), 0), 1) AS trueShootingPct
+      ROUND(100 * SUM(shot_pts)
+      / NULLIF(2 * (SUM(fga) + 0.44 * SUM(shot_fta)), 0), 1) AS trueShootingPct
       FROM tagged
       GROUP BY grp, label, sortOrder
       ORDER BY FIELD(grp, 'location', 'result', 'month', 'rest', 'conference', 'opponent'),

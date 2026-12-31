@@ -423,4 +423,77 @@ class StatsQueriesTest {
         assertThat(jokic.team()).isEqualTo("DEN");
     }
 
-}
+    /**
+     * An old-era line (Phase 3B T8a): only the stats box scores had then, any of them
+     * missing (null). Steals, blocks, turnovers, threes and the rebound split are NULL.
+     */
+    private void oldLine(long player, long game, long team, int secs, Integer pts, Integer reb,
+            Integer ast, Integer fgm, Integer fga, Integer ftm, Integer fta, Integer pf) {
+        jdbc.sql("""
+                INSERT INTO player_game_stats (player_id, game_id, team_id, seconds_played,
+                    pts, reb, ast, fgm, fga, ftm, fta, pf)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """)
+                .params(player, game, team, secs, pts, reb, ast, fgm, fga, ftm, fta, pf)
+                .update();
+    }
+
+    /** Four 1960-61 games: minutes recorded in one, and stats missing here and there. */
+    private void oldSeason() {
+        player(16, "Old", "Timer", DEN);
+        finalGame(400, "1960-11-01", 1960, DEN, BOS, 120, 110);
+        finalGame(401, "1960-11-03", 1960, BOS, DEN, 115, 118);
+        finalGame(402, "1960-11-05", 1960, DEN, LAL, 101, 99);
+        finalGame(403, "1960-11-07", 1960, LAL, DEN, 105, 100);
+        // player, game, team, secs, pts, reb, ast, fgm, fga, ftm, fta, pf
+        oldLine(16, 400, DEN, 0, 30, 20, null, 11, 25, 8, 10, 3);  // no minutes, no assists
+        oldLine(16, 401, DEN, 2880, 40, null, 5, 15, 30, 10, 12, 4); // no rebounds
+        oldLine(16, 402, DEN, 0, 10, 10, 3, null, null, null, null, 2); // no shots
+        oldLine(16, 403, DEN, 0, 0, 0, 0, 0, 0, 0, 0, 0);           // did not play
+    }
+
+    @Test
+    void seasonAverages_anOldSeason_countsGamesWithoutMinutes_andAveragesWhatWasRecorded() {
+        oldSeason();
+
+        SeasonAverages averages = queries.seasonAverages(16, 1960);
+
+        assertThat(averages.gamesPlayed()).isEqualTo(3); // 403 has nothing: he didn't play
+        assertThat(averages.pointsPerGame()).isEqualTo(26.7);
+        assertThat(averages.reboundsPerGame()).isEqualTo(15.0); // (20 + 10) / 2
+        assertThat(averages.reboundGames()).isEqualTo(2);
+        assertThat(averages.assistsPerGame()).isEqualTo(4.0);
+        assertThat(averages.assistGames()).isEqualTo(2);
+        assertThat(averages.minutesPerGame()).isEqualTo(48.0); // the one game with minutes
+        assertThat(averages.minutesGames()).isEqualTo(1);
+        assertThat(averages.pointsPer36()).isEqualTo(30.0); // 40 points in 48 minutes
+        assertThat(averages.stealsPerGame()).isNull();
+        assertThat(averages.stealGames()).isZero();
+        // 70 points from the games with shots (not 80) over 55 tries and 22 free throws
+        assertThat(averages.trueShootingPct()).isEqualTo(54.1);
+        assertThat(averages.shotGames()).isEqualTo(2);
+    }
+
+    @Test
+    void gameLog_anOldSeason_hasNoMinutesWhereNoneWereRecorded() {
+        oldSeason();
+
+        List<GameLogLine> log = queries.gameLog(16, 1960);
+
+        assertThat(log).extracting(GameLogLine::minutes).containsExactly(null, "48:00", null);
+    }
+
+    @Test
+    void career_anOldSeason_countsGamesPerStat() {
+        oldSeason();
+
+        CareerLine totals = queries.careerTotals(16);
+
+        assertThat(totals.gamesPlayed()).isEqualTo(3);
+        assertThat(totals.rebounds()).isEqualTo(30);
+        assertThat(totals.reboundGames()).isEqualTo(2);
+        assertThat(totals.minutesGames()).isEqualTo(1);
+        assertThat(totals.blockGames()).isZero();
+        assertThat(totals.shotGames()).isEqualTo(2);
+    }
+}

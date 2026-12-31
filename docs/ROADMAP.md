@@ -112,12 +112,20 @@ StatMuse-level depth from our own database. Starts after Phase 4 T7; T1 and T2 f
   - ✅ **T6b Trending players**: the biggest jump in Game Score over the last 7 days against the player's season average (2+ games in the week, 10+ in the season), on the rankings page
 - 🟡 **T7 Compare** 🔁 _split Dec 31 into two; its own page, `/compare`_: two players or two teams side by side, any seasons, with the better number highlighted in each row (the game preview's season leaders and team stats can use the same rows later)
   - ✅ **T7a Players**: `/compare?p1=…&s1=…&p2=…&s2=…`; a search box per side, a season picker per side (only seasons he played), swap; 15 rows (games and minutes for context, per-game box score, FG/3P/FT/TS%, PER, BPM, VORP); a "Compare" button on the player page; no API change (season averages, impact and career already exist)
-  - ⬜ **T7b Teams**: two team-seasons on the same page, from `/teams/rankings`
-- ⬜ **T8 The early years, 1946-47 to 1978-79** 🔁 _added Dec 17_: Wilt, Russell, Oscar and Kareem's first seasons
-  - First, "not recorded" isn't zero: pages show "—" for stats the NBA didn't keep (no threes before 1979-80; no steals, blocks, turnovers or offensive/defensive rebounds before 1973-74; minutes missing in some early seasons)
-  - Skip what can't be calculated for those seasons: PER, BPM and VORP, 3P% before threes, team ratings (possessions need turnovers); true shooting still works (points, shots and free throws were always kept); leaderboards only rank stats that season recorded
-  - Then one run: `run-ingest.ps1 -FromSeason 1946 -ToSeason 1978` (about 15 to 20 minutes on GOAT); check a few known lines (Wilt's 1961-62: 50.4 points a game)
-  - Similar players (T4) keep comparing from 1979-80 only
+  - ✅ **T7b Teams**: two team-seasons on the same page, from `/teams/rankings`
+- ✅ **T8 The early years, 1946-47 to 1978-79** 🔁 _added Dec 17_: Wilt, Russell, Oscar and Kareem's first seasons
+- ✅ **T8a Counting it right** · done Jan 1: a game counts when it has minutes or any stat
+  (the computed `played` column, V9), not only minutes, since many early box scores have none;
+  each average is over the games that recorded that stat, minutes and points per 36 over the games
+  with minutes, true shooting over the games with shots, and the season averages and career rows
+  count those games (`reboundGames`, `assistGames`…); stats from before they were recorded stay
+  NULL (`Eras`: steals, blocks and the rebound split 1973-74, turnovers 1977-78, threes 1979-80);
+  no PER, BPM or VORP before 1977-78; the season check's missing-stat list skips stats not yet
+  recorded; 1946-47 to 1978-79 loaded on AWS
+- ⬜ **T8b The pages**: season pickers from 1946-47; "—" and "not recorded before …" notes; a
+  mark beside an average from only some of a player's games ("assists recorded in 63 of 71
+  games"); minutes shown as "—" where none were kept; similar players (T4) keep comparing from
+  1979-80 only
 - Not planned: betting odds, player props and predictions (balldontlie GOAT has them, but they'd turn a stats site into a gambling one, and some employers screen for it); cartoon player portraits (likenesses of real people; see the no-photos decision)
 - Ties in with: T10's game preview (last 5, injuries, season leaders, team stats, arena) and Phase 5's plain-English stat questions, where T2's endpoint becomes one of the model's tools ("how has Jokić done against the Knicks?")
 
@@ -272,4 +280,4 @@ Every guide comes in two editions: the workbook (`docs/guides`) and a reader edi
 | Dec 17   | History starts at 1979-80 (every stat the site uses exists from then); 1946-1978 come later as Phase 3B T8, once pages show "—" for stats that weren't recorded                        |
 | Dec 30   | Game details (plays, shots, win probability) are ingested into MySQL like the rest (ADR-001), from 2025-26 on; Phase 3B T5 split into data, page, and comparison                       |
 | Dec 30   | Phase 3B T6 gets its own `/rankings` page and splits into team rankings and trending players; trending measures Game Score, one number for scoring, rebounding, passing and efficiency |
-| Dec 31   | Phase 3B T7 gets its own `/compare` page and splits into players and teams; the comparison lives in the address, so a link shares it, and needs no new endpoint |
+| Dec 31   | Phase 3B T7 gets its own `/compare` page and splits into players and teams; the comparison lives in the address, so a link shares it, and needs no new endpoint                        |
