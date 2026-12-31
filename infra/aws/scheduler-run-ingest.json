@@ -9,7 +9,10 @@
     {
       "Effect": "Allow",
       "Action": "iam:PassRole",
-      "Resource": "arn:aws:iam::*:role/courtvision-ecs-execution"
+      "Resource": [
+        "arn:aws:iam::*:role/courtvision-ecs-execution",
+        "arn:aws:iam::*:role/courtvision-task"
+      ]
     }
   ]
 }

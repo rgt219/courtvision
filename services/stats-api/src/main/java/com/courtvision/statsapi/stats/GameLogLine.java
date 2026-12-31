@@ -8,6 +8,6 @@ public record GameLogLine(
         Short pts, Short reb, Short ast, Short stl, Short blk, Short turnover,
         Short fgm, Short fga, Double gameScore, Double ptsLast5,
         long gameId, Short teamScore, Short opponentScore,
-        Short fg3m, short fg3a, Short ftm, Short fta) {
+        Short fg3m, Short fg3a, Short ftm, Short fta) {
 
 }
