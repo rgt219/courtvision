@@ -85,7 +85,7 @@ export const routes: Routes = [
   {
     path: 'compare',
     title: 'Compare · CourtVision',
-    data: { description: 'Two NBA players, any seasons, side by side.' },
+    data: { description: 'Two NBA players or teams, any seasons, side by side.' },
     loadComponent: () =>
       import('./features/compare/compare-page').then((m) => m.ComparePage),
   },

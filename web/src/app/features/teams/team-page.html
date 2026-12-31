@@ -25,7 +25,15 @@
             {{ store.team.value().conference }} · {{ store.team.value().division }} ·
             {{ store.seasonText() }} season
           </p>
-          <cv-season-picker class="mt-4" [season]="store.season()" />
+          <div class="mt-4 flex flex-wrap items-center gap-3">
+            <cv-season-picker [season]="store.season()" />
+            <a class="compare-link" routerLink="/compare" [queryParams]="compareLink()">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M7 7h12l-3-3M17 17H5l3 3" />
+              </svg>
+              Compare
+            </a>
+          </div>
         </div>
       </div>
       <div class="record">

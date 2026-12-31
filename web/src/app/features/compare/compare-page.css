@@ -18,6 +18,9 @@
   max-width: 34rem;
   color: var(--color-mist);
 }
+.hero cv-segmented-control {
+  margin-top: 0.5rem;
+}
 /* The two cards with the swap button between; stacked on a phone */
 .slots {
   display: grid;

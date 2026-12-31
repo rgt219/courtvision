@@ -1,23 +1,40 @@
 <header class="hero">
   <h1 class="title font-display">Compare</h1>
   <p class="sub">
-    Two players, any seasons, side by side. The better number in each row is lit. Regular
-    season only.
+    Two {{ teamView() ? 'teams' : 'players' }}, any seasons, side by side. The better
+    number in each row is lit. Regular season only.
   </p>
+  <cv-segmented-control
+    label="Compare players or teams"
+    [options]="views"
+    [value]="viewLabel()"
+    (valueChange)="setView($event)"
+  />
 </header>
 <div class="slots">
-  <cv-compare-slot
-    [side]="a"
-    param="s1"
-    title="First player"
-    [color]="colors().a"
-    (picked)="pick(1, $event)"
-    (cleared)="clear(1)"
-  />
+  @if (teamView()) {
+    <cv-compare-team-slot
+      [side]="ta"
+      [teams]="teams()"
+      param="s1"
+      title="First team"
+      [color]="colors().a"
+      (picked)="pickTeam(1, $event)"
+    />
+  } @else {
+    <cv-compare-slot
+      [side]="a"
+      param="s1"
+      title="First player"
+      [color]="colors().a"
+      (picked)="pick(1, $event)"
+      (cleared)="clear(1)"
+    />
+  }
   <button
     type="button"
     class="swap"
-    aria-label="Swap the two players"
+    aria-label="Swap the two sides"
     [disabled]="!ready()"
     (click)="swap()"
   >
@@ -25,24 +42,40 @@
       <path d="M7 7h12l-3-3M17 17H5l3 3" />
     </svg>
   </button>
-  <cv-compare-slot
-    [side]="b"
-    param="s2"
-    title="Second player"
-    [color]="colors().b"
-    (picked)="pick(2, $event)"
-    (cleared)="clear(2)"
-  />
+  @if (teamView()) {
+    <cv-compare-team-slot
+      [side]="tb"
+      [teams]="teams()"
+      param="s2"
+      title="Second team"
+      [color]="colors().b"
+      (picked)="pickTeam(2, $event)"
+    />
+  } @else {
+    <cv-compare-slot
+      [side]="b"
+      param="s2"
+      title="Second player"
+      [color]="colors().b"
+      (picked)="pick(2, $event)"
+      (cleared)="clear(2)"
+    />
+  }
 </div>
 @if (ready()) {
   <cv-compare-rows
     class="panel rows"
     [rows]="rows()"
-    [aName]="a.name()"
-    [bName]="b.name()"
+    [aName]="names().a"
+    [bName]="names().b"
     [aColor]="colors().a"
     [bColor]="colors().b"
   />
+} @else if (teamView()) {
+  <p class="hint">
+    Pick two teams and their seasons. Or open a team's page and press <b>Compare</b> to
+    start with it.
+  </p>
 } @else {
   <p class="hint">
     Pick two players to compare. Or open a player's page and press
