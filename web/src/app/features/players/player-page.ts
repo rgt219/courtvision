@@ -32,6 +32,7 @@ import { TeamsApi } from '../../core/api/teams-api';
 import { localIsoDate, nextGame } from '../../core/games/next-game';
 import { toTeamGames } from '../../core/games/team-games';
 import { careerLine } from '../../core/players/head-to-head';
+import { compareQuery } from '../../core/compare/player-stats';
 
 @Component({
   selector: 'cv-player-page',
@@ -93,6 +94,9 @@ export class PlayerPage {
     return p ? `${p.firstName} ${p.lastName}` : '';
   });
   protected readonly isCurrent = computed(() => this.season() === DEFAULT_SEASON);
+  protected readonly compareQuery = computed(() =>
+    compareQuery(this.id(), this.isCurrent() ? null : this.season()),
+  );
   protected readonly seasonTeams = computed(() =>
     bannerTeams(
       this.career.hasValue() ? this.career.value().teams : [],

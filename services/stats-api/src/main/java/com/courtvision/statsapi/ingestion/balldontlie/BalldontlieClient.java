@@ -100,7 +100,9 @@ public class BalldontlieClient {
                 .data();
     }
 
-    /** One page of a finished game's shots; follow meta.next_cursor for the rest. */
+    /**
+     * One page of a finished game's shots; follow meta.next_cursor for the rest.
+     */
     public ApiResponse<ShotDto> fetchShotsPage(int gameExternalId, Integer cursor) {
         return withRetry(() -> restClient.get()
                 .uri(builder -> {
@@ -129,7 +131,10 @@ public class BalldontlieClient {
                 .data();
     }
 
-    /** One page of a game's advanced stats, one line a player; period 0: the whole game. */
+    /**
+     * One page of a game's advanced stats, one line a player; period 0: the whole
+     * game.
+     */
     public ApiResponse<AdvancedStatDto> fetchAdvancedStatsPage(int gameExternalId,
             Integer cursor) {
         return withRetry(() -> restClient.get()
@@ -170,6 +175,7 @@ public class BalldontlieClient {
                 long waitSeconds = 30L * attempt;
                 log.warn("balldontlie failed: {} (retry {}/{}); waiting {} s",
                         e.getMessage(), attempt, MAX_RETRIES, waitSeconds);
+                sleepSeconds(waitSeconds);
             }
         }
     }
@@ -203,4 +209,4 @@ public class BalldontlieClient {
             builder.queryParam("end_date", dates.end());
         }
     }
-}
+}

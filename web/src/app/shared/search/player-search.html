@@ -9,7 +9,7 @@
     role="combobox"
     aria-label="Search players"
     aria-autocomplete="list"
-    aria-controls="player-search-results"
+    [attr.aria-controls]="uid + '-results'"
     [attr.aria-expanded]="showPanel()"
     [attr.aria-activedescendant]="activeOptionId()"
     autocomplete="off"
@@ -27,7 +27,7 @@
 </div>
 @if (showPanel()) {
   <ul
-    id="player-search-results"
+    [id]="uid + '-results'"
     class="panel"
     role="listbox"
     aria-label="Matching players"
@@ -50,7 +50,7 @@
           <li
             role="option"
             class="option"
-            [id]="'player-option-' + player.id"
+            [id]="uid + '-option-' + player.id"
             [class.active]="i === activeIndex()"
             [attr.aria-selected]="i === activeIndex()"
             (mouseenter)="activeIndex.set(i)"

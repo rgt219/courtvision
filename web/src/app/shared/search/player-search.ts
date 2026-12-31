@@ -1,5 +1,14 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import {
+  Component,
+  booleanAttribute,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+  output,
+  signal,
+} from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import {
@@ -37,6 +46,11 @@ export const DEBOUNCE_MS = 200;
 export class PlayerSearch {
   readonly placeholder = input('Search players, like "jokic" or "lebron"');
   readonly size = input<'md' | 'lg'>('md');
+  readonly pickOnly = input(false, { transform: booleanAttribute });
+  readonly picked = output<PlayerMatch>();
+
+  private static boxes = 0;
+  protected readonly uid = `player-search-${PlayerSearch.boxes++}`;
 
   private readonly api = inject(PlayersApi);
   private readonly router = inject(Router);
@@ -48,19 +62,15 @@ export class PlayerSearch {
   protected readonly focused = signal(false);
 
   protected readonly vs = computed(() => parseVsQuery(this.query()));
-  /** What to look up: the name half of "bird vs lakers", or all of it. */
   protected readonly name = computed(() => this.vs()?.player ?? this.query().trim());
-  /** The teams, loaded the first time someone types "vs" (a boolean, so once). */
   private readonly wantsTeams = computed(() => this.vs() !== null);
   private readonly teams = httpResource<Team[]>(() =>
     this.wantsTeams() ? '/api/v1/teams' : undefined,
   );
-  /** The team after "vs", once it matches one. */
   protected readonly vsTeam = computed(() => {
     const vs = this.vs();
     return vs && this.teams.hasValue() ? matchTeam(this.teams.value(), vs.team) : null;
   });
-  /** "vs sonics": a team was typed, but none matches it. */
   protected readonly unknownTeam = computed(
     () => !!this.vs()?.team && this.teams.hasValue() && this.vsTeam() === null,
   );
@@ -89,14 +99,14 @@ export class PlayerSearch {
   );
   protected readonly activeOptionId = computed(() => {
     const player = this.state().players[this.activeIndex()];
-    return this.showPanel() && player ? `player-option-${player.id}` : null;
+    return this.showPanel() && player ? `${this.uid}-option-${player.id}` : null;
   });
 
   protected onKeydown(event: KeyboardEvent): void {
     const players = this.state().players;
     switch (event.key) {
       case 'ArrowDown':
-        event.preventDefault(); 
+        event.preventDefault();
         this.activeIndex.update((i) => Math.min(players.length - 1, i + 1));
         break;
       case 'ArrowUp':
@@ -119,6 +129,10 @@ export class PlayerSearch {
   protected choose(player: PlayerMatch): void {
     const team = this.vsTeam();
     this.query.set('');
+    if (this.pickOnly()) {
+      this.picked.emit(player);
+      return;
+    }
     this.router.navigate(team ? ['/players', player.id, 'vs', team.id] : ['/players', player.id]);
   }
 

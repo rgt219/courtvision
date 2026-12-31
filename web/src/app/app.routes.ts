@@ -83,6 +83,13 @@ export const routes: Routes = [
       import('./features/rankings/rankings-page').then((m) => m.RankingsPage),
   },
   {
+    path: 'compare',
+    title: 'Compare · CourtVision',
+    data: { description: 'Two NBA players, any seasons, side by side.' },
+    loadComponent: () =>
+      import('./features/compare/compare-page').then((m) => m.ComparePage),
+  },
+  {
     path: '**',
     title: 'Not found · CourtVision',
     data: { description: "This page doesn't exist." },

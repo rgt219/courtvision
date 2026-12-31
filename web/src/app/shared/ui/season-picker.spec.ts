@@ -9,10 +9,11 @@ describe('SeasonPicker', () => {
     TestBed.configureTestingModule({ imports: [SeasonPicker], providers: [provideRouter([])] });
   });
 
-  function create(season: number, seasons: number[] | null = null) {
+  function create(season: number, seasons: number[] | null = null, param = 'season') {
     const fixture = TestBed.createComponent(SeasonPicker);
     fixture.componentRef.setInput('season', season);
     fixture.componentRef.setInput('seasons', seasons);
+    fixture.componentRef.setInput('param', param);
     fixture.detectChanges();
     return fixture.nativeElement.querySelector('select') as HTMLSelectElement;
   }
@@ -49,5 +50,17 @@ describe('SeasonPicker', () => {
     select.value = String(DEFAULT_SEASON);
     select.dispatchEvent(new Event('change'));
     expect(router.serializeUrl(navigate.mock.calls[0][0] as never)).toBe('/');
+  });
+
+  it('writes another parameter when given one, leaving season alone', async () => {
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/?p1=115&s1=2012');
+    const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    const select = create(DEFAULT_SEASON, null, 's2');
+    select.value = '1990';
+    select.dispatchEvent(new Event('change'));
+    expect(router.serializeUrl(navigate.mock.calls[0][0] as never)).toBe(
+      '/?p1=115&s1=2012&s2=1990',
+    );
   });
 });

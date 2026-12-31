@@ -126,3 +126,28 @@
   background: rgb(255 255 255 / 0.03);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
 }
+
+/* "Compare" beside the season picker: a quiet pill in the team's color */
+.compare-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.9rem;
+  border-radius: 9999px;
+  background: color-mix(in oklab, var(--team) 22%, var(--color-ink-700));
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: background 150ms;
+}
+.compare-link:hover {
+  background: color-mix(in oklab, var(--team) 40%, var(--color-ink-700));
+}
+.compare-link svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

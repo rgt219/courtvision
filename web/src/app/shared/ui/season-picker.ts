@@ -2,10 +2,6 @@ import { Component, computed, inject, input } from '@angular/core';
 import { Router } from '@angular/router';
 import { DEFAULT_SEASON, allSeasons, seasonLabel } from '../../core/season';
 
-/**
- * A season dropdown. Picking a season puts it in the URL (?season=1985) and keeps the rest
- * of the address; the page reads it from there. The current season is no parameter at all.
- */
 @Component({
   selector: 'cv-season-picker',
   host: { class: 'block' },
@@ -45,15 +41,13 @@ import { DEFAULT_SEASON, allSeasons, seasonLabel } from '../../core/season';
   `,
 })
 export class SeasonPicker {
-  /** The season the page shows. */
   readonly season = input.required<number>();
-  /** The seasons to offer, newest first: every season since 1979-80 unless given. */
   readonly seasons = input<readonly number[] | null>(null);
   readonly label = input('Season');
+  readonly param = input('season');
   private readonly router = inject(Router);
   protected readonly seasonLabel = seasonLabel;
 
-  /** The offered seasons, always including the one shown. */
   protected readonly options = computed(() => {
     const offered = this.seasons() ?? allSeasons();
     const all = new Set([...offered, this.season()]);
@@ -64,11 +58,11 @@ export class SeasonPicker {
     const season = Number((event.target as HTMLSelectElement).value);
     const url = this.router.parseUrl(this.router.url);
     const params = { ...url.queryParams };
-    delete params['page']; // page 3 of 1985 isn't page 3 of 2026
+    delete params['page'];
     if (season === DEFAULT_SEASON) {
-      delete params['season'];
+      delete params[this.param()];
     } else {
-      params['season'] = String(season);
+      params[this.param()] = String(season);
     }
     url.queryParams = params;
     void this.router.navigateByUrl(url);

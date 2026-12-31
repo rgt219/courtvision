@@ -1,0 +1,51 @@
+<header class="hero">
+  <h1 class="title font-display">Compare</h1>
+  <p class="sub">
+    Two players, any seasons, side by side. The better number in each row is lit. Regular
+    season only.
+  </p>
+</header>
+<div class="slots">
+  <cv-compare-slot
+    [side]="a"
+    param="s1"
+    title="First player"
+    [color]="colors().a"
+    (picked)="pick(1, $event)"
+    (cleared)="clear(1)"
+  />
+  <button
+    type="button"
+    class="swap"
+    aria-label="Swap the two players"
+    [disabled]="!ready()"
+    (click)="swap()"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M7 7h12l-3-3M17 17H5l3 3" />
+    </svg>
+  </button>
+  <cv-compare-slot
+    [side]="b"
+    param="s2"
+    title="Second player"
+    [color]="colors().b"
+    (picked)="pick(2, $event)"
+    (cleared)="clear(2)"
+  />
+</div>
+@if (ready()) {
+  <cv-compare-rows
+    class="panel rows"
+    [rows]="rows()"
+    [aName]="a.name()"
+    [bName]="b.name()"
+    [aColor]="colors().a"
+    [bColor]="colors().b"
+  />
+} @else {
+  <p class="hint">
+    Pick two players to compare. Or open a player's page and press
+    <b>Compare</b> to start with him.
+  </p>
+}
